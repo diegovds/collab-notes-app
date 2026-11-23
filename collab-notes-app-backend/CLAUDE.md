@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+Backend do editor colaborativo em blocos (estilo Notion simplificado): Fastify 5 + TypeScript 7 + Drizzle + PostgreSQL 18, com sincronização em tempo real via Yjs + WebSocket.
+
+## Fonte da verdade: `instrucoes-backend.md`
+
+**Siga sempre o [instrucoes-backend.md](instrucoes-backend.md).** Ele define stack, versões, estrutura de pastas, código base de cada arquivo, schema do banco, padrões de módulo, testes, CI e deploy.
+
+- Antes de criar ou alterar qualquer arquivo, leia a seção correspondente do documento e reproduza o código e os padrões descritos lá.
+- Não troque bibliotecas, versões ou a estrutura de pastas por conta própria. Se algo no documento parecer errado ou não funcionar, avise e pergunte antes de divergir.
+- Para módulos novos, siga o "Padrão de Módulo CRUD (escopo de workspace)" usando o módulo `pages` como referência. O módulo `collab` tem estrutura própria.
+- Quando o usuário informar tabelas novas, siga a seção "Como Usar": schema Drizzle + módulo completo (5 arquivos, com checagem de papel) + registro em `src/routes/index.ts`.
+
+## Comandos
+
+```bash
+docker compose up -d     # sobe o Postgres local
+npm run dev              # servidor em watch (carrega .env)
+npm run db:generate      # gera migration a partir do schema
+npm run db:migrate       # aplica migrations no banco local
+npm run lint             # Biome (lint:fix para corrigir)
+npm run typecheck        # tsc --noEmit
+npm test                 # Vitest + Testcontainers (precisa de Docker)
+```
+
+Antes de considerar uma tarefa concluída, rode `npm run lint`, `npm run typecheck` e `npm test`.
+
+## Regras que não podem ser esquecidas
+
+- **ESM**: `"type": "module"`; imports relativos sempre terminam em `.js` (`'./app.js'`).
+- **Lint é Biome**, não ESLint (TypeScript 7 não tem API programática).
+- **Hash de senha** com `bcryptjs` via `src/lib/hash.ts` (não usar `fastify-bcrypt`).
+- **App** é criado por `buildApp()` em `src/app.ts` (sem singleton), para os testes criarem instâncias isoladas.
+- **Erros**: lançar `AppError(statusCode, message)` de `src/lib/app-error.ts`; o `setErrorHandler` responde `{ message }`.
+- **Acesso**: recursos pertencem a um **workspace**, não a um usuário. Todo service de workspace/página começa com `assertWorkspaceRole` ou `assertPageRole` (`src/lib/access.ts`):
+  - leitura → `viewer`; criação/edição → `editor`; membros e excluir workspace → `owner`.
+  - Quem não é membro recebe **404**, não 403.
+- **Repository** não sabe nada de permissão; só filtra por `workspaceId` ou `id`.
+- **Rotas**: listagem/criação aninhadas (`/workspaces/:workspaceId/pages`); item pelo id (`/pages/:id`). Públicas têm `security: []`; autenticadas usam `onRequest: [authenticate]`. Rotas de usuário usam `request.user.sub`, sem `:id` na URL.
+- **Banco**: colunas snake_case, campos camelCase; filhas com `onDelete: 'cascade'`, autor com `onDelete: 'set null'`; `createdAt` com `defaultNow()`, `updatedAt` setado manualmente com `new Date()` no repository; relações todas em `relations.ts`.
+- **Páginas não são apagadas**: `DELETE` preenche `archivedAt`.
+- **Collab**: WebSocket autenticado por ticket JWT de 60s na query string; updates de `viewer` são descartados no servidor; fragmento XML compartilhado `'document-store'`; uma única instância no MVP (documentos ficam em memória).
+- **Deploy** em servidor contínuo com Dockerfile (Railway/Render/Fly.io), nunca serverless/Vercel.
+- **Logs**: `pino-pretty` (devDependency) só com `NODE_ENV=development`; produção loga JSON e testes não logam. Não usar `pino-pretty` em produção.
+- **Versões fixas**: Drizzle 0.45.x (não 1.0 RC), Yjs 13.x (não 14 beta), PostgreSQL 18 (`postgres:18`, não Bitnami).

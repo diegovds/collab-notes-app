@@ -1,0 +1,21 @@
+{
+  // O Biome está instalado só no backend (não há package.json na raiz)
+  "biome.lsp.bin": {
+    "win32-x64": "collab-notes-app-backend/node_modules/@biomejs/cli-win32-x64/biome.exe"
+  },
+
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.biome": "explicit",
+    "source.organizeImports.biome": "explicit",
+    // Desliga os do settings global: o ESLint não é usado aqui e o
+    // organizeImports do TypeScript ordena diferente do Biome
+    "source.fixAll.eslint": "never",
+    "source.organizeImports": "never"
+  },
+
+  "[typescript]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[javascript]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[json]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[jsonc]": { "editor.defaultFormatter": "biomejs.biome" }
+}

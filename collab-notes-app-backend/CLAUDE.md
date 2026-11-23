@@ -28,7 +28,7 @@ Antes de considerar uma tarefa concluída, rode `npm run lint`, `npm run typeche
 ## Regras que não podem ser esquecidas
 
 - **ESM**: `"type": "module"`; imports relativos sempre terminam em `.js` (`'./app.js'`).
-- **Lint é Biome**, não ESLint (TypeScript 7 não tem API programática).
+- **Lint é Biome**, não ESLint (TypeScript 7 não tem API programática). A configuração fica no `biome.json` da **raiz do repositório** (`root: true`); o `biome.json` do backend só faz `extends: "//"`. Isso é exigido pelo Biome 2 porque o git está na pasta pai. Regras e estilo mudam na raiz.
 - **Hash de senha** com `bcryptjs` via `src/lib/hash.ts` (não usar `fastify-bcrypt`).
 - **App** é criado por `buildApp()` em `src/app.ts` (sem singleton), para os testes criarem instâncias isoladas.
 - **Erros**: lançar `AppError(statusCode, message)` de `src/lib/app-error.ts`; o `setErrorHandler` responde `{ message }`.

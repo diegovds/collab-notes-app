@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import type {
   CreateUserInput,
   LoginInput,
+  RefreshTokenInput,
   UpdateUserInput,
 } from './users.schema.js'
 import * as service from './users.service.js'
@@ -12,6 +13,25 @@ export async function login(
 ) {
   const result = await service.login(request.server, request.body)
   return reply.send(result)
+}
+
+export async function refresh(
+  request: FastifyRequest<{ Body: RefreshTokenInput }>,
+  reply: FastifyReply,
+) {
+  const result = await service.refresh(
+    request.server,
+    request.body.refreshToken,
+  )
+  return reply.send(result)
+}
+
+export async function logout(
+  request: FastifyRequest<{ Body: RefreshTokenInput }>,
+  reply: FastifyReply,
+) {
+  await service.logout(request.body.refreshToken)
+  return reply.status(204).send()
 }
 
 export async function createUser(

@@ -1,12 +1,18 @@
 import { relations } from 'drizzle-orm'
 import { pageSnapshots, pageUpdates } from './page-content.js'
 import { pages } from './pages.js'
+import { refreshTokens } from './refresh-tokens.js'
 import { shareLinks } from './share-links.js'
 import { users } from './users.js'
 import { workspaceMembers, workspaces } from './workspaces.js'
 
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(workspaceMembers),
+  refreshTokens: many(refreshTokens),
+}))
+
+export const refreshTokensRelations = relations(refreshTokens, ({ one }) => ({
+  user: one(users, { fields: [refreshTokens.userId], references: [users.id] }),
 }))
 
 export const workspacesRelations = relations(workspaces, ({ one, many }) => ({

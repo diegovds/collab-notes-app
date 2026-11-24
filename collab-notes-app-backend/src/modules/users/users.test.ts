@@ -3,7 +3,8 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.js'
 import { db } from '../../db/client.js'
-import { users, workspaces } from '../../db/schema/index.js'
+import { refreshTokens, users, workspaces } from '../../db/schema/index.js'
+import { generateToken, hashToken } from '../../lib/token.js'
 
 const app = buildApp()
 
@@ -31,12 +32,30 @@ async function login(email: string, password: string) {
 async function registerAndLogin() {
   const { response, email, password } = await register()
   const loginResponse = await login(email, password)
+  const { token, refreshToken } = loginResponse.json()
   return {
     user: response.json(),
     email,
     password,
-    headers: { authorization: `Bearer ${loginResponse.json().token}` },
+    refreshToken: refreshToken as string,
+    headers: { authorization: `Bearer ${token}` },
   }
+}
+
+function refresh(refreshToken: string) {
+  return app.inject({
+    method: 'POST',
+    url: '/users/refresh',
+    payload: { refreshToken },
+  })
+}
+
+function logout(refreshToken: string) {
+  return app.inject({
+    method: 'POST',
+    url: '/users/logout',
+    payload: { refreshToken },
+  })
 }
 
 beforeAll(async () => {
@@ -82,12 +101,35 @@ describe('POST /users', () => {
 })
 
 describe('POST /users/login', () => {
-  it('returns a token for valid credentials', async () => {
+  it('returns an access token and a refresh token for valid credentials', async () => {
     const { email, password } = await register()
     const response = await login(email, password)
 
     expect(response.statusCode).toBe(200)
-    expect(response.json().token).toEqual(expect.any(String))
+    expect(response.json()).toEqual({
+      token: expect.any(String),
+      refreshToken: expect.any(String),
+    })
+  })
+
+  it('issues a 15-minute access token', async () => {
+    const { email, password } = await register()
+    const { token } = (await login(email, password)).json()
+    const payload = app.jwt.decode<{ iat: number; exp: number }>(token)
+
+    expect(payload).not.toBeNull()
+    expect((payload?.exp ?? 0) - (payload?.iat ?? 0)).toBe(15 * 60)
+  })
+
+  it('stores only the hash of the refresh token', async () => {
+    const { user, refreshToken } = await registerAndLogin()
+    const [stored] = await db
+      .select()
+      .from(refreshTokens)
+      .where(eq(refreshTokens.userId, user.id))
+
+    expect(stored.tokenHash).toBe(hashToken(refreshToken))
+    expect(stored.tokenHash).not.toBe(refreshToken)
   })
 
   it('rejects a wrong password with 401', async () => {
@@ -197,6 +239,131 @@ describe('PATCH /users', () => {
 
     expect((await login(email, password)).statusCode).toBe(401)
     expect((await login(email, 'nova-senha')).statusCode).toBe(200)
+  })
+
+  it('revokes every refresh token when the password changes', async () => {
+    const { email, password, refreshToken, headers } = await registerAndLogin()
+    const otherDevice = (await login(email, password)).json().refreshToken
+
+    await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { currentPassword: password, newPassword: 'nova-senha' },
+    })
+
+    expect((await refresh(refreshToken)).statusCode).toBe(401)
+    expect((await refresh(otherDevice)).statusCode).toBe(401)
+  })
+
+  it('keeps refresh tokens when only the name changes', async () => {
+    const { refreshToken, headers } = await registerAndLogin()
+
+    await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { name: 'Ana Maria' },
+    })
+
+    expect((await refresh(refreshToken)).statusCode).toBe(200)
+  })
+})
+
+describe('POST /users/refresh', () => {
+  it('exchanges a refresh token for a new working pair', async () => {
+    const { user, refreshToken } = await registerAndLogin()
+    const response = await refresh(refreshToken)
+
+    expect(response.statusCode).toBe(200)
+    const pair = response.json()
+    expect(pair.refreshToken).not.toBe(refreshToken)
+
+    const profile = await app.inject({
+      method: 'GET',
+      url: '/users',
+      headers: { authorization: `Bearer ${pair.token}` },
+    })
+    expect(profile.json().id).toBe(user.id)
+  })
+
+  it('rotates: the old refresh token stops working', async () => {
+    const { refreshToken } = await registerAndLogin()
+    await refresh(refreshToken)
+
+    const reuse = await refresh(refreshToken)
+    expect(reuse.statusCode).toBe(401)
+    expect(reuse.json()).toEqual({
+      message: 'Refresh token inválido ou expirado',
+    })
+  })
+
+  it('revokes every session when a used refresh token is replayed', async () => {
+    const { refreshToken: stolen } = await registerAndLogin()
+    const { refreshToken: legit } = (await refresh(stolen)).json()
+
+    // O atacante tenta usar o token antigo: todas as sessões caem
+    expect((await refresh(stolen)).statusCode).toBe(401)
+    expect((await refresh(legit)).statusCode).toBe(401)
+  })
+
+  it('accepts only one of two concurrent refreshes with the same token', async () => {
+    const { refreshToken } = await registerAndLogin()
+    const responses = await Promise.all([
+      refresh(refreshToken),
+      refresh(refreshToken),
+    ])
+
+    const statuses = responses.map((r) => r.statusCode).sort()
+    expect(statuses).toEqual([200, 401])
+  })
+
+  it('rejects an expired refresh token', async () => {
+    const { user } = await registerAndLogin()
+    const expired = generateToken()
+    await db.insert(refreshTokens).values({
+      userId: user.id,
+      tokenHash: hashToken(expired),
+      expiresAt: new Date(Date.now() - 1000),
+    })
+
+    expect((await refresh(expired)).statusCode).toBe(401)
+  })
+
+  it('rejects an unknown refresh token', async () => {
+    expect((await refresh(generateToken())).statusCode).toBe(401)
+  })
+
+  it('rejects an access token used as a refresh token', async () => {
+    const { headers } = await registerAndLogin()
+    const accessToken = headers.authorization.replace('Bearer ', '')
+
+    expect((await refresh(accessToken)).statusCode).toBe(401)
+  })
+})
+
+describe('POST /users/logout', () => {
+  it('revokes the refresh token', async () => {
+    const { refreshToken } = await registerAndLogin()
+
+    expect((await logout(refreshToken)).statusCode).toBe(204)
+    expect((await refresh(refreshToken)).statusCode).toBe(401)
+  })
+
+  it('keeps the other sessions alive', async () => {
+    const { email, password, refreshToken } = await registerAndLogin()
+    const otherDevice = (await login(email, password)).json().refreshToken
+
+    await logout(refreshToken)
+    expect((await refresh(otherDevice)).statusCode).toBe(200)
+  })
+
+  it('is idempotent', async () => {
+    const { refreshToken } = await registerAndLogin()
+
+    expect((await logout(refreshToken)).statusCode).toBe(204)
+    expect((await logout(refreshToken)).statusCode).toBe(204)
+    expect((await logout(generateToken())).statusCode).toBe(204)
   })
 })
 

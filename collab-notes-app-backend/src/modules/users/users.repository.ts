@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '../../db/client.js'
-import { users } from '../../db/schema/index.js'
+import { refreshTokens, users } from '../../db/schema/index.js'
 
 type NewUser = typeof users.$inferInsert
 type UserUpdate = Partial<Pick<NewUser, 'name' | 'email' | 'password'>>
@@ -20,16 +20,75 @@ export async function createUser(data: NewUser) {
   return user
 }
 
-export async function updateUser(id: string, data: UserUpdate) {
-  const [user] = await db
-    .update(users)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(users.id, id))
-    .returning()
-  return user ?? null
+// Trocar a senha derruba todas as sessões na mesma transação
+export function updateUser(id: string, data: UserUpdate) {
+  return db.transaction(async (tx) => {
+    const [user] = await tx
+      .update(users)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning()
+
+    if (user && data.password) {
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(eq(refreshTokens.userId, id), isNull(refreshTokens.revokedAt)),
+        )
+    }
+    return user ?? null
+  })
 }
 
 export async function deleteUser(id: string) {
   const [user] = await db.delete(users).where(eq(users.id, id)).returning()
   return user ?? null
+}
+
+export async function createRefreshToken(data: {
+  userId: string
+  tokenHash: string
+  expiresAt: Date
+}) {
+  await db.insert(refreshTokens).values(data)
+}
+
+/**
+ * Revoga o token se ele ainda estiver ativo e devolve a linha.
+ * É atômico: se duas requisições usarem o mesmo token ao mesmo tempo,
+ * só uma recebe a linha de volta.
+ */
+export async function consumeRefreshToken(tokenHash: string) {
+  const [token] = await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(
+        eq(refreshTokens.tokenHash, tokenHash),
+        isNull(refreshTokens.revokedAt),
+      ),
+    )
+    .returning({
+      userId: refreshTokens.userId,
+      expiresAt: refreshTokens.expiresAt,
+    })
+  return token ?? null
+}
+
+export async function findRefreshToken(tokenHash: string) {
+  const [token] = await db
+    .select()
+    .from(refreshTokens)
+    .where(eq(refreshTokens.tokenHash, tokenHash))
+  return token ?? null
+}
+
+export async function revokeAllRefreshTokens(userId: string) {
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)),
+    )
 }

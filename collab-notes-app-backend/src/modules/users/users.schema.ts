@@ -33,8 +33,16 @@ export const userResponseSchema = z.object({
   updatedAt: z.date(),
 })
 
-export const tokenResponseSchema = z.object({ token: z.string() })
+export const refreshTokenSchema = z.object({ refreshToken: z.string().min(1) })
+
+export const tokenResponseSchema = z.object({
+  token: z.string().describe('Token de acesso (JWT, 15 minutos)'),
+  refreshToken: z
+    .string()
+    .describe('Troca por um par novo em /users/refresh (30 dias, uso único)'),
+})
 
 export type CreateUserInput = z.infer<typeof createUserSchema>
 export type UpdateUserInput = z.infer<typeof updateUserSchema>
 export type LoginInput = z.infer<typeof loginSchema>
+export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>

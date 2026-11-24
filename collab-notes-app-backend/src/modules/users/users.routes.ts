@@ -6,6 +6,7 @@ import * as controller from './users.controller.js'
 import {
   createUserSchema,
   loginSchema,
+  refreshTokenSchema,
   tokenResponseSchema,
   updateUserSchema,
   userResponseSchema,
@@ -37,12 +38,45 @@ export async function usersRoutes(instance: FastifyInstance) {
         tags: ['Users'],
         security: [],
         summary: 'Autenticar usuário',
-        description: 'Retorna um token JWT para os endpoints protegidos.',
+        description:
+          'Retorna um token de acesso (15 minutos) e um refresh token (30 dias).',
         body: loginSchema,
         response: { 200: tokenResponseSchema, 401: errorSchema },
       },
     },
     controller.login,
+  )
+
+  app.post(
+    '/users/refresh',
+    {
+      schema: {
+        tags: ['Users'],
+        security: [],
+        summary: 'Renovar o token de acesso',
+        description:
+          'Troca o refresh token por um par novo. O refresh token enviado deixa de valer; reutilizá-lo derruba todas as sessões do usuário.',
+        body: refreshTokenSchema,
+        response: { 200: tokenResponseSchema, 401: errorSchema },
+      },
+    },
+    controller.refresh,
+  )
+
+  app.post(
+    '/users/logout',
+    {
+      schema: {
+        tags: ['Users'],
+        security: [],
+        summary: 'Encerrar a sessão',
+        description:
+          'Revoga o refresh token. O token de acesso atual continua válido até expirar (no máximo 15 minutos).',
+        body: refreshTokenSchema,
+        response: { 204: z.null().describe('Sessão encerrada') },
+      },
+    },
+    controller.logout,
   )
 
   app.get(

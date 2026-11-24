@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"></helmet>
+<div style="{{ rootStyle }}">
+  <sc-if value="{{ isCentered }}" hint-placeholder-val="{{ true }}">
+    <div style="min-height:100%;display:flex;flex-direction:column">
+      <header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:{{ headPad }}">
+        <span style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-.01em"><span style="width:24px;height:24px;border-radius:6px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:700 9.5px 'Space Mono',monospace">CN</span>Collab Notes</span>
+        <sc-if value="{{ isWelcome }}" hint-placeholder-val="{{ false }}"><span style="display:flex;gap:14px;align-items:center;font-size:13px;color:var(--fg2)"><span>{{ welcomeEmail }}</span><a style="color:var(--fg);font-weight:500;text-decoration:none">Sair</a></span></sc-if>
+      </header>
+      <main style="flex:1;display:flex;justify-content:center;align-items:{{ align }};padding:{{ mainPad }}">
+        <div style="width:100%;max-width:{{ colW }}px;display:flex;flex-direction:column;gap:20px">
+          <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:{{ h1 }}px;line-height:1.15;font-weight:700;letter-spacing:-.02em;text-wrap:pretty">{{ title }}</h1><sc-if value="{{ hasLead }}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:15px;line-height:1.6;color:var(--fg2);text-wrap:pretty">{{ lead }}</p></sc-if></div>
+          <sc-if value="{{ hasBanner }}" hint-placeholder-val="{{ false }}"><div style="{{ bannerStyle }}">{{ bannerText }}</div></sc-if>
+          <sc-if value="{{ hasForm }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:16px;opacity:{{ formOpacity }}">
+              <sc-for list="{{ fields }}" as="f" hint-placeholder-count="3">
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <span style="font-size:13px;font-weight:500">{{ f.label }}</span>
+                  <div style="height:44px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;border:1px solid {{ f.border }};border-radius:8px;background:var(--surface);font-size:15px"><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:{{ f.valueColor }};letter-spacing:{{ f.ls }}">{{ f.value }}</span><sc-if value="{{ f.hasToggle }}" hint-placeholder-val="{{ false }}"><button style="height:32px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">{{ f.toggle }}</button></sc-if></div>
+                  <sc-if value="{{ f.hasHint }}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;line-height:1.45;color:{{ f.hintColor }}">{{ f.hint }}<sc-if value="{{ f.hasLink }}" hint-placeholder-val="{{ false }}"> · <a style="color:var(--accent);font-weight:500;text-decoration:none">{{ f.link }}</a></sc-if></span></sc-if>
+                </div>
+              </sc-for>
+              <button style="height:44px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-fg);font:600 14.5px 'Schibsted Grotesk',sans-serif;cursor:pointer;opacity:{{ btnOpacity }}">{{ btnLabel }}</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ hasAlt }}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:13.5px;color:var(--fg2);text-align:center">{{ altText }} <a style="color:var(--accent);font-weight:500;text-decoration:none">{{ altLink }}</a></p></sc-if>
+          <sc-if value="{{ isWelcome }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:10px;background:var(--side);border:1px solid var(--line)"><span style="font-size:14px;font-weight:600">Vai trabalhar no workspace de outra pessoa?</span><span style="font-size:13.5px;line-height:1.55;color:var(--fg2)">Passe seu email, <strong style="font-weight:600;color:var(--fg)">ana@estudio.com</strong>, para quem é owner dele. Não existe convite por link: o owner adiciona você direto.</span></div></sc-if>
+          <sc-if value="{{ hasActions }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-if value="{{ hasSecondary }}" hint-placeholder-val="{{ false }}"><button style="height:40px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:500 14px 'Schibsted Grotesk',sans-serif;cursor:pointer">{{ secondary }}</button></sc-if><button style="height:40px;padding:0 18px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-fg);font:600 14px 'Schibsted Grotesk',sans-serif;cursor:pointer">{{ primary }}</button></div></sc-if>
+        </div>
+      </main>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isPublic }}" hint-placeholder-val="{{ false }}">
+    <div style="height:100%;display:flex;flex-direction:column;position:relative">
+      <header style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:{{ pubHeadPad }};border-bottom:1px solid var(--line)">
+        <div style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px"><span style="font-size:20px">📅</span><span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Planejamento Q1</span><span style="flex:none;padding:3px 8px;border-radius:5px;border:1px {{ roleBorder }} var(--fg3);font:400 10px 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.05em">{{ linkRole }}</span></div>
+        <div style="display:flex;align-items:center;gap:12px;flex:none">
+          <sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
+            <span style="display:flex;align-items:center;gap:7px;font:400 11px 'Space Mono',monospace;color:var(--fg2)"><span style="width:7px;height:7px;border-radius:50%;background:var(--ok)"></span>{{ syncLabel }}</span>
+            <div style="display:flex"><span title="Marina Couto" style="width:26px;height:26px;border-radius:50%;background:var(--p1);color:var(--pfg);display:grid;place-items:center;font-size:10.5px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">MC</span><span title="Convidado" style="width:26px;height:26px;margin-left:-6px;border-radius:50%;background:var(--p9);color:var(--pfg);display:grid;place-items:center;font-size:10.5px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">C</span></div>
+            <button style="height:32px;flex:none;white-space:nowrap;display:flex;align-items:center;gap:8px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer"><span style="width:24px;height:24px;border-radius:50%;background:var(--p4);color:var(--pfg);display:grid;place-items:center;font-size:10.5px;font-weight:600">A</span>Ana<span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3)">· Convidado</span></button>
+          </sc-if>
+          <a style="font-size:13.5px;font-weight:500;color:var(--accent);text-decoration:none">Criar conta</a>
+        </div>
+      </header>
+      <sc-if value="{{ isInactive }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 20px;background:var(--warn-soft);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--warn)"><strong style="font-weight:600">Este link não está mais ativo</strong> · o conteúdo ficou somente leitura</div></sc-if>
+      <sc-if value="{{ pubContent }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;min-height:0;overflow:auto">
+          <article style="max-width:720px;margin:0 auto;padding:{{ artPad }};font-size:16px;line-height:1.65">
+            <div style="font-size:44px;line-height:1;margin-bottom:12px">📅</div>
+            <h1 style="margin:0 0 24px;font-size:{{ pubH1 }}px;line-height:1.15;font-weight:700;letter-spacing:-.02em">Planejamento Q1</h1>
+            <p style="margin:0 0 14px;text-wrap:pretty">Objetivo do trimestre: reduzir o tempo de onboarding de novos workspaces <span style="background:{{ selColor }};border-radius:2px">de 9 para 4 minutos</span><sc-if value="{{ live }}" hint-placeholder-val="{{ true }}"><span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p1);margin-left:-1px"><span style="position:absolute;left:-2px;bottom:100%;background:var(--p1);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:4px 4px 4px 0;white-space:nowrap">Marina Couto</span></span></sc-if>, sem perder a taxa de ativação da primeira semana.</p>
+            <h2 style="margin:28px 0 8px;font-size:22px;line-height:1.3;font-weight:650">Entregas</h2>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:11px">✓</span><span style="color:var(--fg2);text-decoration:line-through">Novo fluxo de boas-vindas</span></div>
+              <div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--fg3);box-sizing:border-box"></span><span>Histórico de versões com prévia<sc-if value="{{ live }}" hint-placeholder-val="{{ true }}"><span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p9);margin-left:1px"><span style="position:absolute;left:-2px;bottom:100%;background:var(--p9);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:4px 4px 4px 0;white-space:nowrap">Convidado</span></span></sc-if></span></div>
+              <div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--fg3);box-sizing:border-box"></span><span>Links de compartilhamento com validade<sc-if value="{{ canType }}" hint-placeholder-val="{{ true }}"><span style="display:inline-block;width:0;height:1.2em;vertical-align:-0.22em;border-left:2px solid var(--fg);margin-left:1px"></span></sc-if></span></div>
+            </div>
+            <h2 style="margin:28px 0 8px;font-size:22px;line-height:1.3;font-weight:650">Riscos</h2>
+            <blockquote style="margin:0;padding:2px 0 2px 16px;border-left:3px solid var(--line);color:var(--fg2)">Se o histórico depender de salvar manualmente, ninguém vai usar. Entrevista com clientes, março.</blockquote>
+            <p style="margin:40px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;color:var(--fg3)">Você está vendo esta página por um link. Criar uma conta não dá acesso ao restante do workspace: para isso, um owner precisa adicionar você.</p>
+          </article>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isDeletedPub }}" hint-placeholder-val="{{ false }}"><div style="flex:1;display:grid;place-items:center;padding:24px;text-align:center"><div style="display:flex;flex-direction:column;gap:8px;max-width:380px"><span style="font-size:22px;font-weight:650">Esta página foi excluída</span><span style="font-size:14px;line-height:1.55;color:var(--fg2)">O conteúdo não está mais disponível por este link.</span></div></div></sc-if>
+      <sc-if value="{{ showNick }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;top:{{ nickTop }}px;right:16px;left:{{ nickLeft }};width:{{ nickW }};box-sizing:border-box;padding:18px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 44px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:12px;z-index:5">
+          <span style="font-size:15px;font-weight:600">Como você quer aparecer?</span>
+          <div style="height:40px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);font-size:14.5px">Ana</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2)">Os outros veem:<span style="display:flex;align-items:center;gap:6px;color:var(--fg)"><span style="width:22px;height:22px;border-radius:50%;background:var(--p4);color:var(--pfg);display:grid;place-items:center;font-size:10px;font-weight:600">A</span>Ana<span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3)">· Convidado</span></span></div>
+          <span style="font-size:12.5px;line-height:1.5;color:var(--fg3)">Sem apelido, você aparece só como Convidado.</span>
+          <div style="display:flex;justify-content:flex-end;gap:8px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif">Salvar</button></div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;signup&quot;,&quot;signin&quot;,&quot;welcome&quot;,&quot;public&quot;,&quot;invalid&quot;,&quot;notfound&quot;,&quot;error&quot;],&quot;default&quot;:&quot;signin&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;sub&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const HUES=[25,60,95,135,165,200,240,275,310,345];
+const THEMES={
+  light:{'--bg':'oklch(0.99 0.002 195)','--side':'oklch(0.97 0.004 195)','--surface':'#fff','--line':'oklch(0.91 0.006 195)','--hover':'oklch(0.94 0.005 195)','--fg':'oklch(0.22 0.012 195)','--fg2':'oklch(0.44 0.012 195)','--fg3':'oklch(0.6 0.01 195)','--accent':'oklch(0.5 0.1 195)','--accent-fg':'#fff','--accent-soft':'oklch(0.95 0.03 195)','--ok':'oklch(0.6 0.14 155)','--warn':'oklch(0.5 0.11 65)','--warn-soft':'oklch(0.95 0.045 85)','--danger':'oklch(0.53 0.17 25)','--danger-soft':'oklch(0.95 0.03 25)','--pfg':'#fff'},
+  dark:{'--bg':'oklch(0.2 0.006 195)','--side':'oklch(0.175 0.006 195)','--surface':'oklch(0.24 0.007 195)','--line':'oklch(0.3 0.008 195)','--hover':'oklch(0.26 0.008 195)','--fg':'oklch(0.94 0.005 195)','--fg2':'oklch(0.74 0.008 195)','--fg3':'oklch(0.57 0.01 195)','--accent':'oklch(0.78 0.1 195)','--accent-fg':'oklch(0.18 0.02 195)','--accent-soft':'oklch(0.29 0.04 195)','--ok':'oklch(0.78 0.13 155)','--warn':'oklch(0.84 0.11 80)','--warn-soft':'oklch(0.3 0.05 75)','--danger':'oklch(0.72 0.15 25)','--danger-soft':'oklch(0.29 0.05 25)','--pfg':'oklch(0.18 0.01 195)'}
+};
+HUES.forEach((h,i)=>{THEMES.light['--p'+i]=`oklch(0.56 0.16 ${h})`;THEMES.dark['--p'+i]=`oklch(0.8 0.12 ${h})`;});
+const F=(label,value,o={})=>({label,value,valueColor:o.ph?'var(--fg3)':'var(--fg)',ls:o.pw?'.12em':'normal',border:o.err?'var(--danger)':o.focus?'var(--accent)':'var(--line)',hint:o.hint||'',hasHint:!!o.hint,hintColor:o.err?'var(--danger)':'var(--fg3)',toggle:o.toggle||'',hasToggle:!!o.toggle,link:o.link||'',hasLink:!!o.link});
+const DOTS='••••••••••';
+class Component extends DCLogic {
+  renderVals() {
+    const P=this.props, s=P.screen??'signin', sub=P.sub??'', c=!!P.compact, th=P.theme==='dark'?'dark':'light';
+    const banner=k=>({info:{padding:'12px 14px',borderRadius:8,background:'var(--accent-soft)',fontSize:14,lineHeight:1.5},err:{padding:'12px 14px',borderRadius:8,background:'var(--danger-soft)',color:'var(--danger)',fontSize:14,fontWeight:500,lineHeight:1.5}})[k];
+    let v={title:'',lead:'',fields:[],btnLabel:'',hasForm:false,hasAlt:false,altText:'',altLink:'',hasBanner:false,bannerText:'',bannerStyle:{},hasActions:false,primary:'',secondary:'',hasSecondary:false,formOpacity:1,btnOpacity:1};
+    if(s==='signup'){
+      v={...v,title:'Criar conta',hasForm:true,btnLabel:'Criar conta',hasAlt:true,altText:'Já tem conta?',altLink:'Entrar'};
+      if(sub==='errors') v.fields=[F('Nome','A',{err:1,hint:'O nome precisa ter de 2 a 120 caracteres'}),F('Email','ana@estudio',{err:1,hint:'Informe um email válido'}),F('Senha',DOTS+DOTS+DOTS,{pw:1,err:1,toggle:'Mostrar',hint:'A senha pode ter até 72 caracteres (acentos e emojis contam mais)'})];
+      else if(sub==='exists') v.fields=[F('Nome','Ana Ribeiro'),F('Email','ana@estudio.com',{err:1,hint:'Email já cadastrado',link:'Entrar com este email'}),F('Senha',DOTS,{pw:1,toggle:'Mostrar',hint:'De 6 a 72 caracteres'})];
+      else v.fields=[F('Nome','Ana Ribeiro'),F('Email','ana@estudio.com'),F('Senha',DOTS,{pw:1,toggle:'Mostrar',hint:'De 6 a 72 caracteres'})];
+      if(sub==='sending'){v.formOpacity=.6;v.btnLabel='Criando conta…';}
+    } else if(s==='signin'){
+      v={...v,title:'Entrar',hasForm:true,btnLabel:'Entrar',hasAlt:true,altText:'Não tem conta?',altLink:'Criar conta'};
+      v.fields=sub?[F('Email','ana@estudio.com'),F('Senha',DOTS,{pw:1,toggle:'Mostrar'})]:[F('Email','ana@estudio.com'),F('Senha','pato-azul-42',{toggle:'Ocultar',focus:1})];
+      const B={invalid:['Email ou senha inválidos','err'],expired:['Sua sessão expirou. Entre de novo.','info'],pwchanged:['Senha alterada. Entre de novo.','info']}[sub];
+      if(B){v.hasBanner=true;v.bannerText=B[0];v.bannerStyle=banner(B[1]);}
+    } else if(s==='welcome'){
+      v={...v,title:'Boas-vindas, Ana',lead:'Para começar, crie seu primeiro workspace. Você será owner dele.',hasForm:true,btnLabel:'Criar workspace',fields:[F('Nome do workspace','Estúdio Ribeiro',{focus:1,hint:'De 1 a 120 caracteres'})]};
+    } else if(s==='invalid'){
+      v={...v,title:'Link inválido ou expirado',lead:'Peça um link novo a quem compartilhou esta página com você.',hasActions:true,primary:'Criar conta',secondary:'Entrar',hasSecondary:true};
+    } else if(s==='notfound'){
+      v={...v,title:'Não encontramos isto',lead:'O endereço pode estar errado, ou o conteúdo não está disponível para a sua conta.',hasActions:true,primary:'Voltar ao início'};
+    } else if(s==='error'){
+      v={...v,title:'Algo deu errado',lead:'Erro interno do servidor. Tente de novo em instantes.',hasActions:true,primary:'Tentar de novo'};
+    }
+    const isPublic=s==='public', inactive=sub==='inactive', deleted=sub==='deleted';
+    const live=isPublic&&!inactive&&!deleted;
+    return {
+      ...v, hasLead:!!v.lead,
+      rootStyle:{...THEMES[th],width:'100%',height:'100%',overflow:'auto',background:'var(--bg)',color:'var(--fg)',fontFamily:"'Schibsted Grotesk',system-ui,sans-serif"},
+      isCentered:!isPublic, isPublic, isWelcome:s==='welcome', welcomeEmail:c?'':'ana@estudio.com',
+      headPad:c?'16px 20px':'24px 32px', mainPad:c?'24px 20px 40px':'24px 32px 96px', align:c?'flex-start':'center', colW:s==='welcome'?480:400, h1:c?28:32,
+      linkRole:sub==='viewer'?'Leitor':'Editor', roleBorder:sub==='viewer'?'dashed':'solid',
+      live, syncLabel:c?'':'Sincronizado', canType:live&&sub!=='viewer', selColor:live?'color-mix(in oklch, var(--p1) 24%, transparent)':'transparent',
+      isInactive:isPublic&&inactive, pubContent:isPublic&&!deleted, isDeletedPub:isPublic&&deleted,
+      pubHeadPad:c?'12px 16px':'12px 24px', artPad:c?'28px 20px 64px':'48px 48px 80px', pubH1:c?30:40,
+      showNick:isPublic&&sub==='nick', nickTop:c?112:60, nickLeft:c?'16px':'auto', nickW:c?'auto':'320px'
+    };
+  }
+}
+</script>
+</body>
+</html>

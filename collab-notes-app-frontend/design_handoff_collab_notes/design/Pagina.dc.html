@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"></helmet>
+<div style="{{ rootStyle }}">
+  <aside style="display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);min-height:0">
+    <div style="padding:12px 10px 6px">
+      <button style="display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;background:transparent;border-radius:8px;cursor:pointer;text-align:left;font:inherit;color:var(--fg)" style-hover="background:var(--hover)">
+        <span style="width:30px;height:30px;flex:none;border-radius:8px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:13px">PA</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;font-size:14px">Produto Atlas</span><span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.05em">{{ roleLabel }}</span></span>
+        <svg width="12" height="12" viewBox="0 0 12 12" style="color:var(--fg3)"><path d="M3.5 4.5L6 2l2.5 2.5M3.5 7.5L6 10l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+    <nav style="display:flex;flex-direction:column;gap:1px;padding:0 10px 10px;font-size:14px;color:var(--fg2)">
+      <a style="padding:6px 10px;border-radius:6px;color:inherit;text-decoration:none;background:{{ navHomeBg }}" style-hover="background:var(--hover)">Início</a>
+      <a style="padding:6px 10px;border-radius:6px;color:inherit;text-decoration:none;background:{{ navMembersBg }}" style-hover="background:var(--hover)">Membros</a>
+      <a style="padding:6px 10px;border-radius:6px;color:inherit;text-decoration:none;background:{{ navTrashBg }}" style-hover="background:var(--hover)">Lixeira</a>
+      <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}"><a style="padding:6px 10px;border-radius:6px;color:inherit;text-decoration:none;background:{{ navSettingsBg }}" style-hover="background:var(--hover)">Configurações</a></sc-if>
+    </nav>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 20px 6px;border-top:1px solid var(--line)">
+      <span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Páginas</span>
+      <sc-if value="{{ canEditUI }}" hint-placeholder-val="{{ true }}"><button title="Nova página" style="width:22px;height:22px;border:0;border-radius:5px;background:transparent;color:var(--fg2);cursor:pointer;font:500 16px/1 inherit;display:grid;place-items:center" style-hover="background:var(--hover)">+</button></sc-if>
+    </div>
+    <div style="flex:1;min-height:0;overflow:auto;padding:2px 10px;display:flex;flex-direction:column;gap:1px;font-size:14px;color:var(--fg2)">
+      <sc-if value="{{ treeLoading }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:10px;padding:8px 10px">
+          <div style="height:12px;width:70%;border-radius:4px;background:var(--hover)"></div><div style="height:12px;width:55%;border-radius:4px;background:var(--hover)"></div><div style="height:12px;width:62%;margin-left:18px;border-radius:4px;background:var(--hover)"></div><div style="height:12px;width:48%;border-radius:4px;background:var(--hover)"></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ treeEmpty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg3)"><span>Nenhuma página ainda.</span><sc-if value="{{ canEditUI }}" hint-placeholder-val="{{ true }}"><a style="color:var(--accent);text-decoration:none;font-weight:500">+ Criar primeira página</a></sc-if></div></sc-if>
+      <sc-if value="{{ treeNormal }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px" style-hover="background:var(--hover)"><span style="width:14px"></span><span>📌</span><span>Visão geral</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px" style-hover="background:var(--hover)"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M4 5.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>🗺️</span><span>Roadmap 2027</span></div>
+        <sc-if value="{{ notTrash }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 26px;border-radius:6px;background:{{ activeBg }};color:var(--fg);font-weight:{{ activeFw }}"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M5.5 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>📅</span><span style="flex:1">Planejamento Q1</span><sc-if value="{{ rowActions }}" hint-placeholder-val="{{ true }}"><span style="display:flex;gap:2px;color:var(--fg3)"><span style="width:20px;height:20px;display:grid;place-items:center;border-radius:4px">⋯</span><span style="width:20px;height:20px;display:grid;place-items:center;border-radius:4px">+</span></span></sc-if></div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 26px;border-radius:6px" style-hover="background:var(--hover)"><span style="width:14px"></span><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="2" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect></svg><span>Planejamento Q2</span></div>
+        <sc-if value="{{ liveTree }}" hint-placeholder-val="{{ false }}"><div title="Criada por Marina Couto agora" style="display:flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 26px;border-radius:6px;background:color-mix(in oklch, var(--p1) 14%, transparent);color:var(--fg)"><span style="width:14px"></span><span>📈</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Métricas de ativação</span><span style="padding:2px 6px;border-radius:999px;background:var(--p1);color:var(--pfg);font:600 10.5px 'Schibsted Grotesk',sans-serif">Marina</span></div></sc-if>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px" style-hover="background:var(--hover)"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M5.5 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>🧪</span><span>Pesquisas</span></div>
+        <sc-if value="{{ showAtas }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px" style-hover="background:var(--hover)"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M5.5 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>📝</span><span>Atas de reunião</span></div></sc-if>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px" style-hover="background:var(--hover)"><span style="width:14px"></span><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="2" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect></svg><span>Onboarding</span></div>
+      </sc-if>
+      <sc-if value="{{ dragging }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px"><span style="width:14px"></span><span>📌</span><span>Visão geral</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M4 5.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>🗺️</span><span>Roadmap 2027</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 26px;border-radius:6px;opacity:.45;outline:1px dashed var(--fg3);outline-offset:-1px;cursor:not-allowed"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M4 5.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>📅</span><span>Planejamento Q1</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 44px;border-radius:6px;opacity:.4;cursor:not-allowed"><span>⚠️</span><span style="flex:1">Riscos</span><span style="font:400 9.5px 'Space Mono',monospace;text-transform:uppercase">inválido</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 44px;border-radius:6px;opacity:.4;cursor:not-allowed"><span>📊</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Métricas do trimestre</span><span style="font:400 9.5px 'Space Mono',monospace;text-transform:uppercase">inválido</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 26px;border-radius:6px"><span style="width:14px"></span><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="2" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect></svg><span>Planejamento Q2</span></div>
+        <div style="position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px;background:var(--accent-soft);outline:1.5px solid var(--accent);outline-offset:-1.5px;color:var(--fg)"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M5.5 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>🧪</span><span>Pesquisas</span><div style="position:absolute;left:60px;top:20px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:7px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.2);font-size:13.5px;color:var(--fg);white-space:nowrap;z-index:3;transform:rotate(-1.5deg)">📅 Planejamento Q1</div></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><path d="M5.5 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>📝</span><span>Atas de reunião</span></div>
+        <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px"><span style="width:14px"></span><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="2" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect></svg><span>Onboarding</span></div>
+      </sc-if>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line)">
+      <span style="width:28px;height:28px;flex:none;border-radius:50%;background:var(--p3);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600">BA</span>
+      <span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:13px;font-weight:500">Bruno Alves</span><span style="font-size:12px;color:var(--fg3)">bruno@atlas.com.br</span></span>
+    </div>
+  </aside>
+
+  <main style="position:relative;display:flex;flex-direction:column;min-width:0;min-height:0">
+    <sc-if value="{{ notPage }}" hint-placeholder-val="{{ false }}"><header style="display:flex;align-items:center;gap:8px;height:52px;flex:none;padding:0 24px;border-bottom:1px solid var(--line);font-size:14px"><span style="color:var(--fg2)">{{ areaPrefix }}</span><span style="color:var(--fg3)">/</span><span style="font-weight:500">{{ areaTitle }}</span></header></sc-if>
+    <sc-if value="{{ isPage }}" hint-placeholder-val="{{ true }}"><header style="display:flex;align-items:center;gap:16px;height:52px;flex:none;padding:0 16px 0 24px;border-bottom:1px solid var(--line)">
+      <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg2)">
+        <sc-if value="{{ notTrash }}" hint-placeholder-val="{{ true }}"><a style="color:inherit;text-decoration:none">🗺️ Roadmap 2027</a></sc-if>
+        <sc-if value="{{ isTrash }}" hint-placeholder-val="{{ false }}"><a style="color:inherit;text-decoration:none">Lixeira</a></sc-if>
+        <span style="color:var(--fg3)">/</span><span style="color:var(--fg);font-weight:500">📅 Planejamento Q1</span>
+      </div>
+      <sc-if value="{{ connSynced }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:7px;font:400 11px 'Space Mono',monospace;color:var(--fg2)"><span style="width:7px;height:7px;border-radius:50%;background:var(--ok)"></span>Sincronizado</span></sc-if>
+      <sc-if value="{{ connConnecting }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:7px;font:400 11px 'Space Mono',monospace;color:var(--fg2)"><span style="width:7px;height:7px;border-radius:50%;border:1.5px solid var(--fg3);box-sizing:border-box"></span>Conectando…</span></sc-if>
+      <sc-if value="{{ connOffline }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:var(--warn-soft);font:400 11px 'Space Mono',monospace;color:var(--warn)"><span style="width:7px;height:7px;border-radius:50%;background:var(--warn)"></span>Sem conexão · edições serão enviadas quando voltar</span></sc-if>
+      <sc-if value="{{ connReconnecting }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:var(--warn-soft);font:400 11px 'Space Mono',monospace;color:var(--warn)"><span style="width:7px;height:7px;border-radius:50%;border:1.5px solid var(--warn);border-right-color:transparent;box-sizing:border-box"></span>Reconectando…</span></sc-if>
+      <sc-if value="{{ showPresence }}" hint-placeholder-val="{{ true }}">
+        <div title="Na página agora" style="display:flex;align-items:center;opacity:{{ presenceOpacity }}">
+          <span title="Marina Couto" style="width:28px;height:28px;border-radius:50%;background:var(--p1);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">MC</span>
+          <span title="Rafael Lima" style="width:28px;height:28px;margin-left:-6px;border-radius:50%;background:var(--p6);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">RL</span>
+          <span title="Júlia Prado" style="width:28px;height:28px;margin-left:-6px;border-radius:50%;background:var(--p8);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">JP</span>
+        </div>
+      </sc-if>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button style="height:32px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer" style-hover="background:var(--hover)">Histórico</button>
+        <sc-if value="{{ showShare }}" hint-placeholder-val="{{ true }}"><button style="height:32px;padding:0 14px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Compartilhar</button></sc-if>
+        <button title="Mais ações" style="width:32px;height:32px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font-size:16px;cursor:pointer" style-hover="background:var(--hover)">⋯</button>
+      </div>
+    </header></sc-if>
+
+    <sc-if value="{{ isViewer }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--side);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--fg2)">
+        <svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="6" width="8" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M4.8 6V4.6a2.2 2.2 0 014.4 0V6" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>
+        <span>Você tem acesso somente leitura</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isTrash }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:12px;padding:9px 16px 9px 24px;background:var(--danger-soft);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--fg)">
+        <span style="flex:1"><strong style="font-weight:600">Esta página está na lixeira</strong><span style="color:var(--fg2)"> · arquivada há 2 dias</span></span>
+        <button style="height:30px;padding:0 14px;border:0;border-radius:7px;background:var(--fg);color:var(--bg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Restaurar</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isPage }}" hint-placeholder-val="{{ true }}"><div style="flex:1;min-height:0;overflow:auto;opacity:{{ contentOpacity }};margin-right:{{ contentMr }}px">
+      <sc-if value="{{ isPreview }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:9px 16px 9px 24px;background:var(--accent-soft);border-bottom:1px solid var(--line);font-size:13.5px"><span style="flex:1"><strong style="font-weight:600">Prévia: hoje, 11:47</strong><span style="color:var(--fg2)"> · somente leitura</span></span><button style="height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px">Voltar à versão atual</button><sc-if value="{{ canEditUI }}" hint-placeholder-val="{{ true }}"><button style="height:30px;padding:0 14px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Restaurar como cópia</button></sc-if><sc-if value="{{ cannotEdit }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--fg2)">Somente editores podem restaurar</span><button disabled="" style="height:30px;padding:0 12px;border:1px dashed var(--fg3);border-radius:7px;background:transparent;color:var(--fg3);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:not-allowed">Restaurar como cópia</button></span></sc-if></div></sc-if>
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <div style="max-width:720px;margin:0 auto;padding:64px 48px;display:flex;flex-direction:column;gap:14px">
+          <div style="width:44px;height:44px;border-radius:10px;background:var(--hover)"></div>
+          <div style="width:55%;height:34px;border-radius:6px;background:var(--hover);margin-bottom:18px"></div>
+          <div style="width:100%;height:14px;border-radius:4px;background:var(--hover)"></div><div style="width:92%;height:14px;border-radius:4px;background:var(--hover)"></div><div style="width:64%;height:14px;border-radius:4px;background:var(--hover);margin-bottom:18px"></div>
+          <div style="width:30%;height:20px;border-radius:4px;background:var(--hover)"></div><div style="width:80%;height:14px;border-radius:4px;background:var(--hover)"></div><div style="width:72%;height:14px;border-radius:4px;background:var(--hover)"></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showContent }}" hint-placeholder-val="{{ true }}">
+        <article style="max-width:720px;margin:0 auto;padding:56px 48px 96px;font-size:16px;line-height:1.65;color:var(--fg)">
+          <div style="font-size:48px;line-height:1;margin-bottom:14px">📅</div>
+          <h1 style="margin:0 0 28px;font-size:40px;line-height:1.15;font-weight:700;letter-spacing:-.02em;text-wrap:pretty">Planejamento Q1</h1>
+          <p style="margin:0 0 14px;text-wrap:pretty">Objetivo do trimestre: reduzir o tempo de onboarding de novos workspaces <span style="background:{{ sel1 }};border-radius:2px">de 9 para 4 minutos</span><sc-if value="{{ showOthers }}" hint-placeholder-val="{{ true }}"><span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p1);margin-left:-1px"><span style="position:absolute;left:-2px;bottom:100%;background:var(--p1);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:4px 4px 4px 0;white-space:nowrap">Marina Couto</span></span></sc-if>, sem perder a taxa de ativação da primeira semana.</p>
+          <h2 style="margin:32px 0 8px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-.01em">Entregas</h2>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:11px">✓</span><span style="color:var(--fg2);text-decoration:line-through">Novo fluxo de boas-vindas</span></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:11px">✓</span><span style="color:var(--fg2);text-decoration:line-through">Mover páginas pela árvore, com “Mover para…” no toque</span></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--fg3);box-sizing:border-box"></span><span>Histórico de versões com prévia<sc-if value="{{ showOthers }}" hint-placeholder-val="{{ true }}"><span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p6);margin-left:1px"><span style="position:absolute;left:-2px;bottom:100%;background:var(--p6);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:4px 4px 4px 0;white-space:nowrap">Rafael Lima</span></span></sc-if></span></div>
+            <sc-if value="{{ notPreview }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:10px;align-items:flex-start"><span style="margin-top:5px;width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--fg3);box-sizing:border-box"></span><span>Links de compartilhamento com validade<sc-if value="{{ showOwnCaret }}" hint-placeholder-val="{{ true }}"><span style="display:inline-block;width:0;height:1.2em;vertical-align:-0.22em;border-left:2px solid var(--fg);margin-left:1px"></span></sc-if></span></div></sc-if>
+          </div>
+          <h2 style="margin:32px 0 8px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-.01em">Riscos</h2>
+          <blockquote style="margin:0 0 14px;padding:2px 0 2px 16px;border-left:3px solid var(--line);color:var(--fg2)"><span style="background:{{ sel2 }};border-radius:2px">Se o histórico depender de salvar manualmente, ninguém vai usar.</span><sc-if value="{{ showOthers }}" hint-placeholder-val="{{ true }}"><span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p8);margin-left:-1px"><span style="position:absolute;left:-2px;bottom:100%;background:var(--p8);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:4px 4px 4px 0;white-space:nowrap">Júlia Prado</span></span></sc-if> Entrevista com clientes, março.</blockquote>
+          <ul style="margin:0 0 14px;padding-left:22px">
+            <li>Mover para dentro de uma subpágina precisa aparecer como destino inválido.</li>
+            <li>Links de editor não podem mudar o título da página.</li>
+          </ul>
+          <pre style="margin:0;padding:14px 16px;border-radius:8px;background:var(--code-bg);font:13px/1.6 'Space Mono',monospace;color:var(--fg2);overflow:auto">PATCH /pages/:id/move
+{ "parentId": "…", "position": 2 }</pre>
+        </article>
+      </sc-if>
+    </div>
+
+    </sc-if>
+
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:56px 48px;display:flex;flex-direction:column;gap:40px">
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+          <div style="display:flex;flex-direction:column;gap:10px"><span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Workspace · {{ roleLabel }}</span><h1 style="margin:0;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.02em">Produto Atlas</h1></div>
+          <sc-if value="{{ homeNewBtn }}" hint-placeholder-val="{{ true }}"><button style="height:34px;padding:0 14px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Nova página</button></sc-if>
+        </div>
+        <sc-if value="{{ homeHasPages }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:12px"><span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Páginas</span>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+              <sc-for list="{{ homePages }}" as="p" hint-placeholder-count="5">
+                <a style="display:flex;flex-direction:column;gap:16px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);text-decoration:none" style-hover="border-color:var(--fg3)"><sc-if value="{{ p.hasIcon }}" hint-placeholder-val="{{ true }}"><span style="font-size:26px;line-height:28px">{{ p.icon }}</span></sc-if><sc-if value="{{ p.noIcon }}" hint-placeholder-val="{{ false }}"><svg width="28" height="28" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="2" width="8" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width=".8"></rect></svg></sc-if><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:600">{{ p.title }}</span><span style="font-size:12.5px;color:var(--fg3)">{{ p.sub }}</span></span></a>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ homeEmptyEditor }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:40px;border:1.5px dashed var(--line);border-radius:12px"><span style="font-size:18px;font-weight:600">Este workspace ainda não tem páginas</span><span style="font-size:14px;color:var(--fg2)">Crie a primeira página. Ela aparece na árvore para todos os membros.</span><button style="margin-top:8px;height:34px;padding:0 14px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Criar primeira página</button></div></sc-if>
+        <sc-if value="{{ homeEmptyViewer }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:40px;border:1.5px dashed var(--line);border-radius:12px"><span style="font-size:18px;font-weight:600">Ainda não há páginas aqui</span><span style="font-size:14px;color:var(--fg2)">Quando um editor criar a primeira página, ela aparece aqui e na árvore.</span></div></sc-if>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;border-top:1px solid var(--line)">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div style="display:flex"><span style="width:28px;height:28px;border-radius:50%;background:var(--p3);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">BA</span><span style="width:28px;height:28px;margin-left:-6px;border-radius:50%;background:var(--p1);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">MC</span><span style="width:28px;height:28px;margin-left:-6px;border-radius:50%;background:var(--p6);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">RL</span><span style="width:28px;height:28px;margin-left:-6px;border-radius:50%;background:var(--p8);color:var(--pfg);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">JP</span><span style="width:28px;height:28px;margin-left:-6px;border-radius:50%;background:var(--hover);color:var(--fg2);display:grid;place-items:center;font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--bg)">+2</span></div>
+            <span style="font-size:14px;color:var(--fg2)">6 membros · 2 owners, 2 editores, 2 leitores</span>
+          </div>
+          <a style="font-size:14px;font-weight:500;color:var(--accent);text-decoration:none">Ver membros</a>
+        </div>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{ isTrashView }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:48px;display:flex;flex-direction:column;gap:24px">
+        <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">Lixeira</h1><p style="margin:0;font-size:14px;line-height:1.6;color:var(--fg2);max-width:600px">Páginas arquivadas, das mais recentes para as mais antigas. Restaurar traz de volta a página e as subpáginas arquivadas com ela.</p></div>
+        <sc-if value="{{ cannotEdit }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;background:var(--side);border:1px solid var(--line);font-size:13.5px;color:var(--fg2)"><svg width="14" height="14" viewBox="0 0 14 14" style="color:var(--fg3)"><rect x="3" y="6" width="8" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M4.8 6V4.6a2.2 2.2 0 014.4 0V6" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>Somente editores podem restaurar. Você pode abrir as páginas em modo leitura.</div></sc-if>
+        <sc-if value="{{ trashHasItems }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden">
+            <sc-for list="{{ trashItems }}" as="t" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 18px;border-top:{{ t.border }}">
+                <span style="font-size:20px;line-height:28px">{{ t.icon }}</span>
+                <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                  <span style="font-size:15px;font-weight:600;line-height:28px">{{ t.title }}</span>
+                  <span style="font-size:13px;color:var(--fg3)">Arquivada {{ t.when }}</span>
+                  <sc-if value="{{ t.hasJunto }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--fg2)">Arquivadas junto: {{ t.junto }}</span></sc-if>
+                  <sc-if value="{{ t.hasWarn }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;margin-top:6px;padding:6px 10px;border-radius:6px;background:var(--warn-soft);color:var(--warn);font-size:12.5px">A página de origem está na lixeira: esta voltará para a raiz</span></sc-if>
+                </div>
+                <div style="display:flex;gap:6px"><button style="height:32px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Abrir</button><sc-if value="{{ canEditUI }}" hint-placeholder-val="{{ true }}"><button style="height:32px;padding:0 14px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Restaurar</button></sc-if><sc-if value="{{ cannotEdit }}" hint-placeholder-val="{{ false }}"><button disabled="" title="Somente editores podem restaurar" style="height:32px;padding:0 12px;border:1px dashed var(--fg3);border-radius:7px;background:transparent;color:var(--fg3);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:not-allowed">Restaurar</button></sc-if></div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ trashEmpty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:72px 24px;border:1.5px dashed var(--line);border-radius:12px;text-align:center"><span style="font-size:17px;font-weight:600">A lixeira está vazia</span><span style="font-size:14px;color:var(--fg2)">Páginas arquivadas aparecem aqui e podem ser restauradas.</span></div></sc-if>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{ isMembers }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow:auto"><div style="max-width:920px;margin:0 auto;padding:48px;display:flex;flex-direction:column;gap:24px">
+        <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">Membros</h1><p style="margin:0;font-size:14px;color:var(--fg2)">6 pessoas têm acesso a todas as páginas de Produto Atlas.</p></div>
+        <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
+            <span style="font-size:14px;font-weight:600">Adicionar membro</span>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;min-width:0;height:36px;display:flex;align-items:center;padding:0 12px;border:1px solid {{ addBorder }};border-radius:7px;background:var(--bg);font-size:14px;color:{{ addEmailColor }}">{{ addEmail }}</div>
+              <button style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;display:flex;align-items:center;gap:10px;cursor:pointer">Leitor<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg></button>
+              <button style="height:36px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Adicionar</button>
+            </div>
+            <span style="font-size:12.5px;line-height:1.5;color:{{ addHintColor }}">{{ addHint }}</span>
+          </div>
+        </sc-if>
+        <div style="display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 140px 100px 210px;gap:16px;padding:10px 18px;font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em"><span>Pessoa</span><span>Papel</span><span>Desde</span><span></span></div>
+          <sc-for list="{{ members }}" as="m" hint-placeholder-count="6">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 140px 100px 210px;gap:16px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);background:{{ m.bg }}">
+              <div style="display:flex;align-items:center;gap:12px;min-width:0"><span style="width:32px;height:32px;flex:none;border-radius:50%;background:{{ m.c }};color:var(--pfg);display:grid;place-items:center;font-size:12px;font-weight:600">{{ m.ini }}</span><div style="display:flex;flex-direction:column;min-width:0"><span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500">{{ m.name }}<sc-if value="{{ m.isMe }}" hint-placeholder-val="{{ false }}"><span style="font:400 10px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase">você</span></sc-if><sc-if value="{{ m.hasLive }}" hint-placeholder-val="{{ false }}"><span style="padding:2px 7px;border-radius:999px;background:var(--p1);color:var(--pfg);font-size:11px;font-weight:600">{{ m.live }}</span></sc-if></span><span style="font-size:13px;color:var(--fg3)">{{ m.email }}</span></div></div>
+              <div>
+                <sc-if value="{{ m.roleEditable }}" hint-placeholder-val="{{ false }}"><button style="height:30px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;display:flex;align-items:center;gap:10px;cursor:pointer">{{ m.role }}<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg></button></sc-if>
+                <sc-if value="{{ m.roleLocked }}" hint-placeholder-val="{{ false }}"><button disabled="" title="O workspace precisa ter pelo menos um owner" style="height:30px;padding:0 10px;border:1px dashed var(--fg3);border-radius:7px;background:transparent;color:var(--fg3);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:not-allowed">{{ m.role }}</button></sc-if>
+                <sc-if value="{{ m.roleText }}" hint-placeholder-val="{{ true }}"><span style="font-size:13.5px;color:var(--fg2)">{{ m.role }}</span></sc-if>
+              </div>
+              <span style="font-size:13px;color:var(--fg2)">{{ m.since }}</span>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <sc-if value="{{ m.actOk }}" hint-placeholder-val="{{ false }}"><button style="height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--danger);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer" style-hover="background:var(--danger-soft)">{{ m.act }}</button></sc-if>
+                <sc-if value="{{ m.actOff }}" hint-placeholder-val="{{ false }}"><button disabled="" style="height:30px;padding:0 10px;border:1px dashed var(--fg3);border-radius:7px;background:transparent;color:var(--fg3);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:not-allowed">{{ m.act }}</button><span style="font-size:11.5px;line-height:1.35;color:var(--fg2);text-align:right">{{ m.reason }}</span></sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow:auto"><div style="max-width:720px;margin:0 auto;padding:48px;display:flex;flex-direction:column;gap:24px">
+        <h1 style="margin:0 0 4px;font-size:30px;font-weight:700;letter-spacing:-.02em">Configurações do workspace</h1>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
+          <span style="font-size:15px;font-weight:600">Nome</span>
+          <div style="display:flex;gap:8px"><div style="flex:1;height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:14px">Produto Atlas</div><button style="height:38px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Salvar</button></div>
+          <span style="font-size:12.5px;color:var(--fg3)">De 1 a 120 caracteres. Todos os membros veem o nome novo na hora.</span>
+        </div>
+        <div style="display:flex;gap:20px;align-items:center;padding:20px;border:1px solid color-mix(in oklch, var(--danger) 45%, transparent);border-radius:10px">
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="font-size:15px;font-weight:600">Excluir workspace</span><span style="font-size:13.5px;line-height:1.55;color:var(--fg2)">Exclui de forma definitiva todas as páginas, versões e links. Quem estiver com páginas abertas é desconectado.</span></div>
+          <button style="height:36px;padding:0 16px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer;white-space:nowrap">Excluir workspace…</button>
+        </div>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow:auto"><div style="max-width:720px;margin:0 auto;padding:40px 48px 64px;display:flex;flex-direction:column;gap:20px">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px"><span style="width:56px;height:56px;border-radius:50%;background:var(--p3);color:var(--pfg);display:grid;place-items:center;font-size:20px;font-weight:600">BA</span><div style="display:flex;flex-direction:column;gap:2px"><h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em">Bruno Alves</h1><span style="font-size:14px;color:var(--fg2)">bruno@atlas.com.br</span></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
+          <span style="font-size:15px;font-weight:600">Dados da conta</span>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+            <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500">Nome</span><div style="height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:14px">Bruno Alves</div></div>
+            <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500">Email</span><div style="height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid {{ profEmailBorder }};border-radius:7px;background:var(--bg);font-size:14px">{{ profEmail }}</div><sc-if value="{{ profErr }}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;color:var(--danger)">Email já cadastrado</span></sc-if></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px"><span style="font-size:12.5px;color:var(--fg3)">Trocar o email não encerra suas sessões. O próximo login já usa o email novo.</span><button style="height:34px;padding:0 14px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer;white-space:nowrap">Salvar alterações</button></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
+          <span style="font-size:15px;font-weight:600">Senha</span>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+            <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500">Senha atual</span><div style="height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid {{ profPwBorder }};border-radius:7px;background:var(--bg);font-size:14px;letter-spacing:.1em">••••••••</div><sc-if value="{{ profErr }}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;color:var(--danger)">Senha atual incorreta</span></sc-if></div>
+            <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500">Nova senha</span><div style="height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:14px"><span style="letter-spacing:.1em">••••••••••</span><span style="padding:4px 8px;font-size:12.5px;font-weight:500;color:var(--fg2)">Mostrar</span></div><span style="font-size:12.5px;color:var(--fg3)">De 6 a 72 caracteres</span></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border-radius:8px;background:var(--warn-soft)"><span style="font-size:13px;line-height:1.5;color:var(--warn)">Trocar a senha encerra todas as suas sessões, inclusive esta. Depois, você entra de novo.</span><button style="height:34px;padding:0 14px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer;white-space:nowrap">Trocar senha</button></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;font-weight:600">Sessão</span><span style="font-size:13.5px;color:var(--fg2)">Sai só deste dispositivo.</span></div><button style="height:34px;padding:0 14px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Sair</button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;border:1px solid color-mix(in oklch, var(--danger) 45%, transparent);border-radius:10px"><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;font-weight:600">Excluir conta</span><span style="font-size:13.5px;line-height:1.55;color:var(--fg2)">Antes, você decide o que acontece com cada workspace em que é owner.</span></div><button style="height:34px;padding:0 14px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer;white-space:nowrap">Excluir conta…</button></div>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{ isDelAcc }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow:auto"><div style="max-width:760px;margin:0 auto;padding:36px 48px 64px;display:flex;flex-direction:column;gap:22px">
+        <a style="font-size:13.5px;color:var(--fg2);text-decoration:none">← Perfil</a>
+        <div style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">Excluir sua conta</h1><p style="margin:0;font-size:14.5px;line-height:1.6;color:var(--fg2)">Um workspace nunca fica sem owner. Veja o que acontece com cada workspace em que você é owner e escolha um novo owner onde for preciso.</p></div>
+        <sc-if value="{{ delHasError }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:8px;background:var(--danger-soft);font-size:13.5px;line-height:1.5"><strong style="font-weight:600;color:var(--danger)">{{ delError }}</strong><span style="color:var(--fg2)">. Algo mudou enquanto você decidia: a lista foi atualizada. Escolha de novo.</span></div></sc-if>
+        <div style="display:flex;flex-direction:column;gap:8px"><span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Excluído junto com a conta</span>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><span style="width:32px;height:32px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--side);display:grid;place-items:center;font-size:11px;font-weight:700">RB</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14.5px;font-weight:600">Rascunhos do Bruno</span><span style="font-size:13px;color:var(--fg2)">Só você é membro. O workspace e todas as páginas são excluídos.</span></span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px"><span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Escolha quem vira owner</span>
+          <sc-for list="{{ delChoose }}" as="w" hint-placeholder-count="2">
+            <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><span style="width:32px;height:32px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--side);display:grid;place-items:center;font-size:11px;font-weight:700">{{ w.ini }}</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600">{{ w.name }}<sc-if value="{{ w.upd }}" hint-placeholder-val="{{ false }}"><span style="padding:2px 7px;border-radius:999px;background:var(--danger-soft);color:var(--danger);font:400 10px 'Space Mono',monospace;text-transform:uppercase">Atualizado</span></sc-if></span><span style="font-size:13px;color:var(--fg2)">{{ w.meta }}</span></span><button style="min-width:200px;height:36px;padding:0 10px 0 12px;border:1px solid {{ w.border }};border-radius:7px;background:var(--bg);color:{{ w.color }};font:500 13px 'Schibsted Grotesk',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer">{{ w.pick }}<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg></button></div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ delLeave }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px"><span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Você só sai</span>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><span style="width:32px;height:32px;flex:none;border-radius:8px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:11px;font-weight:700">PA</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14.5px;font-weight:600">Produto Atlas</span><span style="font-size:13px;color:var(--fg2)">Marina Couto também é owner. Nada a decidir.</span></span></div>
+        </div></sc-if>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid color-mix(in oklch, var(--danger) 45%, transparent);border-radius:10px">
+          <span style="font-size:14px;font-weight:600">Digite EXCLUIR para confirmar</span>
+          <div style="height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:500 14px 'Space Mono',monospace;color:{{ delTypedColor }}">{{ delTyped }}</div>
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:4px"><span style="font-size:12.5px;color:var(--fg2)">{{ delReason }}</span><button style="{{ delBtn }}">Excluir conta</button></div>
+        </div>
+      </div></div>
+    </sc-if>
+
+    <sc-if value="{{ showHistory }}" hint-placeholder-val="{{ false }}">
+      <aside style="position:absolute;top:52px;right:0;bottom:0;width:360px;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.06)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 12px 8px 20px"><span style="font-size:15px;font-weight:600">Histórico de versões</span><button title="Fechar" style="width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--fg2);font-size:18px;cursor:pointer">×</button></div>
+        <p style="margin:0;padding:0 20px 14px;font-size:12.5px;line-height:1.55;color:var(--fg2);border-bottom:1px solid var(--line)">Versões gravadas automaticamente: todas das últimas 24 h, depois uma por hora até 7 dias, uma por dia até 30 dias e uma por semana.</p>
+        <sc-if value="{{ hasVersions }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:1;min-height:0;overflow:auto;padding:4px 10px 16px;display:flex;flex-direction:column;gap:2px">
+            <sc-for list="{{ versions }}" as="v" hint-placeholder-count="8">
+              <sc-if value="{{ v.hasDay }}" hint-placeholder-val="{{ false }}"><span style="padding:14px 10px 6px;font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">{{ v.day }}</span></sc-if>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:7px;background:{{ v.bg }};cursor:pointer"><span style="font-size:14px;font-weight:{{ v.fw }}">{{ v.time }}</span><span style="display:flex;gap:10px;align-items:center"><sc-if value="{{ v.sel }}" hint-placeholder-val="{{ false }}"><span style="font:700 10px 'Space Mono',monospace;color:var(--accent);letter-spacing:.06em">PRÉVIA</span></sc-if><span style="font:400 11px 'Space Mono',monospace;color:var(--fg3)">{{ v.size }}</span></span></div>
+            </sc-for>
+            <sc-if value="{{ loadingMore }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:14px;padding:14px 10px"><div style="height:12px;width:40%;border-radius:4px;background:var(--hover)"></div><div style="height:12px;width:55%;border-radius:4px;background:var(--hover)"></div><span style="font:400 11px 'Space Mono',monospace;color:var(--fg3)">Carregando versões…</span></div></sc-if>
+            <sc-if value="{{ canLoadMore }}" hint-placeholder-val="{{ true }}"><button style="margin:12px 10px 0;height:32px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Carregar mais</button></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ noVersions }}" hint-placeholder-val="{{ false }}"><div style="padding:32px 24px;display:flex;flex-direction:column;gap:6px"><span style="font-size:15px;font-weight:600">Ainda não há versões</span><span style="font-size:13.5px;line-height:1.55;color:var(--fg2)">A primeira é gravada automaticamente depois das próximas edições.</span></div></sc-if>
+      </aside>
+    </sc-if>
+
+    <sc-if value="{{ showToast }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.22);white-space:nowrap;z-index:5"><span style="width:8px;height:8px;flex:none;border-radius:50%;background:{{ toastDot }}"></span><span style="padding:6px 0">{{ toastText }}</span><sc-if value="{{ toastHasAction }}" hint-placeholder-val="{{ true }}"><button style="height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--bg);font:600 13px 'Schibsted Grotesk',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer">{{ toastAction }}</button></sc-if></div>
+    </sc-if>
+
+    <sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:52px 0 0 0;display:grid;place-items:center;padding:24px">
+        <div style="width:100%;max-width:380px;padding:28px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:10px">
+          <span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Edição interrompida</span>
+          <h3 style="margin:0;font-size:20px;line-height:1.3;font-weight:650">{{ lockTitle }}</h3>
+          <div style="display:flex;margin-top:10px"><button style="height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--fg);color:var(--bg);font:600 14px 'Schibsted Grotesk',sans-serif;cursor:pointer">Voltar</button></div>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ pSwitcher }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:10px;top:60px;width:290px;padding:6px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px;z-index:6">
+      <span style="padding:8px 10px 6px;font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Seus workspaces</span>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;background:var(--hover)"><span style="width:28px;height:28px;flex:none;border-radius:7px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:11px;font-weight:700">PA</span><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">Produto Atlas</span><span style="font:400 10px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase">Owner</span></span><span style="color:var(--accent);font-weight:700">✓</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px" style-hover="background:var(--hover)"><span style="width:28px;height:28px;flex:none;border-radius:7px;border:1px solid var(--line);background:var(--side);display:grid;place-items:center;font-size:11px;font-weight:700">PU</span><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">Pesquisa UX</span><span style="font:400 10px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase">Editor</span></span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px" style-hover="background:var(--hover)"><span style="width:28px;height:28px;flex:none;border-radius:7px;border:1px solid var(--line);background:var(--side);display:grid;place-items:center;font-size:11px;font-weight:700">CS</span><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">Clientes Sul</span><span style="font:400 10px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase">Leitor</span></span></div>
+      <div style="height:1px;background:var(--line);margin:4px 0"></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;font-size:14px;color:var(--fg2)" style-hover="background:var(--hover)"><span style="width:28px;text-align:center;font-size:16px">+</span>Criar workspace</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ pTreeMenu }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:222px;top:334px;width:220px;padding:6px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:1px;z-index:6;font-size:13.5px">
+      <div style="padding:7px 10px;border-radius:6px">Nova subpágina</div>
+      <div style="padding:7px 10px;border-radius:6px">Renomear</div>
+      <div style="padding:7px 10px;border-radius:6px">Trocar ícone</div>
+      <div style="padding:7px 10px;border-radius:6px">Remover ícone</div>
+      <div style="padding:7px 10px;border-radius:6px;background:var(--hover)">Mover para…</div>
+      <div style="padding:7px 10px;border-radius:6px">Copiar link</div>
+      <div style="height:1px;background:var(--line);margin:4px 0"></div>
+      <div style="padding:7px 10px;border-radius:6px;color:var(--danger)">Arquivar</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showModal }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:24px;background:rgba(8,18,18,.4)">
+      <div style="width:100%;max-width:{{ modalW }}px;max-height:752px;overflow:auto;box-sizing:border-box;padding:24px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:14px">
+        <sc-if value="{{ mArchive }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Arquivar “Planejamento Q1”?</h3>
+          <p style="margin:0;font-size:14px;line-height:1.6">As <strong style="font-weight:600">2 subpáginas</strong> vão junto: Riscos e Métricas do trimestre.</p>
+          <p style="margin:0;font-size:14px;line-height:1.6;color:var(--fg2)">Você pode restaurar tudo depois, pela Lixeira.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Arquivar</button></div>
+        </sc-if>
+        <sc-if value="{{ mMove }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:4px"><h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Mover “Planejamento Q1”</h3><p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--fg2)">Escolha o destino. A página entra no fim das subpáginas dele.</p></div>
+          <div style="display:flex;flex-direction:column;gap:1px;padding:6px;border:1px solid var(--line);border-radius:10px">
+            <sc-for list="{{ moveTargets }}" as="t" hint-placeholder-count="10"><div style="{{ t.style }}"><span style="width:18px;text-align:center">{{ t.icon }}</span><span style="flex:1">{{ t.label }}</span><span style="font:400 10px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase">{{ t.note }}</span></div></sc-for>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Mover para Pesquisas</button></div>
+        </sc-if>
+        <sc-if value="{{ mShare }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Compartilhar “Planejamento Q1”</h3><p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--fg2)">O link dá acesso só a esta página, para quem não é membro. Para dar acesso ao workspace inteiro, adicione a pessoa em <a style="color:var(--accent)">Membros</a>.</p></div><button title="Fechar" style="width:28px;height:28px;flex:none;border:0;border-radius:6px;background:transparent;color:var(--fg2);font-size:18px;cursor:pointer">×</button></div>
+          <sc-if value="{{ shareCreated }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:10px;background:var(--accent-soft);border:1px solid color-mix(in oklch, var(--accent) 40%, transparent)">
+              <span style="font-size:14px;font-weight:600">Copie o link agora</span>
+              <span style="font-size:13px;line-height:1.5;color:var(--fg2)">Ele aparece só desta vez e não fica guardado. Se perder, revogue este e crie outro.</span>
+              <div style="display:flex;gap:8px"><div style="flex:1;min-width:0;height:36px;display:block;box-sizing:border-box;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font:12.5px 'Space Mono',monospace;line-height:34px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">https://notes.atlas.app/share/q8Zr2Lk4vN0pXe7Tb1Ys</div><button style="height:36px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Copiar</button></div>
+              <span style="font:400 11px 'Space Mono',monospace;color:var(--fg2)">Leitor · expira em 7 dias</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ shareForm }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--line);border-radius:10px">
+              <span style="font-size:14px;font-weight:600">Novo link</span>
+              <div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start">
+                <span style="font-size:13px;color:var(--fg2);line-height:32px">Papel</span>
+                <div style="display:flex;flex-direction:column;gap:6px"><div style="display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:8px;background:var(--side);border:1px solid var(--line)"><span style="padding:4px 12px;border-radius:6px;font-size:13px;font-weight:500;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12)">Leitor</span><span style="padding:4px 12px;border-radius:6px;font-size:13px;color:var(--fg2)">Editor</span></div><span style="font-size:12.5px;color:var(--fg3)">Editor edita o conteúdo, mas não o título.</span></div>
+                <span style="font-size:13px;color:var(--fg2);line-height:32px">Validade</span>
+                <div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><div style="display:inline-flex;gap:2px;padding:3px;border-radius:8px;background:var(--side);border:1px solid var(--line)"><span style="{{ segNoExp }}">Sem validade</span><span style="{{ segDate }}">Até uma data</span></div><sc-if value="{{ showDate }}" hint-placeholder-val="{{ false }}"><span style="height:32px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--danger);border-radius:7px;font:12.5px 'Space Mono',monospace">20/11/2026, 18:00</span></sc-if></div><sc-if value="{{ showDate }}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;color:var(--danger)">A data de expiração precisa estar no futuro</span></sc-if></div>
+              </div>
+              <div style="display:flex;justify-content:flex-end"><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Criar link</button></div>
+            </div>
+          </sc-if>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em">Links ativos</span>
+            <sc-if value="{{ hasLinks }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden"><sc-for list="{{ links }}" as="l" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px;border-top:{{ l.border }}"><span style="width:58px;text-align:center;padding:3px 0;border-radius:5px;border:1px {{ l.bs }} var(--fg3);font:400 10px 'Space Mono',monospace;text-transform:uppercase">{{ l.role }}</span><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:13.5px;font-weight:500">{{ l.exp }}</span><span style="font-size:12.5px;color:var(--fg3)">{{ l.by }}</span></span><button style="height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--danger);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Revogar</button></div></sc-for></div></sc-if>
+            <sc-if value="{{ noLinks }}" hint-placeholder-val="{{ false }}"><div style="padding:16px;border:1.5px dashed var(--line);border-radius:10px;font-size:13.5px;color:var(--fg2)">Nenhum link ativo para esta página.</div></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ mRevoke }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Revogar este link?</h3>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:var(--side);border:1px solid var(--line);font-size:13px;color:var(--fg2)"><span style="padding:3px 8px;border-radius:5px;border:1px solid var(--fg3);font:400 10px 'Space Mono',monospace;text-transform:uppercase;color:var(--fg)">Editor</span>Sem validade · criado por você em 12 nov</div>
+          <p style="margin:0;font-size:14px;line-height:1.6">Quem estiver usando este link perde o acesso na hora, mesmo com a página aberta.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Revogar link</button></div>
+        </sc-if>
+        <sc-if value="{{ mRestore }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Restaurar como cópia?</h3>
+          <p style="margin:0;font-size:14px;line-height:1.6">Isso cria uma página nova, <strong style="font-weight:600">“Planejamento Q1 (restaurada)”</strong>, com o conteúdo de hoje, 11:47.</p>
+          <p style="margin:0;font-size:14px;line-height:1.6;color:var(--fg2)">Ela fica ao lado da original, dentro de Roadmap 2027. A página atual não muda.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Criar cópia</button></div>
+        </sc-if>
+        <sc-if value="{{ mRemove }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Remover Rafael Lima?</h3>
+          <p style="margin:0;font-size:14px;line-height:1.6">Rafael perde o acesso a todas as páginas de Produto Atlas na hora, inclusive as que estiver editando agora.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Remover</button></div>
+        </sc-if>
+        <sc-if value="{{ mCreateWs }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Criar workspace</h3>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:500">Nome</span><div style="height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--accent);border-radius:7px;background:var(--bg);font-size:14px">Pesquisa de mercado</div><span style="font-size:12.5px;color:var(--fg3)">De 1 a 120 caracteres. Você será owner.</span></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Criar workspace</button></div>
+        </sc-if>
+        <sc-if value="{{ mDeleteWs }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Excluir “Produto Atlas”?</h3>
+          <p style="margin:0;font-size:14px;line-height:1.6">Isso apaga de forma definitiva todas as páginas, versões e links. Todos os membros perdem o acesso, e quem estiver com uma página aberta é desconectado.</p>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px">Digite <strong style="font-weight:600">Produto Atlas</strong> para confirmar</span><div style="height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--accent);border-radius:7px;background:var(--bg);font-size:14px">Produto Atl</div></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button disabled="" style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);opacity:.4;font:600 13px 'Schibsted Grotesk',sans-serif;cursor:not-allowed">Excluir workspace</button></div>
+        </sc-if>
+        <sc-if value="{{ mPw }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Trocar a senha?</h3>
+          <p style="margin:0;font-size:14px;line-height:1.6">Todas as suas sessões serão encerradas, inclusive esta. Depois, entre de novo com a senha nova.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-fg);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Trocar e sair</button></div>
+        </sc-if>
+        <sc-if value="{{ mLeave }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin:0;font-size:19px;font-weight:650;line-height:1.3">Sair de Produto Atlas?</h3>
+          <p style="margin:0;font-size:14px;line-height:1.6">Você perde acesso a todas as páginas na hora. Para voltar, um owner precisa adicionar você de novo.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px"><button style="height:34px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--fg2);font:500 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Cancelar</button><button style="height:34px;padding:0 16px;border:0;border-radius:7px;background:var(--danger);color:var(--surface);font:600 13px 'Schibsted Grotesk',sans-serif;cursor:pointer">Sair do workspace</button></div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;page&quot;,&quot;home&quot;,&quot;trash&quot;,&quot;members&quot;],&quot;default&quot;:&quot;page&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;edit&quot;,&quot;viewer&quot;,&quot;trash&quot;,&quot;loading&quot;,&quot;noaccess&quot;,&quot;deleted&quot;],&quot;default&quot;:&quot;edit&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;conn&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;synced&quot;,&quot;connecting&quot;,&quot;offline&quot;,&quot;reconnecting&quot;],&quot;default&quot;:&quot;synced&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;role&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;owner&quot;,&quot;editor&quot;,&quot;viewer&quot;],&quot;default&quot;:&quot;owner&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;panel&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;switcher&quot;,&quot;treemenu&quot;,&quot;move&quot;,&quot;archive&quot;,&quot;history&quot;,&quot;share&quot;,&quot;remove&quot;,&quot;leave&quot;],&quot;default&quot;:&quot;none&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;sub&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;toast&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;&quot;,&quot;archived&quot;,&quot;restoredRoot&quot;,&quot;versionCopy&quot;,&quot;versionGone&quot;],&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;treeLoading&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;treeEmpty&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;dragging&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;liveTree&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;hideAtas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;soloOwner&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;addError&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;&quot;,&quot;notfound&quot;,&quot;already&quot;],&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const HUES=[25,60,95,135,165,200,240,275,310,345];
+const THEMES={
+  light:{'--bg':'oklch(0.99 0.002 195)','--side':'oklch(0.97 0.004 195)','--surface':'#fff','--line':'oklch(0.91 0.006 195)','--hover':'oklch(0.94 0.005 195)','--active':'oklch(0.925 0.012 195)','--fg':'oklch(0.22 0.012 195)','--fg2':'oklch(0.44 0.012 195)','--fg3':'oklch(0.6 0.01 195)','--accent':'oklch(0.5 0.1 195)','--accent-fg':'#fff','--ok':'oklch(0.6 0.14 155)','--warn':'oklch(0.5 0.11 65)','--warn-soft':'oklch(0.95 0.045 85)','--danger':'oklch(0.53 0.17 25)','--danger-soft':'oklch(0.95 0.03 25)','--code-bg':'oklch(0.955 0.004 195)','--accent-soft':'oklch(0.95 0.03 195)','--pfg':'#fff'},
+  dark:{'--bg':'oklch(0.2 0.006 195)','--side':'oklch(0.175 0.006 195)','--surface':'oklch(0.24 0.007 195)','--line':'oklch(0.3 0.008 195)','--hover':'oklch(0.26 0.008 195)','--active':'oklch(0.29 0.02 195)','--fg':'oklch(0.94 0.005 195)','--fg2':'oklch(0.74 0.008 195)','--fg3':'oklch(0.57 0.01 195)','--accent':'oklch(0.78 0.1 195)','--accent-fg':'oklch(0.18 0.02 195)','--ok':'oklch(0.78 0.13 155)','--warn':'oklch(0.84 0.11 80)','--warn-soft':'oklch(0.3 0.05 75)','--danger':'oklch(0.72 0.15 25)','--danger-soft':'oklch(0.29 0.05 25)','--code-bg':'oklch(0.17 0.006 195)','--accent-soft':'oklch(0.29 0.04 195)','--pfg':'oklch(0.18 0.01 195)'}
+};
+HUES.forEach((h,i)=>{THEMES.light['--p'+i]=`oklch(0.56 0.16 ${h})`;THEMES.dark['--p'+i]=`oklch(0.8 0.12 ${h})`;});
+class Component extends DCLogic {
+  renderVals() { const b=this.baseVals(); const p2=this.p2Vals(b); return {...b,...p2,...this.p3Vals(p2)}; }
+  p3Vals(p2) {
+    const P=this.props, view=P.view??'page', panel=P.panel??'none', sub=P.sub??'';
+    const WS={est:{ini:'ED',name:'Estúdio Design',meta:'Você é o único owner · 4 membros'},cli:{ini:'CS',name:'Clientes Sul',meta:'Você é o único owner · 3 membros'},pa:{ini:'PA',name:'Produto Atlas',meta:'Você é o único owner agora · 6 membros'}};
+    const L='Lívia Souza · Editor', C='Caio Ramos · Leitor';
+    let ch, leave=true, err='', typed='', reason='';
+    if(sub==='ready'){ch=[[WS.est,L],[WS.cli,C]];typed='EXCLUIR';}
+    else if(sub==='race'){ch=[[WS.pa,'',1],[WS.est,L],[WS.cli,C]];leave=false;typed='EXCLUIR';err='Escolha um novo owner antes de excluir a conta: Produto Atlas';reason='Escolha um novo owner para Produto Atlas';}
+    else if(sub==='race2'){ch=[[WS.est,L],[WS.cli,'',1]];typed='EXCLUIR';err='O novo owner de Clientes Sul precisa ser membro do workspace';reason='Escolha um novo owner para Clientes Sul';}
+    else {ch=[[WS.est,L],[WS.cli,'']];reason='Escolha um novo owner para Clientes Sul';}
+    const ready=!reason&&typed==='EXCLUIR';
+    const btn={height:36,padding:'0 16px',border:0,borderRadius:7,background:'var(--danger)',color:'var(--surface)',font:"600 13px 'Schibsted Grotesk',sans-serif",cursor:ready?'pointer':'not-allowed',opacity:ready?1:.4};
+    const pe=view==='profile'&&sub==='errors';
+    const extra={mCreateWs:panel==='createWs',mDeleteWs:panel==='deleteWs',mPw:panel==='pwConfirm'};
+    const area={home:'Início',trash:'Lixeira',members:'Membros',settings:'Configurações',profile:'Perfil',deleteAccount:'Excluir conta'};
+    return {
+      isSettings:view==='settings', isProfile:view==='profile', isDelAcc:view==='deleteAccount',
+      navSettingsBg:view==='settings'?'var(--active)':'transparent',
+      areaTitle:area[view]||'', areaPrefix:view==='profile'||view==='deleteAccount'?'Conta':'Produto Atlas',
+      profErr:pe, profEmail:pe?'marina@atlas.com.br':'bruno@atlas.com.br', profEmailBorder:pe?'var(--danger)':'var(--line)', profPwBorder:pe?'var(--danger)':'var(--line)',
+      delChoose:ch.map(([w,pick,upd])=>({...w,pick:pick||'Escolher membro',color:pick?'var(--fg)':'var(--fg3)',border:!pick&&err?'var(--danger)':'var(--line)',upd:!!upd})),
+      delLeave:leave, delHasError:!!err, delError:err, delTyped:typed||'EXCLUIR', delTypedColor:typed?'var(--fg)':'var(--fg3)', delReason:reason, delBtn:btn,
+      ...extra, showModal:p2.showModal||Object.values(extra).some(Boolean), modalW:Object.values(extra).some(Boolean)?440:p2.modalW
+    };
+  }
+  p2Vals(b) {
+    const P=this.props, view=P.view??'page', panel=P.panel??'none', sub=P.sub??'';
+    const role=P.role??(P.mode==='viewer'?'viewer':'owner'), canEdit=role!=='viewer', isOwner=role==='owner';
+    const isPage=view==='page', drag=!!P.dragging, tE=!!P.treeEmpty;
+    const isPreview=isPage&&panel==='history'&&['preview','confirm','copied'].includes(sub);
+    const showHistory=isPage&&panel==='history';
+    const nav=k=>view===k?'var(--active)':'transparent';
+    const homeEmpty=view==='home'&&sub==='empty';
+    const TO={archived:['“Atas de reunião” e 6 subpáginas foram para a lixeira','Desfazer',1],restoredRoot:['“Riscos legados” foi restaurada na raiz do workspace','Abrir',1],versionCopy:['Cópia criada: “Planejamento Q1 (restaurada)”','Abrir cópia',1],versionGone:['Esta versão não está mais disponível. A lista foi atualizada.','',0]};
+    const t=TO[P.toast];
+    const V=[['Hoje · 24 nov','14:32','12,4 KB'],[0,'13:58','12,1 KB'],[0,'13:20','11,9 KB'],[0,'11:47','10,8 KB'],[0,'09:05','9,6 KB'],['Ontem · 23 nov','18:00','9,2 KB'],[0,'16:00','8,7 KB'],['Sáb · 22 nov','15:00','8,1 KB']];
+    const versions=V.filter(v=>!(P.toast==='versionGone'&&v[1]==='13:20')).map(([d,time,size])=>{const sel=isPreview&&time==='11:47';return {hasDay:!!d,day:d||'',time,size,sel,bg:sel?'var(--active)':'transparent',fw:sel?600:400};});
+    const pages=[['📌','Visão geral',0],['🗺️','Roadmap 2027',1],['🧪','Pesquisas',1],['📝','Atas de reunião',1],['','Onboarding',0]].filter(p=>!(P.hideAtas&&p[1]==='Atas de reunião')).map(([icon,title,k])=>({icon,title,hasIcon:!!icon,noIcon:!icon,sub:k?'Tem subpáginas':'Sem subpáginas'}));
+    const TR=[['📝','Atas de reunião','há 2 horas','Semana 44, Semana 45, Semana 46 e mais 3'],['📊','Métricas antigas','há 1 dia',''],['🗂️','Rascunhos antigos','há 3 dias','Ideias soltas e Benchmark'],['🧾','Riscos legados','há 4 dias','',1]].filter(r=>!(sub==='restored'&&r[1]==='Riscos legados'));
+    const trashItems=TR.map(([icon,title,when,junto,warn],i)=>({icon,title,when,junto,hasJunto:!!junto,hasWarn:!!warn,border:i?'1px solid var(--line)':'0'}));
+    const solo=!!P.soloOwner;
+    const M=[['Bruno Alves','BA',3,'bruno@atlas.com.br',role==='viewer'?'Leitor':(role==='editor'?'Editor':'Owner'),'mar 2025',1],['Marina Couto','MC',1,'marina@atlas.com.br',solo?'Editor':'Owner','mar 2025'],['Rafael Lima','RL',6,'rafael@atlas.com.br','Editor','jun 2025'],['Júlia Prado','JP',8,'julia@atlas.com.br','Editor','ago 2025'],['Caio Ramos','CR',2,'caio@atlas.com.br','Leitor','nov 2026'],['Sofia Mendes','SM',7,'sofia@atlas.com.br','Leitor','nov 2026']];
+    const members=M.map(([name,ini,ci,email,r,since,me])=>{
+      const live=isOwner&&!solo&&!P.addError&&name==='Caio Ramos'?'Marina adicionou agora':'';
+      const o={name,ini,c:`var(--p${ci})`,email,role:r,since,isMe:!!me,live,hasLive:!!live,bg:live?'color-mix(in oklch, var(--p1) 8%, transparent)':'transparent',roleEditable:false,roleLocked:false,roleText:false,act:'',actOk:false,actOff:false,reason:''};
+      if(isOwner){ if(me){o.roleEditable=!solo;o.roleLocked=solo;o.act='Sair do workspace';o.actOk=!solo;o.actOff=solo;o.reason='O workspace precisa ter pelo menos um owner';} else {o.roleEditable=true;o.act='Remover';o.actOk=true;} }
+      else { o.roleText=true; if(me){o.act='Sair do workspace';o.actOff=true;o.reason='Peça a um owner para remover você';} }
+      return o;});
+    const ae=P.addError;
+    const seg=on=>on?{padding:'4px 12px',borderRadius:6,fontSize:13,fontWeight:500,background:'var(--surface)',boxShadow:'0 1px 2px rgba(0,0,0,.12)'}:{padding:'4px 12px',borderRadius:6,fontSize:13,color:'var(--fg2)'};
+    let links=[['Editor','solid','Sem validade','Criado por você · 12 nov'],['Leitor','dashed','Expira em 3 dias','Criado por Marina Couto · 20 nov']];
+    if(sub==='created') links=[['Leitor','dashed','Expira em 7 dias','Criado por você · agora'],...links];
+    const MT=[['','Raiz do workspace',0,''],['📌','Visão geral',0,''],['🗺️','Roadmap 2027',0,'Local atual','cur'],['📅','Planejamento Q1',1,'A própria página','bad'],['⚠️','Riscos',2,'Subpágina dela','bad'],['📊','Métricas do trimestre',2,'Subpágina dela','bad'],['','Planejamento Q2',1,''],['🧪','Pesquisas',0,'','sel'],['📝','Atas de reunião',0,''],['','Onboarding',0,'']];
+    const moveTargets=MT.map(([icon,label,lv,note,st])=>({icon:icon||'·',label,note,style:{display:'flex',alignItems:'center',gap:8,height:34,padding:`0 10px 0 ${10+lv*20}px`,borderRadius:7,fontSize:14,background:st==='sel'?'var(--accent-soft)':'transparent',outline:st==='sel'?'1.5px solid var(--accent)':'none',outlineOffset:-1.5,opacity:st==='bad'?.42:1,cursor:st==='bad'?'not-allowed':'pointer',fontWeight:st==='sel'?600:400}}));
+    const modals={mArchive:panel==='archive',mMove:panel==='move',mShare:panel==='share'&&sub!=='revoke',mRevoke:panel==='share'&&sub==='revoke',mRestore:panel==='history'&&sub==='confirm',mRemove:panel==='remove',mLeave:panel==='leave'};
+    return {
+      rootStyle:{...b.rootStyle,position:'relative'},
+      cannotEdit:!canEdit,
+      navHomeBg:nav('home'),navMembersBg:nav('members'),navTrashBg:nav('trash'),
+      treeEmpty:b.treeReady&&tE, treeNormal:b.treeReady&&!tE&&!drag, dragging:b.treeReady&&drag,
+      liveTree:!!P.liveTree, showAtas:!P.hideAtas&&view!=='trash', rowActions:canEdit&&isPage,
+      activeBg:isPage?'var(--active)':'transparent', activeFw:isPage?500:400,
+      isPage, notPage:!isPage, areaTitle:{home:'Início',trash:'Lixeira',members:'Membros'}[view]||'',
+      isHome:view==='home', isTrashView:view==='trash', isMembers:view==='members',
+      isPreview, notPreview:!isPreview,
+      showOthers:b.showOthers&&!isPreview, showOwnCaret:b.showOwnCaret&&!isPreview,
+      sel1:isPreview?'transparent':b.sel1, sel2:isPreview?'transparent':b.sel2,
+      contentMr:showHistory?360:0, showHistory,
+      hasVersions:sub!=='empty', noVersions:sub==='empty', loadingMore:sub==='loading', canLoadMore:sub!=='loading', versions,
+      homePages:pages, homeHasPages:!homeEmpty, homeEmptyEditor:homeEmpty&&canEdit, homeEmptyViewer:homeEmpty&&!canEdit, homeNewBtn:canEdit&&!homeEmpty,
+      trashItems, trashHasItems:!(view==='trash'&&sub==='empty'), trashEmpty:view==='trash'&&sub==='empty',
+      members,
+      addEmail:ae==='notfound'?'lucas@cliente.com':ae==='already'?'rafael@atlas.com.br':'email@empresa.com',
+      addEmailColor:ae?'var(--fg)':'var(--fg3)', addBorder:ae?'var(--danger)':'var(--line)',
+      addHint:ae==='notfound'?'Usuário não encontrado. A pessoa precisa criar uma conta antes de ser adicionada.':ae==='already'?'Usuário já é membro do workspace':'Só é possível adicionar quem já tem conta. A pessoa entra na hora.',
+      addHintColor:ae?'var(--danger)':'var(--fg3)',
+      showToast:!!t, toastText:t?t[0]:'', toastAction:t?t[1]:'', toastHasAction:!!(t&&t[2]), toastDot:t&&t[2]?'oklch(0.72 0.14 155)':'oklch(0.66 0.19 25)',
+      pSwitcher:panel==='switcher', pTreeMenu:panel==='treemenu',
+      showModal:Object.values(modals).some(Boolean), ...modals, modalW:panel==='share'?560:panel==='move'?460:420,
+      shareCreated:sub==='created', shareForm:sub!=='created', showDate:sub==='empty', segNoExp:seg(sub!=='empty'), segDate:seg(sub==='empty'),
+      hasLinks:sub!=='empty', noLinks:sub==='empty', links:links.map(([role,bs,exp,by],i)=>({role,bs,exp,by,border:i?'1px solid var(--line)':'0'})),
+      moveTargets
+    };
+  }
+  baseVals() {
+    const theme=this.props.theme==='dark'?'dark':'light';
+    const mode=this.props.mode??'edit', conn=this.props.conn??'synced', role=this.props.role??(mode==='viewer'?'viewer':'owner');
+    const locked=mode==='noaccess'||mode==='deleted', isTrash=mode==='trash', isLoading=mode==='loading';
+    const showOthers=!isTrash&&!locked;
+    const offlineish=conn==='offline'||conn==='reconnecting';
+    return {
+      rootStyle:{...THEMES[theme],width:'100%',height:'100%',display:'grid',gridTemplateColumns:'256px minmax(0,1fr)',gridTemplateRows:'100%',background:'var(--bg)',color:'var(--fg)',fontFamily:"'Schibsted Grotesk',system-ui,sans-serif",overflow:'hidden'},
+      roleLabel:{owner:'Owner',editor:'Editor',viewer:'Leitor'}[role],
+      isOwner:role==='owner', canEditUI:role!=='viewer',
+      treeLoading:this.props.treeLoading===true, treeReady:this.props.treeLoading!==true,
+      isTrash, notTrash:!isTrash, isViewer:mode==='viewer', isLoading, showContent:!isLoading, locked,
+      lockTitle:mode==='deleted'?'Esta página foi excluída':'Você não tem mais acesso a esta página',
+      contentOpacity:locked?0.28:1,
+      connSynced:!locked&&conn==='synced', connConnecting:!locked&&conn==='connecting', connOffline:!locked&&conn==='offline', connReconnecting:!locked&&conn==='reconnecting',
+      showPresence:showOthers&&!isLoading, presenceOpacity:offlineish?0.4:1,
+      showShare:role!=='viewer'&&!isTrash,
+      showOthers, showOwnCaret:mode==='edit',
+      sel1:showOthers?'color-mix(in oklch, var(--p1) 24%, transparent)':'transparent',
+      sel2:showOthers?'color-mix(in oklch, var(--p8) 24%, transparent)':'transparent'
+    };
+  }
+}
+</script>
+</body>
+</html>

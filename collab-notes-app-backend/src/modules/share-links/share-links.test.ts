@@ -373,6 +373,31 @@ describe('collab through a link', () => {
     socket.terminate()
   })
 
+  it('disconnects with code 4403 when the link expires', async () => {
+    const { owner, pageId } = await setup()
+    const link = await createLinkOk(owner.headers, pageId, {
+      role: 'editor',
+      expiresAt: new Date(Date.now() + 1000).toISOString(),
+    })
+    const socket = await connectWithLink(link.token)
+    expect(socket.readyState).toBe(socket.OPEN)
+
+    expect(await closeCode(socket)).toBe(4403)
+  })
+
+  it('keeps a link that expires in months connected', async () => {
+    const { owner, pageId } = await setup()
+    // Mais que o limite do setTimeout (~24,8 dias)
+    const link = await createLinkOk(owner.headers, pageId, {
+      expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+    })
+    const socket = await connectWithLink(link.token)
+    await sleep(200)
+
+    expect(socket.readyState).toBe(socket.OPEN)
+    socket.terminate()
+  })
+
   it('rejects a still valid ticket of a revoked link with code 4403', async () => {
     const { owner, pageId } = await setup()
     const link = await createLinkOk(owner.headers, pageId, { role: 'editor' })

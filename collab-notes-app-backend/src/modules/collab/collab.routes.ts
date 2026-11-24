@@ -11,6 +11,7 @@ import {
   ticketBodySchema,
   ticketResponseSchema,
 } from './collab.schema.js'
+import type { CollabRole } from './collab.service.js'
 import * as service from './collab.service.js'
 import * as docManager from './doc-manager.js'
 import { PageGoneError } from './shared-doc.js'
@@ -19,14 +20,21 @@ const errorSchema = z.object({ message: z.string() })
 
 const SHARE_PREFIX = 'share:'
 
-// Membro: papel no workspace. Link: papel do link, se ainda estiver ativo.
-function currentRole(sub: string, pageId: string) {
+type Access = { role: CollabRole; expiresAt: Date | null }
+
+// Membro: papel no workspace, sem validade. Link: papel e validade do link,
+// se ainda estiver ativo.
+async function currentAccess(
+  sub: string,
+  pageId: string,
+): Promise<Access | null> {
   if (!sub.startsWith(SHARE_PREFIX)) {
-    return service.currentMemberRole(sub, pageId)
+    const role = await service.currentMemberRole(sub, pageId)
+    return role ? { role, expiresAt: null } : null
   }
   const linkId = sub.slice(SHARE_PREFIX.length)
   if (!z.uuid().safeParse(linkId).success) return null
-  return shareLinks.currentRole(linkId, pageId)
+  return shareLinks.currentAccess(linkId, pageId)
 }
 
 export async function collabRoutes(instance: FastifyInstance) {
@@ -92,15 +100,15 @@ export async function collabRoutes(instance: FastifyInstance) {
         }
 
         // Fora do documento: confere o acesso de novo, com o papel atual
-        const role = await currentRole(payload.sub, pageId)
-        if (!role) {
+        const access = await currentAccess(payload.sub, pageId)
+        if (!access) {
           socket.close(4403, 'forbidden')
           return
         }
 
         const shared = await docManager.acquire(pageId, request.log)
         socket.off('message', bufferEarly)
-        shared.addConnection(socket, role, payload.sub)
+        shared.addConnection(socket, access.role, payload.sub, access.expiresAt)
         for (const data of early) {
           socket.emit('message', data, true)
         }

@@ -14,7 +14,7 @@ import type { WorkspaceRole } from '../../lib/access.js'
 import { loadPage } from './collab.persistence.js'
 import type { CollabRole } from './collab.service.js'
 import { acquire } from './doc-manager.js'
-import { EDITOR_FRAGMENT } from './shared-doc.js'
+import { EDITOR_FRAGMENT, scheduleAt } from './shared-doc.js'
 
 const app = buildApp()
 
@@ -121,6 +121,38 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close()
+})
+
+describe('scheduleAt', () => {
+  it('fires on the date, even beyond the setTimeout limit', () => {
+    vi.useFakeTimers()
+    try {
+      const day = 86_400_000
+      const fn = vi.fn()
+      scheduleAt(new Date(Date.now() + 60 * day), fn)
+
+      vi.advanceTimersByTime(30 * day) // passou do limite de ~24,8 dias
+      expect(fn).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(31 * day)
+      expect(fn).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('can be cancelled', () => {
+    vi.useFakeTimers()
+    try {
+      const fn = vi.fn()
+      const cancel = scheduleAt(new Date(Date.now() + 1000), fn)
+
+      cancel()
+      vi.advanceTimersByTime(2000)
+      expect(fn).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('POST /collab/ticket', () => {

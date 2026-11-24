@@ -95,10 +95,12 @@ async function isPageAvailable(pageId: string) {
 
 /**
  * Usado pelo WebSocket ao conectar: o link ainda existe, não expirou, é da
- * mesma página e a página não está na lixeira? Devolve o papel do link.
+ * mesma página e a página não está na lixeira? Devolve o papel do link e
+ * quando ele expira (a conexão cai nessa hora).
  */
-export async function currentRole(linkId: string, pageId: string) {
+export async function currentAccess(linkId: string, pageId: string) {
   const link = await repository.findById(linkId)
   if (!link || link.pageId !== pageId || isExpired(link)) return null
-  return (await isPageAvailable(pageId)) ? link.role : null
+  if (!(await isPageAvailable(pageId))) return null
+  return { role: link.role, expiresAt: link.expiresAt }
 }

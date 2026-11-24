@@ -35,6 +35,23 @@ type AwarenessChange = {
 /** Fora do documento: a página foi apagada (workspace excluído, por exemplo). */
 export class PageGoneError extends Error {}
 
+// Maior atraso aceito pelo setTimeout (~24,8 dias); acima disso ele dispara
+// na hora. Prazos maiores são reagendados em etapas.
+const MAX_TIMEOUT_MS = 2_147_483_647
+
+/** Roda fn na data indicada. Devolve uma função que cancela. */
+export function scheduleAt(when: Date, fn: () => void) {
+  let timer: NodeJS.Timeout | undefined
+  const arm = () => {
+    const delay = when.getTime() - Date.now()
+    if (delay <= 0) return fn()
+    timer = setTimeout(arm, Math.min(delay, MAX_TIMEOUT_MS))
+    timer.unref()
+  }
+  arm()
+  return () => clearTimeout(timer)
+}
+
 function toUint8Array(data: RawData) {
   if (Array.isArray(data)) return new Uint8Array(Buffer.concat(data))
   return new Uint8Array(data as ArrayBuffer)
@@ -90,8 +107,22 @@ export class SharedDoc {
     return this.connections.size
   }
 
-  addConnection(socket: WebSocket, role: CollabRole, userId: string) {
+  addConnection(
+    socket: WebSocket,
+    role: CollabRole,
+    userId: string,
+    expiresAt: Date | null = null,
+  ) {
     this.connections.set(socket, { role, userId, awarenessIds: new Set() })
+
+    // Fora do documento: conexão por link com validade cai quando ele expira
+    if (expiresAt) {
+      const cancel = scheduleAt(expiresAt, () => {
+        this.removeConnection(socket)
+        socket.close(4403, 'link expired')
+      })
+      socket.on('close', cancel)
+    }
 
     socket.on('message', (data: RawData) =>
       this.handleMessage(socket, toUint8Array(data)),

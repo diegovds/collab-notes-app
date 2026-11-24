@@ -40,7 +40,7 @@ function toUint8Array(data: RawData) {
   return new Uint8Array(data as ArrayBuffer)
 }
 
-function extractPlainText(doc: Y.Doc) {
+export function extractPlainText(doc: Y.Doc) {
   return doc
     .getXmlFragment(EDITOR_FRAGMENT)
     .toString()

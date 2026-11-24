@@ -5,6 +5,7 @@ import { generateToken, hashToken } from '../../lib/token.js'
 import { findPageStatus } from '../collab/collab.persistence.js'
 import { signTicket, TICKET_TTL_SECONDS } from '../collab/collab.service.js'
 import * as docManager from '../collab/doc-manager.js'
+import { SHARE_SUBJECT_PREFIX } from '../collab/shared-doc.js'
 import * as pagesRepository from '../pages/pages.repository.js'
 import * as repository from './share-links.repository.js'
 import type { CreateShareLinkInput } from './share-links.schema.js'
@@ -13,7 +14,8 @@ const INVALID_LINK_MESSAGE = 'Link inválido ou expirado'
 
 type ShareLink = NonNullable<Awaited<ReturnType<typeof repository.findById>>>
 
-export const shareSubject = (linkId: string) => `share:${linkId}`
+export const shareSubject = (linkId: string) =>
+  `${SHARE_SUBJECT_PREFIX}${linkId}`
 
 function isExpired(link: ShareLink, now = new Date()) {
   return link.expiresAt !== null && link.expiresAt <= now

@@ -14,11 +14,9 @@ import {
 import type { CollabRole } from './collab.service.js'
 import * as service from './collab.service.js'
 import * as docManager from './doc-manager.js'
-import { PageGoneError } from './shared-doc.js'
+import { PageGoneError, SHARE_SUBJECT_PREFIX } from './shared-doc.js'
 
 const errorSchema = z.object({ message: z.string() })
-
-const SHARE_PREFIX = 'share:'
 
 type Access = { role: CollabRole; expiresAt: Date | null }
 
@@ -28,11 +26,11 @@ async function currentAccess(
   sub: string,
   pageId: string,
 ): Promise<Access | null> {
-  if (!sub.startsWith(SHARE_PREFIX)) {
+  if (!sub.startsWith(SHARE_SUBJECT_PREFIX)) {
     const role = await service.currentMemberRole(sub, pageId)
     return role ? { role, expiresAt: null } : null
   }
-  const linkId = sub.slice(SHARE_PREFIX.length)
+  const linkId = sub.slice(SHARE_SUBJECT_PREFIX.length)
   if (!z.uuid().safeParse(linkId).success) return null
   return shareLinks.currentAccess(linkId, pageId)
 }

@@ -267,6 +267,28 @@ describe('DELETE /share-links/:id', () => {
     expect(await closed).toBe(4403)
   })
 
+  it('disconnects viewer and editor links with code 4403 when the page goes to the trash', async () => {
+    const { owner, member, pageId } = await setup()
+    const viewerLink = await createLinkOk(owner.headers, pageId)
+    const editorLink = await createLinkOk(owner.headers, pageId, {
+      role: 'editor',
+    })
+    const viewer = await connectWithLink(viewerLink.token)
+    const editor = await connectWithLink(editorLink.token)
+    const viewerClosed = closeCode(viewer)
+    const editorClosed = closeCode(editor)
+
+    await app.inject({
+      method: 'DELETE',
+      url: `/pages/${pageId}`,
+      headers: member.headers,
+    })
+
+    // Página na lixeira não abre por link: os dois caem, sem reconectar
+    expect(await viewerClosed).toBe(4403)
+    expect(await editorClosed).toBe(4403)
+  })
+
   it('rejects a viewer with 403', async () => {
     const { member: viewer, owner, pageId } = await setup('viewer')
     const link = await createLinkOk(owner.headers, pageId)

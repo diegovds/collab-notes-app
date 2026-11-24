@@ -90,7 +90,7 @@ Fica em [../collab-notes-app-backend](../collab-notes-app-backend). As regras e 
 | Código | Significado | O que o front faz |
 |---|---|---|
 | `4401` | Ticket inválido, papel mudou ou página arquivada/restaurada | Pede ticket novo e reconecta |
-| `4403` | Perdeu o acesso (removido, conta excluída, link revogado ou expirado) | Não reconecta |
+| `4403` | Perdeu o acesso (removido, conta excluída, link revogado ou expirado, página do link foi para a lixeira) | Não reconecta |
 | `4404` | Página ou workspace apagado | Não reconecta |
 
 - **Links públicos:** `POST /share/:token/ticket` devolve o ticket, o papel, o título e o ícone. O token só aparece uma vez, na criação do link.

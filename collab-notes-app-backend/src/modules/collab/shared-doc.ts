@@ -18,6 +18,9 @@ const PING_INTERVAL_MS = 30_000
 
 export const EDITOR_FRAGMENT = 'document-store' // igual ao do front
 
+// O "sub" de um ticket de link de compartilhamento é "share:<id do link>"
+export const SHARE_SUBJECT_PREFIX = 'share:'
+
 // Fora do documento: userId (sub do ticket) para poder desconectar alguém
 // removido do workspace
 type Connection = {
@@ -174,10 +177,21 @@ export class SharedDoc {
    * Fora do documento: arquivar deixa a página só leitura para todos;
    * restaurar libera de novo. Quem pode editar é desconectado com 4401 para
    * o front pedir um ticket novo e saber se pode ou não editar.
+   *
+   * Ao arquivar, quem entrou por link de compartilhamento (leitor ou editor)
+   * cai com 4403: página na lixeira não abre por link, então reconectar não
+   * adiantaria. Sem isso, um leitor por link continuaria lendo a página.
    */
   setReadOnly(value: boolean) {
     if (this.readOnly === value) return
     this.readOnly = value
+    if (value) {
+      this.closeWhere(
+        (conn) => conn.userId.startsWith(SHARE_SUBJECT_PREFIX),
+        4403,
+        'link inactive',
+      )
+    }
     this.closeWhere((conn) => conn.role !== 'viewer', 4401, 'read only changed')
   }
 

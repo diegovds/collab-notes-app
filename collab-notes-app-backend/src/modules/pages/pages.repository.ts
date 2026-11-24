@@ -12,8 +12,29 @@ import { db } from '../../db/client.js'
 import { pages } from '../../db/schema/index.js'
 import type { UpdatePageInput } from './pages.schema.js'
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+type Executor = typeof db | Transaction
+
 // plainText pode ser grande e não é necessário na listagem
 const { plainText: _plainText, ...pageColumns } = getTableColumns(pages)
+
+/**
+ * Fora do documento: roda `fn` numa transação com um lock exclusivo da árvore
+ * do workspace. Toda mudança de estrutura (criar, mover, arquivar, restaurar)
+ * passa por aqui, então as checagens de ciclo e de pai válido sempre enxergam
+ * o estado já gravado. Workspaces diferentes não esperam um pelo outro.
+ */
+export function withTreeLock<T>(
+  workspaceId: string,
+  fn: (tx: Transaction) => Promise<T>,
+) {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${workspaceId}, 0))`,
+    )
+    return fn(tx)
+  })
+}
 
 export function listByWorkspace(workspaceId: string) {
   return db
@@ -32,21 +53,31 @@ export function listArchivedByWorkspace(workspaceId: string) {
     .orderBy(desc(pages.archivedAt), asc(pages.position))
 }
 
-export async function findById(id: string) {
-  const [page] = await db
+export async function findById(id: string, executor: Executor = db) {
+  const [page] = await executor
     .select(pageColumns)
     .from(pages)
     .where(eq(pages.id, id))
   return page ?? null
 }
 
-export async function create(data: typeof pages.$inferInsert) {
-  const [page] = await db.insert(pages).values(data).returning(pageColumns)
+export async function create(
+  data: typeof pages.$inferInsert,
+  executor: Executor = db,
+) {
+  const [page] = await executor
+    .insert(pages)
+    .values(data)
+    .returning(pageColumns)
   return page
 }
 
-export async function update(id: string, data: UpdatePageInput) {
-  const [page] = await db
+export async function update(
+  id: string,
+  data: UpdatePageInput,
+  executor: Executor = db,
+) {
+  const [page] = await executor
     .update(pages)
     .set({ ...data, updatedAt: new Date() })
     .where(eq(pages.id, id))
@@ -67,17 +98,21 @@ function subtree(id: string) {
   `
 }
 
-export async function isInSubtree(rootId: string, candidateId: string) {
-  const result = await db.execute<{ found: boolean }>(
+export async function isInSubtree(
+  rootId: string,
+  candidateId: string,
+  executor: Executor = db,
+) {
+  const result = await executor.execute<{ found: boolean }>(
     sql`select exists (${subtree(rootId)} where id = ${candidateId}) as found`,
   )
   return result.rows[0]?.found ?? false
 }
 
 /** Arquiva a página e todas as descendentes (as já arquivadas ficam como estão). */
-export async function archive(id: string) {
+export async function archive(id: string, executor: Executor = db) {
   const now = new Date()
-  await db
+  await executor
     .update(pages)
     .set({ archivedAt: now, updatedAt: now })
     .where(and(sql`${pages.id} in (${subtree(id)})`, isNull(pages.archivedAt)))
@@ -87,37 +122,32 @@ export async function archive(id: string) {
  * Restaura a página e as descendentes arquivadas junto com ela (mesmo
  * archived_at). Subpáginas arquivadas antes, em separado, continuam na lixeira.
  * Se o pai ainda estiver arquivado, a página volta para a raiz.
+ * Precisa rodar dentro de uma transação (withTreeLock).
  */
-export function restore(id: string) {
-  return db.transaction(async (tx) => {
-    const now = new Date()
-    await tx.execute(sql`
-      with recursive batch as (
-        select id, archived_at from ${pages} where id = ${id}
-        union all
-        select p.id, p.archived_at
-        from ${pages} p
-        join batch b on p.parent_id = b.id
-        where p.archived_at = b.archived_at
-      )
-      update ${pages}
-      set archived_at = null, updated_at = ${now}
-      where id in (select id from batch)
-    `)
+export async function restore(id: string, tx: Transaction) {
+  const now = new Date()
+  await tx.execute(sql`
+    with recursive batch as (
+      select id, archived_at from ${pages} where id = ${id}
+      union all
+      select p.id, p.archived_at
+      from ${pages} p
+      join batch b on p.parent_id = b.id
+      where p.archived_at = b.archived_at
+    )
+    update ${pages}
+    set archived_at = null, updated_at = ${now}
+    where id in (select id from batch)
+  `)
 
-    await tx.execute(sql`
-      update ${pages} child
-      set parent_id = null
-      from ${pages} parent
-      where child.id = ${id}
-        and parent.id = child.parent_id
-        and parent.archived_at is not null
-    `)
+  await tx.execute(sql`
+    update ${pages} child
+    set parent_id = null
+    from ${pages} parent
+    where child.id = ${id}
+      and parent.id = child.parent_id
+      and parent.archived_at is not null
+  `)
 
-    const [page] = await tx
-      .select(pageColumns)
-      .from(pages)
-      .where(eq(pages.id, id))
-    return page ?? null
-  })
+  return findById(id, tx)
 }

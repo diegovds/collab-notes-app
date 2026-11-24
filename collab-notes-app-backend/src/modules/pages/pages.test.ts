@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.js'
 import { db } from '../../db/client.js'
 import { pages, users, workspaceMembers } from '../../db/schema/index.js'
 import type { WorkspaceRole } from '../../lib/access.js'
+import { withTreeLock } from './pages.repository.js'
 
 const app = buildApp()
 
@@ -589,5 +591,45 @@ describe('POST /pages/:id/restore', () => {
     const response = await restorePage(owner.headers, randomUUID())
 
     expect(response.statusCode).toBe(404)
+  })
+})
+
+describe('tree consistency', () => {
+  it('rejects editing an archived page with 400', async () => {
+    const { owner, workspaceId } = await setup()
+    const page = await createPageOk(owner.headers, workspaceId)
+    await archivePage(owner.headers, page.id)
+
+    const response = await updatePage(owner.headers, page.id, {
+      title: 'Editada na lixeira',
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({
+      message: 'Página arquivada: restaure antes de editar',
+    })
+  })
+
+  it('never creates a cycle, even with concurrent moves', async () => {
+    const { owner, workspaceId } = await setup()
+    const a = await createPageOk(owner.headers, workspaceId)
+    const b = await createPageOk(owner.headers, workspaceId)
+
+    // Uma "outra requisição" segura o lock da árvore e move A para dentro de B,
+    // sem fazer commit. Enquanto isso, a API tenta mover B para dentro de A.
+    // Com o lock, a API espera, vê A dentro de B e recusa o ciclo.
+    // Sem o lock, ela não veria a mudança ainda não gravada e aceitaria.
+    const { pending } = await withTreeLock(workspaceId, async (tx) => {
+      await tx.update(pages).set({ parentId: b.id }).where(eq(pages.id, a.id))
+      const pending = updatePage(owner.headers, b.id, { parentId: a.id })
+      await sleep(300) // dá tempo da API chegar no lock
+      return { pending } // dentro de um objeto para não esperar antes do commit
+    })
+
+    const response = await pending
+    expect(response.statusCode).toBe(400)
+
+    const [bAfter] = await db.select().from(pages).where(eq(pages.id, b.id))
+    expect(bAfter.parentId).toBeNull()
   })
 })

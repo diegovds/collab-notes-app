@@ -3,8 +3,14 @@ import { AppError } from '../../lib/app-error.js'
 import * as repository from './pages.repository.js'
 import type { CreatePageInput, UpdatePageInput } from './pages.schema.js'
 
-async function assertValidParent(parentId: string, workspaceId: string) {
-  const parent = await repository.findById(parentId)
+type Transaction = Parameters<Parameters<typeof repository.withTreeLock>[1]>[0]
+
+async function assertValidParent(
+  parentId: string,
+  workspaceId: string,
+  tx: Transaction,
+) {
+  const parent = await repository.findById(parentId, tx)
   // Fora do documento: página arquivada também não pode ser pai
   if (!parent || parent.workspaceId !== workspaceId || parent.archivedAt) {
     throw new AppError(400, 'Página pai inválida')
@@ -34,8 +40,10 @@ export async function create(
   data: CreatePageInput,
 ) {
   await assertWorkspaceRole(workspaceId, userId, 'editor')
-  if (data.parentId) await assertValidParent(data.parentId, workspaceId)
-  return repository.create({ ...data, workspaceId, createdBy: userId })
+  return repository.withTreeLock(workspaceId, async (tx) => {
+    if (data.parentId) await assertValidParent(data.parentId, workspaceId, tx)
+    return repository.create({ ...data, workspaceId, createdBy: userId }, tx)
+  })
 }
 
 export async function update(
@@ -44,35 +52,46 @@ export async function update(
   data: UpdatePageInput,
 ) {
   const { workspaceId } = await assertPageRole(id, userId, 'editor')
-  if (data.parentId) {
-    if (data.parentId === id) {
-      throw new AppError(400, 'Uma página não pode ser filha de si mesma')
+  return repository.withTreeLock(workspaceId, async (tx) => {
+    const current = await repository.findById(id, tx)
+    if (!current) throw new AppError(404, 'Página não encontrada')
+    // Fora do documento: página na lixeira precisa ser restaurada antes
+    if (current.archivedAt) {
+      throw new AppError(400, 'Página arquivada: restaure antes de editar')
     }
-    // Fora do documento (era um TODO): mover para dentro de uma descendente
-    // criaria um ciclo e a subárvore sumiria da árvore
-    if (await repository.isInSubtree(id, data.parentId)) {
-      throw new AppError(
-        400,
-        'Uma página não pode ser movida para dentro de uma descendente',
-      )
-    }
-    await assertValidParent(data.parentId, workspaceId)
-  }
 
-  const page = await repository.update(id, data)
-  if (!page) throw new AppError(404, 'Página não encontrada')
-  return page
+    if (data.parentId) {
+      if (data.parentId === id) {
+        throw new AppError(400, 'Uma página não pode ser filha de si mesma')
+      }
+      // Fora do documento (era um TODO): mover para dentro de uma descendente
+      // criaria um ciclo e a subárvore sumiria da árvore
+      if (await repository.isInSubtree(id, data.parentId, tx)) {
+        throw new AppError(
+          400,
+          'Uma página não pode ser movida para dentro de uma descendente',
+        )
+      }
+      await assertValidParent(data.parentId, workspaceId, tx)
+    }
+
+    const page = await repository.update(id, data, tx)
+    if (!page) throw new AppError(404, 'Página não encontrada')
+    return page
+  })
 }
 
 export async function archive(userId: string, id: string) {
-  await assertPageRole(id, userId, 'editor')
-  await repository.archive(id)
+  const { workspaceId } = await assertPageRole(id, userId, 'editor')
+  await repository.withTreeLock(workspaceId, (tx) => repository.archive(id, tx))
 }
 
 /** Idempotente: restaurar uma página que não está arquivada só a devolve. */
 export async function restore(userId: string, id: string) {
-  await assertPageRole(id, userId, 'editor')
-  const page = await repository.restore(id)
+  const { workspaceId } = await assertPageRole(id, userId, 'editor')
+  const page = await repository.withTreeLock(workspaceId, (tx) =>
+    repository.restore(id, tx),
+  )
   if (!page) throw new AppError(404, 'Página não encontrada')
   return page
 }

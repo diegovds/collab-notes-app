@@ -67,9 +67,22 @@ Como usar:
   - **os eventos do WebSocket do workspace atualizam o cache do TanStack Query** (`setQueryData`), em vez de forçar uma busca nova;
   - depois de uma mutação, atualize ou invalide as queries afetadas.
 - **Formulários com React Hook Form + Zod**, ligados pelo `zodResolver` do `@hookform/resolvers`:
-  - cada formulário parte do **schema Zod gerado pelo Orval** para o corpo da rota, que já traz os limites do back-end (nome de 2 a 120, senha com mínimo de 6, título até 255…). Ele só ganha o que é exclusivo da tela, como mensagens em português ou "confirmar senha", via `.extend()` ou `.refine()`; os limites não são reescritos à mão;
-  - os erros de validação aparecem nos campos antes de enviar;
-  - erros da API (`{ message }`) aparecem no formulário, no campo certo quando der (por exemplo, "Email já cadastrado" no campo de email).
+  - **Schema:** os **limites vêm do Zod gerado pelo Orval**, pelas constantes (`postUsersBodyNameMax`, `postUsersBodyPasswordMin`…) ou pelo próprio schema gerado. As **mensagens** são as do handoff, e regras que o Swagger não transmite, como os 72 bytes da senha, entram via `.refine()`. Os números nunca são reescritos à mão. Os schemas ficam em `src/features/<área>/schemas.ts` (exemplo: `features/auth/schemas.ts`).
+  - **O React Hook Form administra todo o estado do formulário. Não use `useState` para nada que ele já guarda:**
+
+    | Estado | No React Hook Form |
+    |---|---|
+    | valores dos campos | `register` (e `watch` quando a tela precisa reagir a um valor) |
+    | erros de validação | `formState.errors.<campo>`, pelo `zodResolver` |
+    | erro da API ligado a um campo | `setError('<campo>', { type, message }, { shouldFocus: true })` (ex.: "Email já cadastrado" com `type: 'conflict'`) |
+    | erro da API que não é de um campo | `setError('root.server', { message })`, lido em `errors.root?.server?.message`; some sozinho no próximo envio |
+    | enviando | `formState.isSubmitting`: o `handleSubmit` **aguarda** a mutação (`await mutation.mutateAsync(...)`, não `mutate`) |
+    | enviado, navegando | `formState.isSubmitSuccessful` (o formulário continua travado até a página mudar) |
+
+  - `useState` fica só para estado de **exibição** que não é dado do formulário, como mostrar ou ocultar a senha (`PasswordField`).
+  - **Validação:** `mode: 'onSubmit'`. Os erros aparecem ao enviar; depois, cada campo se corrige enquanto a pessoa digita (o `reValidateMode` padrão).
+  - **Onde fica:** a lógica do formulário (`useForm`, envio, tratamento de erro, navegação) mora num hook `use<Algo>Form` em `src/features/<área>/`, e o componente só exibe. Exemplo: `useSignUpForm` + `SignUpForm`.
+  - **Durante o envio:** os campos ficam `readOnly`, não `disabled`. Um campo desabilitado não recebe o foco do `setError(..., { shouldFocus: true })` quando a API recusa.
 
 ## Lint e formatação (Biome)
 

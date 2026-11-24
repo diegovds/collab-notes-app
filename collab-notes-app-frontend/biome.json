@@ -11,7 +11,8 @@
       "!dist",
       "!build",
       "!src/api/generated",
-      "!public/**/*.svg"
+      "!public/**/*.svg",
+      "!design_handoff_collab_notes"
     ]
   },
   "formatter": {

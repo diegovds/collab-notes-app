@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { userEmailSchema } from '../users/users.schema.js'
 
 const roleSchema = z.enum(['owner', 'editor', 'viewer'])
 
@@ -9,7 +10,8 @@ export const memberParamsSchema = z.object({
 })
 
 export const addMemberSchema = z.object({
-  email: z.email().toLowerCase(),
+  email: userEmailSchema, // mesmo formato do cadastro
+
   role: roleSchema.default('viewer'),
 })
 

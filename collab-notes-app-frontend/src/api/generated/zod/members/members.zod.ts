@@ -41,11 +41,14 @@ export const PostWorkspacesWorkspaceIdMembersParams = zod.object({
   "workspaceId": zod.uuid().regex(postWorkspacesWorkspaceIdMembersPathWorkspaceIdRegExp)
 })
 
+export const postWorkspacesWorkspaceIdMembersBodyEmailMax = 255;
+
+
 export const postWorkspacesWorkspaceIdMembersBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
 export const postWorkspacesWorkspaceIdMembersBodyRoleDefault = `viewer`;
 
 export const PostWorkspacesWorkspaceIdMembersBody = zod.object({
-  "email": zod.email().regex(postWorkspacesWorkspaceIdMembersBodyEmailRegExp),
+  "email": zod.email().max(postWorkspacesWorkspaceIdMembersBodyEmailMax).regex(postWorkspacesWorkspaceIdMembersBodyEmailRegExp),
   "role": zod.enum(['owner', 'editor', 'viewer']).default(postWorkspacesWorkspaceIdMembersBodyRoleDefault)
 })
 

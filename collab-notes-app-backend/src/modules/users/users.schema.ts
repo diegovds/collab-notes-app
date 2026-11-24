@@ -1,20 +1,25 @@
 import { z } from 'zod'
 
+// Mesmos limites das colunas (db/schema/users.ts). Sem o max, um valor maior
+// passaria pela validação e o banco recusaria com erro 500 em vez de 400.
+export const userNameSchema = z.string().min(2).max(120)
+export const userEmailSchema = z.email().max(255).toLowerCase()
+
 export const createUserSchema = z.object({
-  name: z.string().min(2),
-  email: z.email().toLowerCase(),
+  name: userNameSchema,
+  email: userEmailSchema,
   password: z.string().min(6),
 })
 
 export const loginSchema = z.object({
-  email: z.email().toLowerCase(),
+  email: userEmailSchema,
   password: z.string().min(6),
 })
 
 export const updateUserSchema = z
   .object({
-    name: z.string().min(2).optional(),
-    email: z.email().toLowerCase().optional(),
+    name: userNameSchema.optional(),
+    email: userEmailSchema.optional(),
     currentPassword: z.string().min(6).optional(),
     newPassword: z.string().min(6).optional(),
   })

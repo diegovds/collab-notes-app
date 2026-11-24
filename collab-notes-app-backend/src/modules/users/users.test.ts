@@ -112,6 +112,47 @@ describe('POST /users', () => {
     ).rejects.toThrow()
   })
 
+  it('rejects a name longer than the column (120) with 400, not 500', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users',
+      payload: {
+        name: 'a'.repeat(121),
+        email: uniqueEmail(),
+        password: '123456',
+      },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('accepts a name with exactly 120 characters', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users',
+      payload: {
+        name: 'a'.repeat(120),
+        email: uniqueEmail(),
+        password: '123456',
+      },
+    })
+
+    expect(response.statusCode).toBe(201)
+  })
+
+  it('rejects an email longer than the column (255) with 400, not 500', async () => {
+    const email = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(60)}.com`
+    expect(email.length).toBeGreaterThan(255)
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users',
+      payload: { name: 'Ana', email, password: '123456' },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+
   it('rejects an invalid body with 400', async () => {
     const response = await app.inject({
       method: 'POST',
@@ -248,6 +289,18 @@ describe('PATCH /users', () => {
     })
 
     expect(response.statusCode).toBe(409)
+  })
+
+  it('rejects a name longer than 120 characters with 400', async () => {
+    const { headers } = await registerAndLogin()
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { name: 'a'.repeat(121) },
+    })
+
+    expect(response.statusCode).toBe(400)
   })
 
   it('updates name and password', async () => {

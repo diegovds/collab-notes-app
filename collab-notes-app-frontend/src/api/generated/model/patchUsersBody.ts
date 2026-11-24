@@ -7,9 +7,15 @@
  */
 
 export type PatchUsersBody = {
-  /** @minLength 2 */
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
   name?: string;
-  /** @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ */
+  /**
+     * @maxLength 255
+     * @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+     */
   email?: string;
   /** @minLength 6 */
   currentPassword?: string;

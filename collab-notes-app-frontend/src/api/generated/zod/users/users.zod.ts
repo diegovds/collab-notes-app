@@ -12,6 +12,10 @@ import * as zod from 'zod';
  * @summary Criar um novo usuário
  */
 export const postUsersBodyNameMin = 2;
+export const postUsersBodyNameMax = 120;
+
+export const postUsersBodyEmailMax = 255;
+
 
 export const postUsersBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
 export const postUsersBodyPasswordMin = 6;
@@ -19,8 +23,8 @@ export const postUsersBodyPasswordMin = 6;
 
 
 export const PostUsersBody = zod.object({
-  "name": zod.string().min(postUsersBodyNameMin),
-  "email": zod.email().regex(postUsersBodyEmailRegExp),
+  "name": zod.string().min(postUsersBodyNameMin).max(postUsersBodyNameMax),
+  "email": zod.email().max(postUsersBodyEmailMax).regex(postUsersBodyEmailRegExp),
   "password": zod.string().min(postUsersBodyPasswordMin)
 })
 
@@ -53,6 +57,10 @@ export const GetUsersResponse = zod.object({
  * @summary Atualizar usuário
  */
 export const patchUsersBodyNameMin = 2;
+export const patchUsersBodyNameMax = 120;
+
+export const patchUsersBodyEmailMax = 255;
+
 
 export const patchUsersBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
 export const patchUsersBodyCurrentPasswordMin = 6;
@@ -62,8 +70,8 @@ export const patchUsersBodyNewPasswordMin = 6;
 
 
 export const PatchUsersBody = zod.object({
-  "name": zod.string().min(patchUsersBodyNameMin).optional(),
-  "email": zod.email().regex(patchUsersBodyEmailRegExp).optional(),
+  "name": zod.string().min(patchUsersBodyNameMin).max(patchUsersBodyNameMax).optional(),
+  "email": zod.email().max(patchUsersBodyEmailMax).regex(patchUsersBodyEmailRegExp).optional(),
   "currentPassword": zod.string().min(patchUsersBodyCurrentPasswordMin).optional(),
   "newPassword": zod.string().min(patchUsersBodyNewPasswordMin).optional()
 })
@@ -89,13 +97,16 @@ export const DeleteUsersResponse = zod.literal(null).nullable().describe('Usuár
  * Retorna um token de acesso (15 minutos) e um refresh token (30 dias).
  * @summary Autenticar usuário
  */
+export const postUsersLoginBodyEmailMax = 255;
+
+
 export const postUsersLoginBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
 export const postUsersLoginBodyPasswordMin = 6;
 
 
 
 export const PostUsersLoginBody = zod.object({
-  "email": zod.email().regex(postUsersLoginBodyEmailRegExp),
+  "email": zod.email().max(postUsersLoginBodyEmailMax).regex(postUsersLoginBodyEmailRegExp),
   "password": zod.string().min(postUsersLoginBodyPasswordMin)
 })
 

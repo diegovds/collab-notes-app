@@ -1,5 +1,7 @@
 import { assertWorkspaceRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
+import * as docManager from '../collab/doc-manager.js'
+import * as pagesRepository from '../pages/pages.repository.js'
 import * as repository from './members.repository.js'
 import type { AddMemberInput, UpdateMemberInput } from './members.schema.js'
 
@@ -43,6 +45,10 @@ export async function updateRole(
   if (result === 'last-owner') throw new AppError(400, LAST_OWNER_MESSAGE)
   if (!result) throw new AppError(404, 'Membro não encontrado')
 
+  // Fora do documento: o papel vai no ticket, então a conexão aberta ainda
+  // tem o papel antigo. 4401 faz o front pedir um ticket novo (papel novo).
+  await disconnectFromWorkspace(workspaceId, targetUserId, 4401, 'role changed')
+
   return getMemberOrFail(workspaceId, targetUserId)
 }
 
@@ -57,8 +63,19 @@ export async function remove(
   if (result === 'last-owner') throw new AppError(400, LAST_OWNER_MESSAGE)
   if (!result) throw new AppError(404, 'Membro não encontrado')
 
-  // TODO: quando o módulo collab existir, desconectar os WebSockets
-  // abertos por targetUserId nas páginas deste workspace
+  // Quem saiu não pode continuar editando pelo WebSocket já aberto.
+  // 4403: o front não deve tentar reconectar.
+  await disconnectFromWorkspace(workspaceId, targetUserId, 4403, 'forbidden')
+}
+
+async function disconnectFromWorkspace(
+  workspaceId: string,
+  userId: string,
+  code: number,
+  reason: string,
+) {
+  const pageIds = await pagesRepository.listIdsByWorkspace(workspaceId)
+  await docManager.disconnectUser(userId, pageIds, code, reason)
 }
 
 async function getMemberOrFail(workspaceId: string, userId: string) {

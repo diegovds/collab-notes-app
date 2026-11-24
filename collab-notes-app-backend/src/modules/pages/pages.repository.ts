@@ -53,6 +53,15 @@ export function listArchivedByWorkspace(workspaceId: string) {
     .orderBy(desc(pages.archivedAt), asc(pages.position))
 }
 
+// Inclui as arquivadas: também podem estar abertas no collab
+export async function listIdsByWorkspace(workspaceId: string) {
+  const rows = await db
+    .select({ id: pages.id })
+    .from(pages)
+    .where(eq(pages.workspaceId, workspaceId))
+  return rows.map((row) => row.id)
+}
+
 export async function findById(id: string, executor: Executor = db) {
   const [page] = await executor
     .select(pageColumns)

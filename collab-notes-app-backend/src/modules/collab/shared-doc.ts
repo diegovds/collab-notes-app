@@ -1,0 +1,284 @@
+import type { FastifyBaseLogger } from 'fastify'
+import * as decoding from 'lib0/decoding'
+import * as encoding from 'lib0/encoding'
+import type { RawData, WebSocket } from 'ws'
+import * as awarenessProtocol from 'y-protocols/awareness'
+import * as syncProtocol from 'y-protocols/sync'
+import * as Y from 'yjs'
+import * as persistence from './collab.persistence.js'
+import type { CollabRole } from './collab.service.js'
+
+const MESSAGE_SYNC = 0
+const MESSAGE_AWARENESS = 1
+const PERSISTENCE_ORIGIN = Symbol('persistence')
+
+const FLUSH_INTERVAL_MS = 2_000 // agrupa updates antes de gravar
+const COMPACT_EVERY = 200 // gravações até gerar um snapshot
+const PING_INTERVAL_MS = 30_000
+
+export const EDITOR_FRAGMENT = 'document-store' // igual ao do front
+
+// Fora do documento: userId (sub do ticket) para poder desconectar alguém
+// removido do workspace
+type Connection = {
+  role: CollabRole
+  userId: string
+  awarenessIds: Set<number>
+}
+
+type AwarenessChange = {
+  added: number[]
+  updated: number[]
+  removed: number[]
+}
+
+function toUint8Array(data: RawData) {
+  if (Array.isArray(data)) return new Uint8Array(Buffer.concat(data))
+  return new Uint8Array(data as ArrayBuffer)
+}
+
+function extractPlainText(doc: Y.Doc) {
+  return doc
+    .getXmlFragment(EDITOR_FRAGMENT)
+    .toString()
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100_000)
+}
+
+export class SharedDoc {
+  readonly doc = new Y.Doc()
+  readonly awareness = new awarenessProtocol.Awareness(this.doc)
+  onIdle: () => void = () => {}
+
+  private readonly connections = new Map<WebSocket, Connection>()
+  private pendingUpdates: Uint8Array[] = []
+  private flushTimer: NodeJS.Timeout | null = null
+  private updatesSinceSnapshot = 0
+  // Fila que garante que gravações e compactações nunca rodam em paralelo
+  private queue: Promise<void> = Promise.resolve()
+
+  private constructor(
+    readonly pageId: string,
+    private readonly log: FastifyBaseLogger,
+  ) {
+    this.awareness.setLocalState(null) // o servidor não tem cursor
+    this.doc.on('update', this.onDocUpdate)
+    this.awareness.on('update', this.onAwarenessUpdate)
+  }
+
+  static async load(pageId: string, log: FastifyBaseLogger) {
+    const shared = new SharedDoc(pageId, log)
+    const { state, updatesSinceSnapshot } = await persistence.loadPage(pageId)
+    if (state) Y.applyUpdate(shared.doc, state, PERSISTENCE_ORIGIN)
+    shared.updatesSinceSnapshot = updatesSinceSnapshot
+    return shared
+  }
+
+  get size() {
+    return this.connections.size
+  }
+
+  addConnection(socket: WebSocket, role: CollabRole, userId: string) {
+    this.connections.set(socket, { role, userId, awarenessIds: new Set() })
+
+    socket.on('message', (data: RawData) =>
+      this.handleMessage(socket, toUint8Array(data)),
+    )
+    socket.on('close', () => this.removeConnection(socket))
+
+    // Detecta conexões mortas (ex.: notebook que entrou em suspensão)
+    let alive = true
+    socket.on('pong', () => {
+      alive = true
+    })
+    const ping = setInterval(() => {
+      if (!alive) return socket.terminate()
+      alive = false
+      socket.ping()
+    }, PING_INTERVAL_MS)
+    socket.on('close', () => clearInterval(ping))
+
+    // Passo 1 do sync: "este é o meu vetor de estado, me mande o que falta"
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, MESSAGE_SYNC)
+    syncProtocol.writeSyncStep1(encoder, this.doc)
+    this.send(socket, encoding.toUint8Array(encoder))
+
+    // Envia quem já está na página (cursores e nomes)
+    const states = this.awareness.getStates()
+    if (states.size > 0) {
+      const awarenessEncoder = encoding.createEncoder()
+      encoding.writeVarUint(awarenessEncoder, MESSAGE_AWARENESS)
+      encoding.writeVarUint8Array(
+        awarenessEncoder,
+        awarenessProtocol.encodeAwarenessUpdate(this.awareness, [
+          ...states.keys(),
+        ]),
+      )
+      this.send(socket, encoding.toUint8Array(awarenessEncoder))
+    }
+  }
+
+  /**
+   * Fora do documento: fecha as conexões de um usuário (removido do workspace
+   * ou com papel alterado). Para de aceitar updates dele na hora.
+   */
+  disconnectUser(userId: string, code: number, reason: string) {
+    for (const [socket, conn] of this.connections) {
+      if (conn.userId !== userId) continue
+      this.removeConnection(socket)
+      socket.close(code, reason)
+    }
+  }
+
+  handleMessage(socket: WebSocket, data: Uint8Array) {
+    const conn = this.connections.get(socket)
+    if (!conn) return
+
+    try {
+      const decoder = decoding.createDecoder(data)
+      const messageType = decoding.readVarUint(decoder)
+
+      if (messageType === MESSAGE_SYNC) {
+        // Viewer pode pedir o estado (step 1), mas não pode enviar alterações
+        if (
+          conn.role === 'viewer' &&
+          decoding.peekVarUint(decoder) !== syncProtocol.messageYjsSyncStep1
+        ) {
+          return
+        }
+
+        const encoder = encoding.createEncoder()
+        encoding.writeVarUint(encoder, MESSAGE_SYNC)
+        syncProtocol.readSyncMessage(decoder, encoder, this.doc, socket)
+        if (encoding.length(encoder) > 1) {
+          this.send(socket, encoding.toUint8Array(encoder))
+        }
+      } else if (messageType === MESSAGE_AWARENESS) {
+        awarenessProtocol.applyAwarenessUpdate(
+          this.awareness,
+          decoding.readVarUint8Array(decoder),
+          socket,
+        )
+      }
+    } catch (error) {
+      this.log.warn({ err: error, pageId: this.pageId }, 'mensagem inválida')
+      socket.close(1007, 'invalid message')
+    }
+  }
+
+  /** Grava os updates pendentes (e compacta, se for a hora). */
+  flush() {
+    return this.enqueueTask(async () => {
+      if (this.flushTimer) {
+        clearTimeout(this.flushTimer)
+        this.flushTimer = null
+      }
+      if (this.pendingUpdates.length === 0) return
+
+      const batch = this.pendingUpdates
+      this.pendingUpdates = []
+      try {
+        await persistence.appendUpdate(this.pageId, Y.mergeUpdates(batch))
+      } catch (error) {
+        this.pendingUpdates.unshift(...batch) // tenta de novo no próximo flush
+        throw error
+      }
+
+      this.updatesSinceSnapshot += 1
+      if (this.updatesSinceSnapshot >= COMPACT_EVERY) await this.compactNow()
+    })
+  }
+
+  /** Salva tudo, gera um snapshot e libera a memória. */
+  async destroy() {
+    await this.flush()
+    await this.enqueueTask(() => this.compactNow())
+    this.awareness.destroy()
+    this.doc.destroy()
+  }
+
+  private async compactNow() {
+    await persistence.compact(
+      this.pageId,
+      Y.encodeStateAsUpdate(this.doc),
+      extractPlainText(this.doc),
+    )
+    this.updatesSinceSnapshot = 0
+  }
+
+  private enqueueTask(task: () => Promise<void>) {
+    const run = this.queue.then(task)
+    this.queue = run.catch((error) =>
+      this.log.error({ err: error, pageId: this.pageId }, 'falha ao persistir'),
+    )
+    return run
+  }
+
+  private onDocUpdate = (update: Uint8Array, origin: unknown) => {
+    if (origin !== PERSISTENCE_ORIGIN) {
+      this.pendingUpdates.push(update)
+      this.flushTimer ??= setTimeout(() => {
+        this.flush().catch(() => {}) // erro já registrado na fila
+      }, FLUSH_INTERVAL_MS)
+    }
+
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, MESSAGE_SYNC)
+    syncProtocol.writeUpdate(encoder, update)
+    this.broadcast(encoding.toUint8Array(encoder))
+  }
+
+  private onAwarenessUpdate = (
+    { added, updated, removed }: AwarenessChange,
+    origin: unknown,
+  ) => {
+    const conn = this.connections.get(origin as WebSocket)
+    if (conn) {
+      for (const id of added) conn.awarenessIds.add(id)
+      for (const id of removed) conn.awarenessIds.delete(id)
+    }
+
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, MESSAGE_AWARENESS)
+    encoding.writeVarUint8Array(
+      encoder,
+      awarenessProtocol.encodeAwarenessUpdate(this.awareness, [
+        ...added,
+        ...updated,
+        ...removed,
+      ]),
+    )
+    this.broadcast(encoding.toUint8Array(encoder))
+  }
+
+  private removeConnection(socket: WebSocket) {
+    const conn = this.connections.get(socket)
+    if (!conn) return
+    this.connections.delete(socket)
+
+    // Remove o cursor de quem saiu
+    awarenessProtocol.removeAwarenessStates(
+      this.awareness,
+      [...conn.awarenessIds],
+      null,
+    )
+    if (this.connections.size === 0) this.onIdle()
+  }
+
+  private send(socket: WebSocket, message: Uint8Array) {
+    if (socket.readyState !== socket.OPEN) {
+      this.removeConnection(socket)
+      return
+    }
+    socket.send(message, (error) => {
+      if (error) this.removeConnection(socket)
+    })
+  }
+
+  private broadcast(message: Uint8Array) {
+    for (const socket of this.connections.keys()) this.send(socket, message)
+  }
+}

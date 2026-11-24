@@ -44,6 +44,9 @@
       "suspicious": {
         "noUnknownAttribute": "error"
       },
+      "nursery": {
+        "useTailwindSortedClasses": { "level": "error", "fix": "safe" }
+      },
       "a11y": {
         "useAltText": "warn",
         "useValidAriaProps": "warn",

@@ -65,7 +65,8 @@ O `biome.json` reproduz o preset de Next.js do [`@rocketseat/eslint-config`](htt
 - **Regras:**
   - as recomendadas, mais os domínios `next` e `react`;
   - `useSelfClosingElements`, `useExhaustiveDependencies`, `useHookAtTopLevel` e `noUnknownAttribute` como erro;
-  - as seis regras de ARIA e `alt` do jsx-a11y como aviso.
+  - as seis regras de ARIA e `alt` do jsx-a11y como aviso;
+  - **`useTailwindSortedClasses`** como erro, com `fix: "safe"`. Ela ordena as classes do Tailwind na ordem oficial, em `className` e dentro de `cn()` e `clsx()`, ao salvar no VS Code e no `npm run format`. A correção dela vem marcada como *unsafe*; o `fix: "safe"` é o que deixa o Biome aplicá-la sozinho. Não use Prettier para isso. A regra está no grupo `nursery` (experimental) e pode mudar de nome ao atualizar o Biome.
 - **Configuração aninhada:** o arquivo tem `root: false` e `extends: "//"`, então herda o `biome.json` da raiz do repositório. Mude aqui só o que é do front.
 - **Versão:** o Biome fica **fixo na mesma versão do back-end** (2.6.8). O VS Code usa o binário do back-end (`.vscode/settings.json` na raiz); com versões diferentes, o editor e o `npm run lint` dariam resultados diferentes. Atualize os dois juntos.
 
@@ -101,8 +102,8 @@ Fica em [../collab-notes-app-backend](../collab-notes-app-backend). As regras e 
 ```bash
 npm run dev      # servidor de desenvolvimento
 npm run build    # build de produção
-npm run lint     # Biome
-npm run format   # formata com o Biome
+npm run lint     # Biome: lint, formato e ordem das classes do Tailwind
+npm run format   # biome check --write: formata, aplica as correções seguras, ordena imports e classes
 npm run api:generate  # Orval: regera src/api/generated a partir do Swagger (back-end rodando)
 ```
 

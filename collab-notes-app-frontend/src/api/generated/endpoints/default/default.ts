@@ -88,7 +88,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof get>>> = ({ signal }) => get({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof get>>> = () => get(requestOptions);
 
 
 

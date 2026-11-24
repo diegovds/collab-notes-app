@@ -132,7 +132,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspacesWorkspaceIdPages>>> = ({ signal }) => getWorkspacesWorkspaceIdPages(workspaceId, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspacesWorkspaceIdPages>>> = () => getWorkspacesWorkspaceIdPages(workspaceId, requestOptions);
 
 
 
@@ -305,7 +305,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspacesWorkspaceIdPagesArchived>>> = ({ signal }) => getWorkspacesWorkspaceIdPagesArchived(workspaceId, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspacesWorkspaceIdPagesArchived>>> = () => getWorkspacesWorkspaceIdPagesArchived(workspaceId, requestOptions);
 
 
 
@@ -417,7 +417,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesId>>> = ({ signal }) => getPagesId(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesId>>> = () => getPagesId(id, requestOptions);
 
 
 

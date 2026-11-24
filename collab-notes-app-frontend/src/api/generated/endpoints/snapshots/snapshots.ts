@@ -112,7 +112,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesIdSnapshots>>> = ({ signal }) => getPagesIdSnapshots(id,params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesIdSnapshots>>> = () => getPagesIdSnapshots(id,params, requestOptions);
 
 
 
@@ -233,7 +233,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesIdSnapshotsSnapshotId>>> = ({ signal }) => getPagesIdSnapshotsSnapshotId(id,snapshotId, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesIdSnapshotsSnapshotId>>> = () => getPagesIdSnapshotsSnapshotId(id,snapshotId, requestOptions);
 
 
 

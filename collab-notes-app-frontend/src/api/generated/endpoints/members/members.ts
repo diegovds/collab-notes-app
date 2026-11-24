@@ -126,7 +126,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspacesWorkspaceIdMembers>>> = ({ signal }) => getWorkspacesWorkspaceIdMembers(workspaceId, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspacesWorkspaceIdMembers>>> = () => getWorkspacesWorkspaceIdMembers(workspaceId, requestOptions);
 
 
 

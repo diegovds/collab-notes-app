@@ -200,7 +200,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesIdShareLinks>>> = ({ signal }) => getPagesIdShareLinks(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPagesIdShareLinks>>> = () => getPagesIdShareLinks(id, requestOptions);
 
 
 

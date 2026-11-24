@@ -18,3 +18,15 @@ export function setLastWorkspaceId(workspaceId: string) {
     localStorage.setItem(KEY, workspaceId)
   } catch {}
 }
+
+/**
+ * Para onde vai quem está logado (brief, T2 e T3): o último workspace usado
+ * neste navegador; se ele não existir mais (ou não houver), o primeiro da
+ * lista; sem nenhum workspace, a tela de boas-vindas.
+ */
+export function workspaceHome(workspaces: { id: string }[]) {
+  const lastId = getLastWorkspaceId()
+  const target =
+    workspaces.find((workspace) => workspace.id === lastId) ?? workspaces[0]
+  return target ? `/workspaces/${target.id}` : '/welcome'
+}

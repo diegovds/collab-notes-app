@@ -18,6 +18,12 @@ export default defineConfig({
         // Todas as chamadas passam pelo mutator (auth, refresh, erros)
         mutator: { path: 'src/api/http.ts', name: 'http' },
         fetch: { includeHttpResponseReturnType: false },
+        // Sem o AbortSignal do TanStack Query no fetch: no modo estrito do
+        // React (dev), a montagem dupla cancelava as requisições e o
+        // DevTools mostrava erros. Sem o sinal, a remontagem reaproveita a
+        // requisição em andamento. Custo: sair da tela no meio de uma busca
+        // não a aborta (a resposta chega e vai para o cache).
+        query: { signal: false },
       },
     },
   },

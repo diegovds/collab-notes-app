@@ -204,7 +204,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUsers>>> = ({ signal }) => getUsers({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUsers>>> = () => getUsers(requestOptions);
 
 
 
@@ -676,7 +676,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUsersDeletionCheck>>> = ({ signal }) => getUsersDeletionCheck({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUsersDeletionCheck>>> = () => getUsersDeletionCheck(requestOptions);
 
 
 

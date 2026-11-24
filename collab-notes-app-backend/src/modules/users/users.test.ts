@@ -48,7 +48,7 @@ afterAll(async () => {
 })
 
 describe('POST /users', () => {
-  it('cria o usuário sem expor a senha', async () => {
+  it('creates the user without exposing the password', async () => {
     const { response, email } = await register()
 
     expect(response.statusCode).toBe(201)
@@ -61,7 +61,7 @@ describe('POST /users', () => {
     expect(stored.password).not.toBe('123456')
   })
 
-  it('recusa email duplicado com 409', async () => {
+  it('rejects a duplicate email with 409', async () => {
     const { email } = await register()
     const { response } = await register(email)
 
@@ -69,7 +69,7 @@ describe('POST /users', () => {
     expect(response.json()).toEqual({ message: 'Email já cadastrado' })
   })
 
-  it('recusa body inválido com 400', async () => {
+  it('rejects an invalid body with 400', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/users',
@@ -82,7 +82,7 @@ describe('POST /users', () => {
 })
 
 describe('POST /users/login', () => {
-  it('retorna um token com credenciais corretas', async () => {
+  it('returns a token for valid credentials', async () => {
     const { email, password } = await register()
     const response = await login(email, password)
 
@@ -90,7 +90,7 @@ describe('POST /users/login', () => {
     expect(response.json().token).toEqual(expect.any(String))
   })
 
-  it('recusa senha errada com 401', async () => {
+  it('rejects a wrong password with 401', async () => {
     const { email } = await register()
     const response = await login(email, 'senha-errada')
 
@@ -98,7 +98,7 @@ describe('POST /users/login', () => {
     expect(response.json()).toEqual({ message: 'Email ou senha inválidos' })
   })
 
-  it('recusa email inexistente com a mesma mensagem', async () => {
+  it('rejects an unknown email with the same message', async () => {
     const response = await login(uniqueEmail(), '123456')
 
     expect(response.statusCode).toBe(401)
@@ -107,7 +107,7 @@ describe('POST /users/login', () => {
 })
 
 describe('GET /users', () => {
-  it('retorna o perfil do usuário do token', async () => {
+  it("returns the token owner's profile", async () => {
     const { user, headers } = await registerAndLogin()
     const response = await app.inject({ method: 'GET', url: '/users', headers })
 
@@ -115,13 +115,13 @@ describe('GET /users', () => {
     expect(response.json()).toEqual(user)
   })
 
-  it('recusa requisição sem token com 401', async () => {
+  it('rejects a request without a token with 401', async () => {
     const response = await app.inject({ method: 'GET', url: '/users' })
 
     expect(response.statusCode).toBe(401)
   })
 
-  it('recusa ticket de collab usado como token de acesso', async () => {
+  it('rejects a collab ticket used as an access token', async () => {
     const { user } = await registerAndLogin()
     const ticket = app.jwt.sign(
       { sub: user.id, typ: 'collab', pageId: randomUUID(), role: 'owner' },
@@ -138,7 +138,7 @@ describe('GET /users', () => {
 })
 
 describe('PATCH /users', () => {
-  it('exige currentPassword e newPassword juntos', async () => {
+  it('requires currentPassword and newPassword together', async () => {
     const { headers } = await registerAndLogin()
     const response = await app.inject({
       method: 'PATCH',
@@ -150,7 +150,7 @@ describe('PATCH /users', () => {
     expect(response.statusCode).toBe(400)
   })
 
-  it('recusa senha atual incorreta com 401', async () => {
+  it('rejects a wrong current password with 401', async () => {
     const { headers } = await registerAndLogin()
     const response = await app.inject({
       method: 'PATCH',
@@ -163,7 +163,7 @@ describe('PATCH /users', () => {
     expect(response.json()).toEqual({ message: 'Senha atual incorreta' })
   })
 
-  it('recusa email que já pertence a outro usuário', async () => {
+  it('rejects an email that belongs to another user', async () => {
     const { email: taken } = await register()
     const { headers } = await registerAndLogin()
     const response = await app.inject({
@@ -176,7 +176,7 @@ describe('PATCH /users', () => {
     expect(response.statusCode).toBe(409)
   })
 
-  it('atualiza nome e senha', async () => {
+  it('updates name and password', async () => {
     const { user, email, password, headers } = await registerAndLogin()
     const response = await app.inject({
       method: 'PATCH',
@@ -201,7 +201,7 @@ describe('PATCH /users', () => {
 })
 
 describe('DELETE /users', () => {
-  it('remove a conta e os workspaces dos quais é dono', async () => {
+  it('deletes the account and the workspaces it owns', async () => {
     const { user, headers } = await registerAndLogin()
     const [workspace] = await db
       .insert(workspaces)

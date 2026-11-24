@@ -1,0 +1,35 @@
+import { assertWorkspaceRole } from '../../lib/access.js'
+import { AppError } from '../../lib/app-error.js'
+import * as repository from './workspaces.repository.js'
+import type {
+  CreateWorkspaceInput,
+  UpdateWorkspaceInput,
+} from './workspaces.schema.js'
+
+export function list(userId: string) {
+  return repository.listByUser(userId)
+}
+
+export async function create(userId: string, data: CreateWorkspaceInput) {
+  const workspace = await repository.createWithOwner({
+    ...data,
+    ownerId: userId,
+  })
+  return { ...workspace, role: 'owner' as const }
+}
+
+export async function update(
+  userId: string,
+  id: string,
+  data: UpdateWorkspaceInput,
+) {
+  const role = await assertWorkspaceRole(id, userId, 'owner')
+  const workspace = await repository.update(id, data)
+  if (!workspace) throw new AppError(404, 'Workspace não encontrado')
+  return { ...workspace, role }
+}
+
+export async function remove(userId: string, id: string) {
+  await assertWorkspaceRole(id, userId, 'owner')
+  await repository.remove(id)
+}

@@ -9,36 +9,36 @@
  *   então não há como guardá-lo num cookie httpOnly sem mudar a API.
  */
 
-const REFRESH_TOKEN_KEY = "collab-notes:refresh-token";
+const REFRESH_TOKEN_KEY = 'collab-notes:refresh-token'
 
-let accessToken: string | null = null;
+let accessToken: string | null = null
 
-export type Tokens = { token: string; refreshToken: string };
+export type Tokens = { token: string; refreshToken: string }
 
 export function getAccessToken() {
-  return accessToken;
+  return accessToken
 }
 
 export function getRefreshToken() {
   try {
-    return localStorage.getItem(REFRESH_TOKEN_KEY);
+    return localStorage.getItem(REFRESH_TOKEN_KEY)
   } catch {
-    return null; // modo privado, storage bloqueado ou renderização no servidor
+    return null // modo privado, storage bloqueado ou renderização no servidor
   }
 }
 
 export function setTokens({ token, refreshToken }: Tokens) {
-  accessToken = token;
+  accessToken = token
   try {
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
   } catch {
     // sem storage, a sessão dura só enquanto a aba estiver aberta
   }
 }
 
 export function clearTokens() {
-  accessToken = null;
+  accessToken = null
   try {
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY)
   } catch {}
 }

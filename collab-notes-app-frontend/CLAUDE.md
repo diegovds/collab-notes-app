@@ -47,6 +47,18 @@ Como usar o brief:
   - os erros de validação aparecem nos campos antes de enviar;
   - erros da API (`{ message }`) aparecem no formulário, no campo certo quando der (por exemplo, "Email já cadastrado" no campo de email).
 
+## Lint e formatação (Biome)
+
+O `biome.json` reproduz o preset de Next.js do [`@rocketseat/eslint-config`](https://github.com/rocketseat/eslint-config-rocketseat).
+
+- **Formatação:** aspas simples (duplas no JSX), sem ponto e vírgula, vírgula final em tudo, parênteses sempre nas arrow functions, 80 colunas, indentação de 2 espaços e fim de linha `auto`.
+- **Regras:**
+  - as recomendadas, mais os domínios `next` e `react`;
+  - `useSelfClosingElements`, `useExhaustiveDependencies`, `useHookAtTopLevel` e `noUnknownAttribute` como erro;
+  - as seis regras de ARIA e `alt` do jsx-a11y como aviso.
+- **Configuração aninhada:** o arquivo tem `root: false` e `extends: "//"`, então herda o `biome.json` da raiz do repositório. Mude aqui só o que é do front.
+- **Versão:** o Biome fica **fixo na mesma versão do back-end** (2.6.8). O VS Code usa o binário do back-end (`.vscode/settings.json` na raiz); com versões diferentes, o editor e o `npm run lint` dariam resultados diferentes. Atualize os dois juntos.
+
 ## Back-end
 
 Fica em [../collab-notes-app-backend](../collab-notes-app-backend). As regras e decisões estão no [CLAUDE.md](../collab-notes-app-backend/CLAUDE.md) dele, e a API está documentada no Swagger, em `/docs` com o back-end rodando. Pontos que afetam o front:

@@ -1,25 +1,27 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.2/schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "root": false,
+  "extends": "//",
   "files": {
-    "ignoreUnknown": true,
     "includes": [
       "**",
+      "!**/*.md",
       "!node_modules",
       "!.next",
       "!dist",
       "!build",
-      "!src/api/generated"
+      "!src/api/generated",
+      "!public/**/*.svg"
     ]
   },
   "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2
+    "lineEnding": "auto"
+  },
+  "javascript": {
+    "formatter": {
+      "jsxQuoteStyle": "double",
+      "arrowParentheses": "always"
+    }
   },
   "css": {
     "parser": {
@@ -27,19 +29,28 @@
     }
   },
   "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true
-    },
     "domains": {
       "next": "recommended",
       "react": "recommended"
-    }
-  },
-  "assist": {
-    "actions": {
-      "source": {
-        "organizeImports": "on"
+    },
+    "rules": {
+      "style": {
+        "useSelfClosingElements": "error"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error"
+      },
+      "suspicious": {
+        "noUnknownAttribute": "error"
+      },
+      "a11y": {
+        "useAltText": "warn",
+        "useValidAriaProps": "warn",
+        "useValidAriaValues": "warn",
+        "noAriaUnsupportedElements": "warn",
+        "useAriaPropsForRole": "warn",
+        "useAriaPropsSupportedByRole": "warn"
       }
     }
   }

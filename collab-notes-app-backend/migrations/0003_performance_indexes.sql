@@ -1,9 +1,10 @@
-CREATE INDEX "pages_parent_idx" ON "pages" USING btree ("parent_id");--> statement-breakpoint
-CREATE INDEX "pages_created_by_idx" ON "pages" USING btree ("created_by");--> statement-breakpoint
-CREATE INDEX "share_links_page_idx" ON "share_links" USING btree ("page_id");--> statement-breakpoint
-CREATE INDEX "share_links_created_by_idx" ON "share_links" USING btree ("created_by");--> statement-breakpoint
-CREATE INDEX "workspace_members_user_idx" ON "workspace_members" USING btree ("user_id");--> statement-breakpoint
-CREATE INDEX "workspaces_owner_idx" ON "workspaces" USING btree ("owner_id");--> statement-breakpoint
--- Escrito à mão: normaliza emails existentes antes da restrição (senão ela falha)
+-- Os CREATE INDEX gerados aqui foram movidos para
+-- migrations/concurrent/0003_performance_indexes.sql (CONCURRENTLY, fora de
+-- transação). O snapshot do drizzle-kit continua com eles, então o próximo
+-- db:generate não os gera de novo.
+-- Escrito à mão: normaliza emails existentes (trava só as linhas alteradas,
+-- não a tabela). Precisa vir antes do VALIDATE, senão ele falha.
 UPDATE "users" SET "email" = lower("email") WHERE "email" <> lower("email");--> statement-breakpoint
-ALTER TABLE "users" ADD CONSTRAINT "users_email_lowercase" CHECK ("users"."email" = lower("users"."email"));
+-- NOT VALID: instantâneo e já vale para linhas novas. As antigas são
+-- conferidas pelo VALIDATE em migrations/concurrent/, sem bloquear escritas.
+ALTER TABLE "users" ADD CONSTRAINT "users_email_lowercase" CHECK ("users"."email" = lower("users"."email")) NOT VALID;

@@ -17,6 +17,36 @@ Como usar o brief:
 - Não invente funções da seção 5 (busca, comentários, esvaziar lixeira, convite por email…). Elas não existem no back-end.
 - Se o brief e o back-end divergirem, ou se faltar algo no brief para implementar uma tela, avise e pergunte antes de seguir.
 
+## Padrões de código
+
+- **Páginas componentizadas:** cada página (rota) monta componentes, sem concentrar toda a interface num arquivo só. Partes com responsabilidade própria (árvore de páginas, item da árvore, presença, indicador de conexão, formulários, listas, diálogos de confirmação…) viram componentes.
+- **Reaproveitar componentes:** antes de criar um componente, procure se já existe um que sirva ou que possa ser generalizado. Exemplos:
+  - o mesmo diálogo de confirmação destrutiva para arquivar, remover membro, revogar link, excluir workspace e excluir conta;
+  - o mesmo selo de papel em todas as telas.
+  - Não duplique variações de um mesmo componente.
+- **Skeletons:** onde houver carregamento visível (árvore, página, listas, histórico, membros…), use um skeleton com **as mesmas dimensões do conteúdo que vai aparecer**: mesma altura de linha, mesmo número aproximado de itens, mesmos espaçamentos. Assim nada pula quando o dado chega. Não use skeleton onde a espera é imperceptível nem para ações rápidas; para essas, basta um estado de carregamento no botão.
+- **Acesso ao back-end gerado pelo Orval:** as funções de acesso à API, os hooks do TanStack Query, os tipos e os schemas Zod **não são escritos à mão**. O Orval os gera a partir do OpenAPI do back-end:
+  - **Entrada:** o JSON do Swagger, em `http://localhost:3333/docs/json` com o back-end rodando.
+  - **Saída:**
+    - o cliente `react-query`, com hooks como `useGetWorkspaces` e `usePostWorkspacesWorkspaceIdPages`, separados por tag (`Users`, `Workspaces`, `Members`, `Pages`, `Snapshots`, `Share links`, `Collab`, `Events`);
+    - o cliente `zod`, com os schemas dos corpos e das respostas.
+  - **Arquivos gerados** ficam numa pasta própria (por exemplo, `src/api/generated/`). **Nunca são editados à mão**: quando o back-end mudar, gere de novo. O comando é um script do `package.json`, por exemplo `npm run api:generate`.
+  - **Um único mutator** (função de requisição customizada do Orval) concentra:
+    - a URL base;
+    - o header `Authorization`;
+    - a renovação automática do token: em resposta 401, chama `POST /users/refresh` **uma vez só, mesmo com várias requisições falhando juntas**, repete a requisição e, se falhar, vai para o login;
+    - a leitura de `{ message }` nos erros.
+  - **O que fica de fora:** o OpenAPI não descreve os **WebSockets**, que ficam ocultos no Swagger. A conexão (`y-websocket` e o canal de eventos) é escrita à mão, mas os tickets usam os hooks gerados.
+- **TanStack Query** para todo dado que vem do back-end (busca, cache, recarga e mutações):
+  - use os **hooks gerados pelo Orval**; nada de `fetch` solto em `useEffect` para dados da API;
+  - as chaves de query são organizadas por recurso (workspaces, páginas, membros, versões, links);
+  - **os eventos do WebSocket do workspace atualizam o cache do TanStack Query** (`setQueryData`), em vez de forçar uma busca nova;
+  - depois de uma mutação, atualize ou invalide as queries afetadas.
+- **Formulários com React Hook Form + Zod**, ligados pelo `zodResolver` do `@hookform/resolvers`:
+  - cada formulário parte do **schema Zod gerado pelo Orval** para o corpo da rota, que já traz os limites do back-end (nome de 2 a 120, senha com mínimo de 6, título até 255…). Ele só ganha o que é exclusivo da tela, como mensagens em português ou "confirmar senha", via `.extend()` ou `.refine()`; os limites não são reescritos à mão;
+  - os erros de validação aparecem nos campos antes de enviar;
+  - erros da API (`{ message }`) aparecem no formulário, no campo certo quando der (por exemplo, "Email já cadastrado" no campo de email).
+
 ## Back-end
 
 Fica em [../collab-notes-app-backend](../collab-notes-app-backend). As regras e decisões estão no [CLAUDE.md](../collab-notes-app-backend/CLAUDE.md) dele, e a API está documentada no Swagger, em `/docs` com o back-end rodando. Pontos que afetam o front:
@@ -51,6 +81,7 @@ npm run dev      # servidor de desenvolvimento
 npm run build    # build de produção
 npm run lint     # Biome
 npm run format   # formata com o Biome
+npm run api:generate  # (a criar) Orval: gera o cliente da API a partir do Swagger do back-end
 ```
 
 Antes de considerar uma tarefa concluída, rode `npm run lint` e `npm run build`.

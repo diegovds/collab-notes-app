@@ -19,6 +19,16 @@ Como usar o brief:
 
 ## Padrões de código
 
+- **Rotas em inglês:** as pastas de `src/app` e as URLs são em inglês, mesmo com a interface em português.
+  - Exemplos: `/sign-up`, `/sign-in`, `/welcome`, `/workspaces/[workspaceId]`, `/workspaces/[workspaceId]/pages/[pageId]`, `/workspaces/[workspaceId]/trash`, `/workspaces/[workspaceId]/members`, `/workspaces/[workspaceId]/settings`, `/profile` e `/share/[token]`. O mapa completo, tela a tela, está no brief.
+  - Parâmetros de query também em inglês (`?redirect=`, não `?redirecionar=`).
+  - Só os **textos visíveis** (títulos, rótulos, mensagens) ficam em português.
+- **Hooks:** a lógica sai dos componentes e vai para hooks; o componente cuida só de exibir e repassar eventos.
+  - **O que vira hook:** busca e mutação de dados (embrulhando os hooks gerados pelo Orval), formulários (`useForm` + schema), sessão e tokens, conexões WebSocket (collab e eventos do workspace), permissões do papel atual, e qualquer estado ou efeito usado em mais de um lugar.
+  - **Nome e arquivo:** `useAlgumaCoisa`, em `use-alguma-coisa.ts`, ao lado do que usa (`src/features/<área>/`) ou em `src/hooks/` quando for compartilhado entre áreas.
+  - **Uma responsabilidade por hook.** Um hook pode compor outros (por exemplo, `useSignUp` chama a mutação gerada e depois guarda os tokens).
+  - **Regras dos hooks do React:** só no topo de componentes e de outros hooks, e com as dependências completas nos `useEffect`, `useMemo` e `useCallback`. O Biome cobra as duas coisas (`useHookAtTopLevel`, `useExhaustiveDependencies`).
+  - **Efeitos só para sincronizar com o mundo de fora** (WebSocket, timers, APIs do navegador). Dado derivado se calcula durante o render; dado do servidor vem do TanStack Query, não de `useEffect` com `fetch`.
 - **Páginas componentizadas:** cada página (rota) monta componentes, sem concentrar toda a interface num arquivo só. Partes com responsabilidade própria (árvore de páginas, item da árvore, presença, indicador de conexão, formulários, listas, diálogos de confirmação…) viram componentes.
 - **Reaproveitar componentes:** antes de criar um componente, procure se já existe um que sirva ou que possa ser generalizado. Exemplos:
   - o mesmo diálogo de confirmação destrutiva para arquivar, remover membro, revogar link, excluir workspace e excluir conta;

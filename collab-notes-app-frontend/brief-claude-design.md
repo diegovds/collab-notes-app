@@ -39,14 +39,14 @@ Ações não permitidas devem ser **escondidas ou desabilitadas** com uma explic
 
 ## 2. Telas
 
-Esta seção diz **o que** cada tela precisa oferecer: informações, ações, regras e estados. **Layout, composição, componentes e visual ficam a seu critério.** Inclusive a decisão de fazer algo como página, modal ou painel, exceto quando o comportamento depender disso. As rotas são sugestões.
+Esta seção diz **o que** cada tela precisa oferecer: informações, ações, regras e estados. **Layout, composição, componentes e visual ficam a seu critério.** Inclusive a decisão de fazer algo como página, modal ou painel, exceto quando o comportamento depender disso. As rotas (URLs) são **em inglês**, por convenção do projeto. Os textos da interface continuam em português.
 
 Cada tela tem: **objetivo**, **quem acessa**, **informações**, **ações**, **regras** e **estados**.
 
 ### Mapa de navegação
 
 ```
-Sem login:   Cadastro ⇄ Login        Página pública (/s/:token)
+Sem login:   Cadastro ⇄ Login        Página pública (/share/:token)
                  │
 Logado:      Boas-vindas (sem workspace)
                  │
@@ -61,7 +61,7 @@ Logado:      Boas-vindas (sem workspace)
 
 ---
 
-### T1. Cadastro — `/cadastro`
+### T1. Cadastro — `/sign-up`
 
 - **Objetivo:** criar uma conta.
 - **Quem acessa:** qualquer pessoa sem login.
@@ -78,7 +78,7 @@ Logado:      Boas-vindas (sem workspace)
   - enviando;
   - "Email já cadastrado", com um atalho para entrar.
 
-### T2. Login — `/entrar`
+### T2. Login — `/sign-in`
 
 - **Objetivo:** entrar na conta.
 - **Quem acessa:** qualquer pessoa sem login.
@@ -94,7 +94,7 @@ Logado:      Boas-vindas (sem workspace)
   - "Sua sessão expirou. Entre de novo.", ao chegar por expiração (T17);
   - "Senha alterada. Entre de novo.", ao chegar pela troca de senha (T16).
 
-### T3. Boas-vindas — `/bem-vindo`
+### T3. Boas-vindas — `/welcome`
 
 - **Objetivo:** primeiro passo de quem ainda não está em nenhum workspace.
 - **Quem acessa:** usuário logado sem workspaces.
@@ -129,7 +129,7 @@ Presente em todas as telas logadas, exceto T3.
   - carregando a árvore;
   - árvore vazia, com o convite a criar a primeira página para editores.
 
-### T5. Início do workspace — `/w/:workspaceId`
+### T5. Início do workspace — `/workspaces/:workspaceId`
 
 - **Objetivo:** ponto de partida quando nenhuma página está aberta.
 - **Quem acessa:** qualquer membro.
@@ -143,7 +143,7 @@ Presente em todas as telas logadas, exceto T3.
   - ir para Membros.
 - **Estados:** workspace sem páginas, com mensagens diferentes para editores (convite a criar) e para viewers ("Ainda não há páginas aqui").
 
-### T6. Página — `/w/:workspaceId/p/:pageId`
+### T6. Página — `/workspaces/:workspaceId/pages/:pageId`
 
 A tela principal do produto.
 
@@ -191,7 +191,7 @@ A tela principal do produto.
   - depois de arquivar, deve ser possível **desfazer** na hora (o que restaura a página);
   - se a página arquivada estava aberta, o app sai dela (vai para o pai ou para T5).
 
-### T9. Lixeira — `/w/:workspaceId/lixeira`
+### T9. Lixeira — `/workspaces/:workspaceId/trash`
 
 - **Objetivo:** ver e recuperar páginas arquivadas.
 - **Quem acessa:** qualquer membro vê. Só editor e owner restauram.
@@ -248,7 +248,7 @@ A tela principal do produto.
   - link recém-criado;
   - data no passado: "A data de expiração precisa estar no futuro".
 
-### T12. Página pública — `/s/:token`
+### T12. Página pública — `/share/:token`
 
 - **Objetivo:** abrir a página compartilhada sem conta.
 - **Quem acessa:** qualquer pessoa com o link.
@@ -275,7 +275,7 @@ A tela principal do produto.
   - a sugestão de pedir um link novo a quem compartilhou.
 - **Ações:** entrar ou criar conta.
 
-### T14. Membros — `/w/:workspaceId/membros`
+### T14. Membros — `/workspaces/:workspaceId/members`
 
 - **Objetivo:** ver e gerenciar quem está no workspace.
 - **Quem acessa:** qualquer membro vê. Só owner gerencia.
@@ -293,7 +293,7 @@ A tela principal do produto.
   - "Usuário não encontrado", com a dica de que a pessoa precisa criar uma conta primeiro;
   - "Usuário já é membro do workspace".
 
-### T15. Configurações do workspace — `/w/:workspaceId/configuracoes`
+### T15. Configurações do workspace — `/workspaces/:workspaceId/settings`
 
 - **Objetivo:** gerenciar o workspace.
 - **Quem acessa:** só owner. Os outros papéis nem veem o acesso.
@@ -306,7 +306,7 @@ A tela principal do produto.
   - a confirmação deve ser forte: a pessoa digita o nome do workspace;
   - depois, vai para outro workspace ou para T3.
 
-### T16. Perfil — `/perfil`
+### T16. Perfil — `/profile`
 
 - **Objetivo:** gerenciar a própria conta.
 - **Quem acessa:** usuário logado.

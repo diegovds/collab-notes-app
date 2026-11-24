@@ -58,6 +58,10 @@ export async function refresh(app: FastifyInstance, refreshToken: string) {
   return issueTokens(app, consumed.userId)
 }
 
+export function cleanupExpiredRefreshTokens() {
+  return repository.deleteExpiredRefreshTokens()
+}
+
 /** Idempotente: token inexistente ou já revogado não gera erro. */
 export async function logout(refreshToken: string) {
   await repository.consumeRefreshToken(hashToken(refreshToken))

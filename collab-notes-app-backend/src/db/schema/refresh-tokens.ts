@@ -3,6 +3,7 @@ import { users } from './users.js'
 
 // Guarda só o hash do token. Linhas revogadas ficam até expirar: se um token
 // já usado aparecer de novo, é sinal de roubo e todos os do usuário caem.
+// Depois de expiradas, são apagadas pela limpeza periódica (users.routes.ts).
 export const refreshTokens = pgTable(
   'refresh_tokens',
   {
@@ -17,5 +18,8 @@ export const refreshTokens = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (t) => [index('refresh_tokens_user_idx').on(t.userId)],
+  (t) => [
+    index('refresh_tokens_user_idx').on(t.userId),
+    index('refresh_tokens_expires_idx').on(t.expiresAt), // limpeza periódica
+  ],
 )

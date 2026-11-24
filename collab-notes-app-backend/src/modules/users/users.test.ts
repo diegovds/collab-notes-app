@@ -5,6 +5,7 @@ import { buildApp } from '../../app.js'
 import { db } from '../../db/client.js'
 import { refreshTokens, users, workspaces } from '../../db/schema/index.js'
 import { generateToken, hashToken } from '../../lib/token.js'
+import { cleanupExpiredRefreshTokens } from './users.service.js'
 
 const app = buildApp()
 
@@ -339,6 +340,40 @@ describe('POST /users/refresh', () => {
     const accessToken = headers.authorization.replace('Bearer ', '')
 
     expect((await refresh(accessToken)).statusCode).toBe(401)
+  })
+})
+
+describe('expired refresh token cleanup', () => {
+  it('deletes only expired rows, keeping revoked ones still needed for reuse detection', async () => {
+    const { user } = await registerAndLogin()
+    const hour = 60 * 60 * 1000
+    const [expired, revokedButValid] = await db
+      .insert(refreshTokens)
+      .values([
+        {
+          userId: user.id,
+          tokenHash: hashToken(generateToken()),
+          expiresAt: new Date(Date.now() - hour),
+        },
+        {
+          userId: user.id,
+          tokenHash: hashToken(generateToken()),
+          expiresAt: new Date(Date.now() + hour),
+          revokedAt: new Date(),
+        },
+      ])
+      .returning()
+
+    expect(await cleanupExpiredRefreshTokens()).toBeGreaterThanOrEqual(1)
+
+    const remaining = await db
+      .select({ id: refreshTokens.id })
+      .from(refreshTokens)
+      .where(eq(refreshTokens.userId, user.id))
+    const ids = remaining.map((row) => row.id)
+    expect(ids).not.toContain(expired.id)
+    expect(ids).toContain(revokedButValid.id)
+    expect(ids).toHaveLength(2) // o do login + o revogado ainda válido
   })
 })
 

@@ -11,11 +11,35 @@ import {
   updateUserSchema,
   userResponseSchema,
 } from './users.schema.js'
+import * as service from './users.service.js'
 
 const errorSchema = z.object({ message: z.string() })
 
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // 1 hora
+
 export async function usersRoutes(instance: FastifyInstance) {
   const app = instance.withTypeProvider<ZodTypeProvider>()
+
+  // Apaga refresh tokens expirados ao subir e depois de hora em hora.
+  // Basta rodar no processo porque o MVP tem uma instância só.
+  let cleanupTimer: NodeJS.Timeout | undefined
+  const cleanup = async () => {
+    try {
+      const deleted = await service.cleanupExpiredRefreshTokens()
+      if (deleted > 0)
+        app.log.info({ deleted }, 'refresh tokens expirados apagados')
+    } catch (error) {
+      app.log.error({ err: error }, 'falha ao apagar refresh tokens expirados')
+    }
+  }
+  app.addHook('onReady', async () => {
+    void cleanup()
+    cleanupTimer = setInterval(cleanup, CLEANUP_INTERVAL_MS)
+    cleanupTimer.unref() // não segura o processo aberto
+  })
+  app.addHook('onClose', async () => {
+    clearInterval(cleanupTimer)
+  })
 
   app.post(
     '/users',

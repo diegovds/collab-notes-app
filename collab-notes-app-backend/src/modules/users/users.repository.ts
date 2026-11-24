@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, lt } from 'drizzle-orm'
 import { db } from '../../db/client.js'
 import { refreshTokens, users } from '../../db/schema/index.js'
 
@@ -82,6 +82,16 @@ export async function findRefreshToken(tokenHash: string) {
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, tokenHash))
   return token ?? null
+}
+
+// Token expirado é recusado de qualquer jeito: a linha não serve mais
+// nem para detectar reuso
+export async function deleteExpiredRefreshTokens(now = new Date()) {
+  const deleted = await db
+    .delete(refreshTokens)
+    .where(lt(refreshTokens.expiresAt, now))
+    .returning({ id: refreshTokens.id })
+  return deleted.length
 }
 
 export async function revokeAllRefreshTokens(userId: string) {

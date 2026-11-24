@@ -1,16 +1,68 @@
 import * as Y from 'yjs'
+import { z } from 'zod'
 import { assertPageRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
 import { extractPlainText } from '../collab/shared-doc.js'
 import * as pagesRepository from '../pages/pages.repository.js'
+import type { SnapshotCursor } from './snapshots.repository.js'
 import * as repository from './snapshots.repository.js'
+import type { ListSnapshotsQuery } from './snapshots.schema.js'
 
 const RESTORED_SUFFIX = ' (restaurada)'
 const TITLE_MAX = 255
+const CLEANUP_BATCH = 1_000
 
-export async function list(userId: string, pageId: string) {
+// O cursor é opaco para o front: base64url de "<created_at>|<id>"
+function encodeCursor(cursor: SnapshotCursor) {
+  return Buffer.from(`${cursor.createdAt}|${cursor.id}`).toString('base64url')
+}
+
+const cursorSchema = z.object({
+  createdAt: z.iso.datetime(),
+  id: z.uuid(),
+})
+
+function decodeCursor(value: string): SnapshotCursor {
+  const [createdAt, id] = Buffer.from(value, 'base64url').toString().split('|')
+  const parsed = cursorSchema.safeParse({ createdAt, id })
+  if (!parsed.success) throw new AppError(400, 'Cursor inválido')
+  return parsed.data
+}
+
+export async function list(
+  userId: string,
+  pageId: string,
+  { limit, cursor }: ListSnapshotsQuery,
+) {
   await assertPageRole(pageId, userId, 'viewer')
-  return repository.listByPage(pageId)
+  // Busca um a mais para saber se existe próxima página
+  const rows = await repository.listByPage(
+    pageId,
+    limit + 1,
+    cursor ? decodeCursor(cursor) : null,
+  )
+  const page = rows.slice(0, limit)
+  const last = page.at(-1)
+  return {
+    items: page.map(({ cursorAt: _cursorAt, ...item }) => item),
+    nextCursor:
+      rows.length > limit && last
+        ? encodeCursor({ createdAt: last.cursorAt, id: last.id })
+        : null,
+  }
+}
+
+/**
+ * Fora do documento: aplica a retenção escalonada (ver
+ * repository.deleteOutsideRetention) em lotes, cada um numa transação curta.
+ */
+export async function cleanupOldSnapshots(now = new Date()) {
+  let total = 0
+  for (;;) {
+    const deleted = await repository.deleteOutsideRetention(now, CLEANUP_BATCH)
+    total += deleted
+    if (deleted < CLEANUP_BATCH) return total
+  }
 }
 
 /**

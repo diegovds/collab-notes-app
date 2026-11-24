@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import * as encoding from 'lib0/encoding'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as syncProtocol from 'y-protocols/sync'
@@ -17,6 +17,7 @@ import type { WorkspaceRole } from '../../lib/access.js'
 import { loadPage } from '../collab/collab.persistence.js'
 import { acquire } from '../collab/doc-manager.js'
 import { EDITOR_FRAGMENT } from '../collab/shared-doc.js'
+import { cleanupOldSnapshots } from './snapshots.service.js'
 
 const app = buildApp()
 
@@ -84,20 +85,35 @@ function readText(state: Uint8Array | null) {
   return text
 }
 
-async function insertSnapshot(pageId: string, text: string) {
+async function insertSnapshot(pageId: string, text: string, createdAt?: Date) {
   const [snapshot] = await db
     .insert(pageSnapshots)
-    .values({ pageId, state: editorState(text) })
+    .values({ pageId, state: editorState(text), createdAt })
     .returning({ id: pageSnapshots.id })
   return snapshot.id
 }
 
-function listSnapshots(headers: Headers, pageId: string) {
+function listSnapshots(
+  headers: Headers,
+  pageId: string,
+  query: Record<string, string | number> = {},
+) {
   return app.inject({
     method: 'GET',
     url: `/pages/${pageId}/snapshots`,
     headers,
+    query: Object.fromEntries(
+      Object.entries(query).map(([key, value]) => [key, String(value)]),
+    ),
   })
+}
+
+async function snapshotIds(pageId: string) {
+  const rows = await db
+    .select({ id: pageSnapshots.id })
+    .from(pageSnapshots)
+    .where(eq(pageSnapshots.pageId, pageId))
+  return new Set(rows.map((row) => row.id))
 }
 
 function restoreSnapshot(headers: Headers, pageId: string, snapshotId: string) {
@@ -140,14 +156,16 @@ describe('GET /pages/:id/snapshots', () => {
     const response = await listSnapshots(viewer.headers, page.id)
 
     expect(response.statusCode).toBe(200)
-    const items = response.json()
+    const { items, nextCursor } = response.json()
     expect(items.map((item: { id: string }) => item.id)).toEqual([
       newerId,
       snapshotId,
     ])
+    expect(nextCursor).toBeNull()
     expect(items[0]).toMatchObject({ pageId: page.id })
     expect(items[0].size).toBeGreaterThan(0)
     expect(items[0]).not.toHaveProperty('state')
+    expect(items[0]).not.toHaveProperty('cursorAt')
   })
 
   it('returns an empty list for a page without snapshots', async () => {
@@ -157,7 +175,61 @@ describe('GET /pages/:id/snapshots', () => {
     const response = await listSnapshots(owner.headers, empty.id)
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual([])
+    expect(response.json()).toEqual({ items: [], nextCursor: null })
+  })
+
+  it('paginates with a cursor without skipping or repeating versions', async () => {
+    const { owner, page, snapshotId } = await setup()
+    // Mesmo milissegundo, microssegundos diferentes: um Date do JS não
+    // distinguiria, o cursor precisa
+    const base = Date.now() - 60_000
+    await db.execute(sql`
+      insert into ${pageSnapshots} (page_id, state, created_at)
+      select ${page.id}, decode('00', 'hex'),
+        to_timestamp(${base / 1000}) + (g || ' microseconds')::interval
+      from generate_series(1, 4) g
+    `)
+
+    const seen: string[] = []
+    let cursor: string | null = null
+    let calls = 0
+    do {
+      const response = await listSnapshots(owner.headers, page.id, {
+        limit: 2,
+        ...(cursor ? { cursor } : {}),
+      })
+      expect(response.statusCode).toBe(200)
+      const body = response.json()
+      seen.push(...body.items.map((item: { id: string }) => item.id))
+      cursor = body.nextCursor
+      calls += 1
+    } while (cursor)
+
+    expect(calls).toBe(3)
+    expect(seen).toHaveLength(5)
+    expect(new Set(seen).size).toBe(5)
+    expect(seen[0]).toBe(snapshotId) // o mais recente (agora) vem primeiro
+  })
+
+  it('rejects an invalid cursor with 400', async () => {
+    const { owner, page } = await setup()
+
+    const response = await listSnapshots(owner.headers, page.id, {
+      cursor: 'nao-e-um-cursor',
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({ message: 'Cursor inválido' })
+  })
+
+  it('rejects a limit above 100 with 400', async () => {
+    const { owner, page } = await setup()
+
+    const response = await listSnapshots(owner.headers, page.id, {
+      limit: 101,
+    })
+
+    expect(response.statusCode).toBe(400)
   })
 
   it('responds 404 to non-members', async () => {
@@ -238,7 +310,7 @@ describe('POST /pages/:id/snapshots/:snapshotId/restore', () => {
     })
     expect(original.json().title).toBe('Viagem')
     const history = await listSnapshots(owner.headers, page.id)
-    expect(history.json()).toHaveLength(1)
+    expect(history.json().items).toHaveLength(1)
   })
 
   it('places the copy next to the original, under the same parent', async () => {
@@ -375,14 +447,115 @@ describe('with the collab module', () => {
     await shared.destroy() // o que o doc-manager faz 30 s depois
 
     const response = await listSnapshots(owner.headers, page.id)
-    expect(response.json()).toHaveLength(1)
+    expect(response.json().items).toHaveLength(1)
 
     const restored = await restoreSnapshot(
       owner.headers,
       page.id,
-      response.json()[0].id,
+      response.json().items[0].id,
     )
     const { state } = await loadPage(restored.json().id)
     expect(readText(state)).toContain('versão do collab')
+  })
+})
+
+describe('tiered retention', () => {
+  const HOUR = 3_600_000
+  const DAY = 24 * HOUR
+  const now = new Date()
+  const ago = (ms: number) => new Date(now.getTime() - ms)
+  // Início (UTC) da hora/dia/semana que contém a data
+  const hourStart = (d: Date) => Math.floor(d.getTime() / HOUR) * HOUR
+  const dayStart = (d: Date) => Math.floor(d.getTime() / DAY) * DAY
+  const weekStart = (d: Date) =>
+    dayStart(d) - ((new Date(dayStart(d)).getUTCDay() + 6) % 7) * DAY // segunda
+
+  async function insertAt(pageId: string, at: number) {
+    return insertSnapshot(pageId, 'v', new Date(at))
+  }
+
+  it('keeps everything from 24 h, then one per hour, per day and per week', async () => {
+    const { owner, workspaceId, page, snapshotId: current } = await setup()
+    const keep: string[] = [current]
+    const drop: string[] = []
+
+    // < 24 h: tudo fica
+    keep.push(await insertAt(page.id, ago(1 * HOUR).getTime()))
+    keep.push(await insertAt(page.id, ago(1 * HOUR + 60_000).getTime()))
+
+    // 1 a 7 dias: o mais recente de cada hora
+    const hour = hourStart(ago(3 * DAY))
+    drop.push(await insertAt(page.id, hour + 10 * 60_000))
+    keep.push(await insertAt(page.id, hour + 40 * 60_000))
+    keep.push(await insertAt(page.id, hour - HOUR + 30 * 60_000)) // outra hora
+
+    // 7 a 30 dias: o mais recente de cada dia
+    const day = dayStart(ago(15 * DAY))
+    drop.push(await insertAt(page.id, day + 2 * HOUR))
+    keep.push(await insertAt(page.id, day + 20 * HOUR))
+
+    // > 30 dias: o mais recente de cada semana
+    const week = weekStart(ago(60 * DAY))
+    drop.push(await insertAt(page.id, week + HOUR))
+    keep.push(await insertAt(page.id, week + 3 * DAY))
+
+    // Outra página na mesma hora: a regra é por página
+    const other = await createPage(owner.headers, workspaceId)
+    const otherKept = await insertAt(other.id, hour + 10 * 60_000)
+
+    const deleted = await cleanupOldSnapshots(now)
+
+    expect(deleted).toBe(drop.length)
+    expect(await snapshotIds(page.id)).toEqual(new Set(keep))
+    expect((await snapshotIds(other.id)).has(otherKept)).toBe(true)
+  })
+
+  it('never deletes the snapshot the collab loads the page from', async () => {
+    const { owner, workspaceId } = await setup()
+    const page = await createPage(owner.headers, workspaceId)
+    // Página parada há meses: as duas versões caem na mesma semana
+    const week = weekStart(ago(90 * DAY))
+    await insertSnapshot(page.id, 'antiga', new Date(week + HOUR))
+    const latest = await insertSnapshot(
+      page.id,
+      'a mais recente',
+      new Date(week + 2 * DAY),
+    )
+
+    await cleanupOldSnapshots(now)
+
+    expect(await snapshotIds(page.id)).toEqual(new Set([latest]))
+    const { state } = await loadPage(page.id)
+    expect(readText(state)).toContain('a mais recente')
+  })
+
+  it('deletes in batches until nothing is left outside the rule', async () => {
+    const { page } = await setup()
+    // 2.500 versões na mesma hora de 3 dias atrás: mais que um lote (1.000)
+    const hour = hourStart(ago(3 * DAY))
+    await db.execute(sql`
+      insert into ${pageSnapshots} (page_id, state, created_at)
+      select ${page.id}, decode('00', 'hex'),
+        to_timestamp(${hour / 1000}) + (g || ' milliseconds')::interval
+      from generate_series(1, 2500) g
+    `)
+
+    const deleted = await cleanupOldSnapshots(now)
+
+    expect(deleted).toBe(2499)
+    expect(await snapshotIds(page.id)).toHaveProperty('size', 2) // + a de agora
+  })
+
+  it('is idempotent', async () => {
+    const { page } = await setup()
+    const hour = hourStart(ago(3 * DAY))
+    await insertAt(page.id, hour + 60_000)
+    await insertAt(page.id, hour + 2 * 60_000)
+
+    expect(await cleanupOldSnapshots(now)).toBeGreaterThan(0)
+    const before = await snapshotIds(page.id)
+    await cleanupOldSnapshots(now)
+
+    expect(await snapshotIds(page.id)).toEqual(before)
   })
 })

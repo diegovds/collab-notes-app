@@ -7,6 +7,11 @@ export const snapshotParamsSchema = z.object({
   snapshotId: z.uuid(),
 })
 
+export const listSnapshotsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.string().optional().describe('nextCursor da página anterior'),
+})
+
 // O estado binário (bytea) não vai na listagem: pode ser grande e o front
 // só precisa saber quais versões existem
 export const snapshotResponseSchema = z.object({
@@ -16,4 +21,9 @@ export const snapshotResponseSchema = z.object({
   createdAt: z.date(),
 })
 
-export const snapshotListResponseSchema = z.array(snapshotResponseSchema)
+export const snapshotListResponseSchema = z.object({
+  items: z.array(snapshotResponseSchema),
+  nextCursor: z.string().nullable().describe('null quando não há mais versões'),
+})
+
+export type ListSnapshotsQuery = z.infer<typeof listSnapshotsQuerySchema>

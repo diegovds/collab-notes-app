@@ -1,15 +1,20 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import type { ListSnapshotsQuery } from './snapshots.schema.js'
 import * as service from './snapshots.service.js'
 
 type PageParams = { Params: { id: string } }
 type SnapshotParams = { Params: { id: string; snapshotId: string } }
 
 export async function list(
-  request: FastifyRequest<PageParams>,
+  request: FastifyRequest<PageParams & { Querystring: ListSnapshotsQuery }>,
   reply: FastifyReply,
 ) {
-  const items = await service.list(request.user.sub, request.params.id)
-  return reply.send(items)
+  const result = await service.list(
+    request.user.sub,
+    request.params.id,
+    request.query,
+  )
+  return reply.send(result)
 }
 
 export async function restore(

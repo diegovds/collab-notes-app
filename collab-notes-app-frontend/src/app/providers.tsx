@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import type { ReactNode } from 'react'
-import { ApiError } from '@/api/http'
+import { ApiError, setOnSessionExpired } from '@/api/http'
 
 function makeQueryClient() {
   return new QueryClient({
@@ -22,6 +22,14 @@ function makeQueryClient() {
 }
 
 let browserQueryClient: QueryClient | undefined
+
+// A sessão não pôde ser renovada (refresh token vencido ou revogado): vai ao
+// login com o aviso (T17 → T2, tela 5g). Recarrega a página de propósito,
+// para não sobrar nenhum dado da sessão anterior em memória.
+setOnSessionExpired(() => {
+  browserQueryClient?.clear()
+  window.location.assign('/sign-in?reason=expired')
+})
 
 // Como na documentação do Next 16: um cliente novo por renderização no
 // servidor e um só no navegador, para o cache sobreviver entre renders

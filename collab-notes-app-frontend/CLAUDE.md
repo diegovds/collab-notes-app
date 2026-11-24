@@ -81,7 +81,21 @@ npm run dev      # servidor de desenvolvimento
 npm run build    # build de produção
 npm run lint     # Biome
 npm run format   # formata com o Biome
-npm run api:generate  # (a criar) Orval: gera o cliente da API a partir do Swagger do back-end
+npm run api:generate  # Orval: regera src/api/generated a partir do Swagger (back-end rodando)
 ```
+
+## Onde fica a configuração
+
+| Arquivo | Papel |
+|---|---|
+| `orval.config.ts` | Gera `src/api/generated/endpoints` (hooks do TanStack Query), `model` (tipos) e `zod` (schemas). Entrada: `ORVAL_INPUT` ou `http://localhost:3333/docs/json`. |
+| `src/api/http.ts` | Mutator único: URL base, `Authorization`, renovação do token (uma vez por aba, e em fila entre abas pela Web Locks API, porque reusar um refresh token derruba todas as sessões), `ApiError` com a `message` da API. `setOnSessionExpired` define o que fazer quando a sessão não pode ser renovada. |
+| `src/lib/auth-tokens.ts` | Token de acesso só em memória; refresh token no `localStorage`. |
+| `src/app/providers.tsx` | `QueryClientProvider`: `staleTime` de 30 s, sem retentativa em erros 4xx, Devtools só em desenvolvimento. |
+| `.env.local` / `.env.example` | `NEXT_PUBLIC_API_URL`. É embutida no build, então precisa existir antes do `next build`. |
+
+- **O código gerado é versionado.** Assim o build e o CI não dependem do back-end rodando.
+- **O Biome ignora `src/api/generated`.**
+- **Nomes dos tipos gerados:** seguem a rota (`GetWorkspaces200Item`, `PostUsersBody`), porque o back-end declara os schemas direto nas rotas.
 
 Antes de considerar uma tarefa concluída, rode `npm run lint` e `npm run build`.

@@ -39,7 +39,9 @@ Ações não permitidas devem ser **escondidas ou desabilitadas** com uma explic
 
 ## 2. Telas
 
-Cada tela segue o mesmo roteiro: **objetivo**, **quem acessa**, **layout**, **o que mostra**, **ações**, **estados** e **celular**. As rotas são sugestões, para dar contexto de navegação.
+Esta seção diz **o que** cada tela precisa oferecer: informações, ações, regras e estados. **Layout, composição, componentes e visual ficam a seu critério.** Inclusive a decisão de fazer algo como página, modal ou painel, exceto quando o comportamento depender disso. As rotas são sugestões.
+
+Cada tela tem: **objetivo**, **quem acessa**, **informações**, **ações**, **regras** e **estados**.
 
 ### Mapa de navegação
 
@@ -48,9 +50,9 @@ Sem login:   Cadastro ⇄ Login        Página pública (/s/:token)
                  │
 Logado:      Boas-vindas (sem workspace)
                  │
-             App ── barra lateral (sempre visível no desktop)
+             App (navegação do workspace sempre acessível)
               ├── Início do workspace
-              ├── Página ── painel Histórico · modal Compartilhar
+              ├── Página ── Histórico de versões · Compartilhar
               ├── Lixeira
               ├── Membros
               ├── Configurações do workspace
@@ -63,78 +65,83 @@ Logado:      Boas-vindas (sem workspace)
 
 - **Objetivo:** criar uma conta.
 - **Quem acessa:** qualquer pessoa sem login.
-- **Layout:** página centralizada com o nome do produto, um formulário curto e o link "Já tenho conta → Entrar".
-- **Campos:**
-  - Nome (2 a 120 caracteres);
-  - Email;
-  - Senha (mínimo 6), com botão de mostrar e ocultar.
-- **Ações:** **Criar conta**. Depois de criar, a pessoa entra direto, sem passar pelo login, e vai para T3.
+- **Informações:**
+  - nome (2 a 120 caracteres);
+  - email;
+  - senha (mínimo 6), que deve poder ser mostrada e ocultada.
+- **Ações:**
+  - criar a conta;
+  - ir para o login.
+- **Regras:** depois de criar, a pessoa já entra (o front faz o login sozinho) e vai para T3.
 - **Estados:**
-  - validação no próprio campo, antes de enviar;
-  - botão em carregamento;
-  - "Email já cadastrado" junto ao campo de email, com o atalho "Entrar".
-- **Celular:** o mesmo formulário em largura total.
+  - validação dos campos antes de enviar;
+  - enviando;
+  - "Email já cadastrado", com um atalho para entrar.
 
 ### T2. Login — `/entrar`
 
 - **Objetivo:** entrar na conta.
 - **Quem acessa:** qualquer pessoa sem login.
-- **Layout:** igual ao T1, com o link "Criar conta".
-- **Campos:** email e senha.
-- **Ações:** **Entrar**. Vai para o último workspace usado ou, se a pessoa não tiver nenhum, para T3.
+- **Informações:** email e senha.
+- **Ações:**
+  - entrar;
+  - ir para o cadastro.
+- **Regras:**
+  - depois de entrar, vai para o último workspace usado ou, se não houver nenhum, para T3;
+  - o email não diferencia maiúsculas de minúsculas.
 - **Estados:**
-  - "Email ou senha inválidos", uma mensagem só, acima do formulário;
-  - "Sua sessão expirou. Entre de novo.", quando a pessoa foi deslogada (T17).
-  - O email pode ser digitado com qualquer combinação de maiúsculas e minúsculas.
-- **Celular:** largura total.
+  - "Email ou senha inválidos" (uma mensagem só, sem dizer qual dos dois está errado);
+  - "Sua sessão expirou. Entre de novo.", ao chegar por expiração (T17);
+  - "Senha alterada. Entre de novo.", ao chegar pela troca de senha (T16).
 
 ### T3. Boas-vindas — `/bem-vindo`
 
-- **Objetivo:** primeiro acesso de quem ainda não está em nenhum workspace.
+- **Objetivo:** primeiro passo de quem ainda não está em nenhum workspace.
 - **Quem acessa:** usuário logado sem workspaces.
-- **Layout:** tela cheia, sem barra lateral, com uma ilustração ou mensagem de boas-vindas.
+- **Ações:** criar o primeiro workspace, com um nome de 1 a 120 caracteres. Depois, vai para T5.
+- **Regras:** a tela explica que, para entrar no workspace de outra pessoa, basta passar o email para quem é dono dele. Não existe convite por link para workspaces.
+
+### T4. Navegação do workspace
+
+Presente em todas as telas logadas, exceto T3.
+
+- **Objetivo:** trocar de workspace, navegar pela árvore de páginas e chegar às áreas do workspace.
+- **Informações:**
+  - o workspace atual e a lista de todos os workspaces da pessoa, cada um com o papel dela;
+  - a **árvore de páginas**: ícone (emoji ou um ícone padrão), título e se há subpáginas;
+  - a página aberta, com os ancestrais visíveis;
+  - acessos à Lixeira (T9), Membros (T14), Configurações (T15, só owner) e à conta (Perfil T16 e Sair).
 - **Ações:**
-  - **Criar meu primeiro workspace:** campo de nome (1 a 120 caracteres) e um botão. Vai para T5 do workspace criado.
-  - Um texto explica que, para entrar no workspace de outra pessoa, basta passar o email para quem é dono dele. Não existe convite por link para workspaces.
-- **Celular:** igual.
-
-### T4. Estrutura do app e barra lateral
-
-A moldura de todas as telas logadas, exceto T3.
-
-- **Layout (desktop):** barra lateral fixa à esquerda, redimensionável e recolhível, com o conteúdo à direita.
-- **Barra lateral, de cima para baixo:**
-  1. **Seletor de workspace:** nome do workspace atual. Ao abrir, lista todos os workspaces da pessoa com o selo do papel em cada um, e no fim tem "Criar workspace" (abre T7).
-  2. **Árvore de páginas** (ver abaixo).
-  3. **"Nova página":** cria na raiz. Só para editor e owner.
-  4. **Rodapé:** Lixeira (T9), Membros (T14), Configurações (T15, só owner) e o avatar da conta com o menu Perfil (T16) e Sair.
-- **Árvore de páginas:**
-  - Cada item tem: seta de expandir, quando há subpáginas; ícone (emoji ou um ícone padrão); título; e, no hover, os botões "+" (criar subpágina) e "⋯" (menu).
-  - **Menu "⋯":** Renomear (edita na própria linha), Trocar ícone (seletor de emoji, com a opção "remover"), Nova subpágina, Arquivar (abre T8).
-  - **Arrastar e soltar:** solta *entre* itens para reordenar e *sobre* um item para virar subpágina dele.
-    - Durante o arraste, a própria página e todas as subpáginas dela aparecem como **alvo inválido** (cursor e cor de "proibido").
-    - Itens arquivados não aparecem na árvore, então não são alvo.
-  - A página aberta fica destacada, e os ancestrais dela ficam expandidos.
-  - **Viewer:** sem "+", sem "⋯" de edição e sem arrastar.
-- **Ao vivo:** mudanças feitas por outras pessoas aparecem na hora (página criada, renomeada, movida, arquivada ou restaurada; nome do workspace). O item alterado recebe um destaque passageiro e, no hover, mostra quem mudou ("Bruno moveu agora").
+  - trocar de workspace e criar workspace (T7);
+  - expandir e recolher subpáginas;
+  - **editor e owner:**
+    - criar página na raiz e subpágina;
+    - renomear;
+    - trocar ou remover o ícone (emoji);
+    - arquivar (T8);
+    - **mover**: reordenar entre irmãs ou colocar dentro de outra página.
+- **Regras:**
+  - **Mover:** uma página não pode ir para dentro de si mesma nem de uma subpágina dela. Esses destinos precisam aparecer como inválidos enquanto a pessoa escolhe o destino, e não só falhar depois. Páginas arquivadas não aparecem na árvore, então não são destino.
+  - **Mover sem arrastar:** em telas de toque, precisa haver uma forma de mover sem arrastar, por exemplo "Mover para…".
+  - **Viewer:** não vê as ações de edição.
+  - **Ao vivo:** mudanças feitas por outras pessoas (página criada, renomeada, movida, arquivada ou restaurada; nome do workspace) aparecem na hora, sem recarregar. É bom indicar o que mudou e quem mudou.
 - **Estados:**
-  - skeleton da árvore ao carregar;
-  - árvore vazia: "Nenhuma página ainda" e, para editores, o botão "Criar página".
-- **Celular:** a barra lateral vira uma gaveta aberta por um botão de menu no topo. Em vez de arrastar, o menu "⋯" ganha a ação "Mover para…", que abre uma lista para escolher o destino, com os destinos inválidos desabilitados.
+  - carregando a árvore;
+  - árvore vazia, com o convite a criar a primeira página para editores.
 
 ### T5. Início do workspace — `/w/:workspaceId`
 
 - **Objetivo:** ponto de partida quando nenhuma página está aberta.
 - **Quem acessa:** qualquer membro.
-- **Layout:** área de conteúdo com o nome do workspace e o selo do papel da pessoa.
-- **O que mostra:**
-  - as páginas de primeiro nível em cartões ou lista (ícone e título);
-  - um resumo de membros (avatares e "Ver todos" → T14).
-- **Ações:** "Nova página" (editor e owner) e abrir uma página.
-- **Estados:**
-  - workspace sem páginas: um estado vazio que convida a criar a primeira;
-  - para o viewer: "Ainda não há páginas aqui."
-- **Celular:** lista em uma coluna.
+- **Informações:**
+  - o nome do workspace e o papel da pessoa nele;
+  - as páginas de primeiro nível;
+  - um resumo de quem são os membros.
+- **Ações:**
+  - abrir uma página;
+  - criar página (editor e owner);
+  - ir para Membros.
+- **Estados:** workspace sem páginas, com mensagens diferentes para editores (convite a criar) e para viewers ("Ainda não há páginas aqui").
 
 ### T6. Página — `/w/:workspaceId/p/:pageId`
 
@@ -142,203 +149,194 @@ A tela principal do produto.
 
 - **Objetivo:** ler e editar uma página junto com outras pessoas.
 - **Quem acessa:** qualquer membro. Viewer só lê.
-- **Layout:**
-  - **Barra superior:**
-    - breadcrumb com a posição na árvore (ancestrais clicáveis);
-    - à direita, **avatares de presença** (quem está na página agora; se forem muitos, "+3"), o **indicador de conexão**, **Compartilhar** (T11, editor e owner), **Histórico** (T10) e o menu "⋯" (Arquivar e "Copiar link da página", que é o link interno para membros).
-  - **Cabeçalho da página:** ícone grande, clicável para trocar, e o **título** editável direto (até 255 caracteres; vazio volta a "Sem título").
-  - **Corpo:** o editor de blocos (BlockNote), numa coluna de leitura confortável.
-- **Colaboração:**
-  - cada pessoa conectada tem uma cor;
-  - o cursor e a seleção dela aparecem no texto, com uma etiqueta com o nome;
-  - o avatar dela na barra superior tem a mesma cor.
-- **Indicador de conexão** (pequeno e discreto):
-  - **Conectando…**, ao abrir a página;
-  - **Sincronizado**, o estado normal;
-  - **Sem conexão — suas edições serão enviadas quando voltar**;
-  - **Reconectando…**
-  - A edição **nunca trava** por falta de rede.
-- **Modo leitura**, com o editor somente leitura e uma faixa discreta abaixo do cabeçalho:
-  - viewer: "Você tem acesso somente leitura";
-  - página na lixeira: faixa de destaque "Esta página está na lixeira", com **Restaurar** para editores, que volta ao modo normal na hora.
+- **Informações:**
+  - **onde a página está na árvore** (ancestrais navegáveis);
+  - **ícone e título**;
+  - **o conteúdo**, no editor de blocos (BlockNote);
+  - **quem está na página agora**, com cada pessoa numa cor; o cursor e a seleção de cada uma aparecem no texto, com o nome;
+  - **o estado da conexão**: conectando, sincronizado, sem conexão (as edições serão enviadas quando voltar) e reconectando.
+- **Ações:**
+  - editar o conteúdo (editor e owner);
+  - editar o título (até 255 caracteres; vazio volta a "Sem título") e trocar o ícone (editor e owner);
+  - abrir o Histórico de versões (T10), qualquer membro;
+  - Compartilhar (T11), só editor e owner;
+  - Arquivar (T8), só editor e owner;
+  - copiar o link interno da página (para membros).
+- **Regras:**
+  - a edição **nunca trava** por falta de rede, e a sincronização acontece sozinha quando a conexão volta;
+  - **modo leitura:** o editor fica somente leitura e a pessoa precisa entender o motivo:
+    - viewer: "Você tem acesso somente leitura";
+    - página na lixeira: "Esta página está na lixeira", com **Restaurar** para editores, que volta ao modo de edição na hora.
 - **Estados:**
-  - skeleton do cabeçalho e do corpo ao carregar;
-  - página inexistente ou de outro workspace: T17 "não encontrado";
-  - desconexões de acesso: ver seção 3.2.
-- **Celular:**
-  - a barra superior se compacta: breadcrumb reduzido ao pai e as ações num menu "⋯";
-  - a presença aparece como uma pilha de avatares;
-  - o histórico abre em tela cheia.
+  - carregando;
+  - página inexistente ou sem acesso: T17;
+  - perda de acesso durante o uso: seção 3.2.
 
-### T7. Criar workspace (modal)
+### T7. Criar workspace
 
 - **Objetivo:** criar um workspace novo.
 - **Quem acessa:** qualquer usuário logado. Quem cria vira owner.
-- **Conteúdo:** o campo Nome (1 a 120 caracteres) e os botões Criar e Cancelar.
-- **Depois:** vai para T5 do workspace novo.
-- **Celular:** uma folha que sobe da parte de baixo da tela (bottom sheet).
+- **Informações:** nome (1 a 120 caracteres).
+- **Regras:** depois de criar, vai para T5 do workspace novo.
 
 ### T8. Arquivar página (confirmação)
 
 - **Objetivo:** mandar uma página para a lixeira.
 - **Quem acessa:** editor e owner.
-- **Conteúdo:**
-  - "Arquivar **<título>**?";
-  - se houver subpáginas: "As **N subpáginas** também irão para a lixeira";
-  - nota: "Você pode restaurar pela Lixeira".
-- **Ações:** Arquivar e Cancelar.
-- **Depois:**
-  - toast "Página arquivada", com a ação **Desfazer**, que restaura;
-  - se a página arquivada estava aberta, o app vai para o pai dela ou para T5.
+- **Informações:**
+  - o título da página;
+  - **quantas subpáginas** vão junto, se houver;
+  - que dá para restaurar pela Lixeira.
+- **Regras:**
+  - depois de arquivar, deve ser possível **desfazer** na hora (o que restaura a página);
+  - se a página arquivada estava aberta, o app sai dela (vai para o pai ou para T5).
 
 ### T9. Lixeira — `/w/:workspaceId/lixeira`
 
 - **Objetivo:** ver e recuperar páginas arquivadas.
 - **Quem acessa:** qualquer membro vê. Só editor e owner restauram.
-- **Layout:** lista com uma linha por página arquivada.
-- **O que mostra:**
-  - ícone e título;
-  - "arquivada há 2 dias", com a data completa no hover;
-  - as subpáginas arquivadas junto aparecem agrupadas sob a página pai, recolhíveis.
-  - Ordem: arquivadas mais recentemente primeiro.
+- **Informações:**
+  - as páginas arquivadas, das mais recentes para as mais antigas, com ícone, título e há quanto tempo foram arquivadas;
+  - quais subpáginas foram arquivadas junto com cada página.
 - **Ações:**
-  - **Restaurar**, que traz a página e as subpáginas arquivadas com ela;
-  - clicar abre a página em modo leitura (T6, faixa "na lixeira").
-- **Depois de restaurar:**
-  - toast "Página restaurada";
-  - se a página pai ainda estiver na lixeira: "Página restaurada na raiz, porque a página de origem ainda está na lixeira".
-- **Estados:** lixeira vazia, com "Nada por aqui. Páginas arquivadas aparecem aqui."
-- **Não existe:** excluir definitivamente nem esvaziar a lixeira.
-- **Celular:** a mesma lista.
+  - restaurar;
+  - abrir a página em modo leitura (T6).
+- **Regras:**
+  - restaurar traz a página e as subpáginas arquivadas com ela;
+  - se a página pai ainda estiver na lixeira, a restaurada volta para a **raiz**, e a pessoa precisa ser avisada disso;
+  - **não existe** excluir definitivamente nem esvaziar a lixeira.
+- **Estados:** lixeira vazia.
 
-### T10. Histórico de versões (painel lateral da página)
+### T10. Histórico de versões
 
 - **Objetivo:** ver como a página era antes e recuperar uma versão.
 - **Quem acessa:** qualquer membro vê. Só editor e owner restauram.
-- **Layout:** painel à direita da página, com a lista de versões. Ao escolher uma, a **prévia** substitui o editor em modo leitura, com uma faixa "Vendo a versão de 12/03, 14:20" e o botão "Voltar à versão atual".
-- **O que mostra:**
-  - versões agrupadas por dia ("Hoje", "Ontem", "12 de março"), cada uma com a hora e o tamanho;
-  - um texto curto explica a frequência: "Versões automáticas: todas das últimas 24 h, depois uma por hora, por dia e por semana".
+- **Informações:**
+  - as versões, das mais recentes para as mais antigas, com data, hora e tamanho;
+  - uma explicação curta de como as versões são guardadas: automáticas; todas das últimas 24 h, depois uma por hora até 7 dias, uma por dia até 30 dias e uma por semana.
+  - Elas vêm de 20 em 20, então é preciso poder carregar mais.
 - **Ações:**
-  - selecionar uma versão para ver a prévia;
-  - **Restaurar como cópia**, com a confirmação "Será criada uma página nova, '<título> (restaurada)', ao lado desta. A página atual não muda";
-  - depois de restaurar, um toast com **Abrir cópia**.
+  - ver o conteúdo de uma versão (prévia em modo leitura) e voltar à versão atual;
+  - **restaurar como cópia**.
+- **Regras:**
+  - restaurar **não substitui a página**: cria uma página nova, "<título> (restaurada)", ao lado da original. Isso precisa ficar explícito antes de confirmar;
+  - depois de restaurar, deve ser possível abrir a cópia;
+  - não existe salvar versão manualmente.
 - **Estados:**
-  - carregando mais itens no fim da lista (rolagem infinita, de 20 em 20);
-  - página sem versões ainda: "As versões aparecem automaticamente enquanto a página é editada";
-  - versão que deixou de existir: "Esta versão não está mais disponível", e a lista é recarregada.
-- **Celular:** tela cheia, com a lista e a prévia em etapas (lista → prévia).
+  - página sem versões ainda;
+  - carregando mais versões;
+  - versão que deixou de existir entre a listagem e o clique: "Esta versão não está mais disponível", e a lista é atualizada.
 
-### T11. Compartilhar (modal da página)
+### T11. Compartilhar
 
 - **Objetivo:** dar acesso a **esta página** para quem não é membro, por um link.
 - **Quem acessa:** editor e owner.
-- **Layout:** modal com duas partes.
-  1. **Criar link:**
-     - escolha do papel: **Leitor**, o padrão, ou **Editor** (edita o conteúdo, mas não o título);
-     - escolha da validade: **Sem validade** ou **Até…** (data e hora, que precisa estar no futuro);
-     - botão **Criar link**.
-  2. **Links ativos:** lista com papel, validade ("expira em 3 dias" ou "sem validade"), quem criou e quando, e o botão **Revogar**.
-- **Estado "link criado"**, que precisa de destaque:
-  - o link completo num campo somente leitura, com **Copiar**;
-  - o aviso: "Copie agora. Por segurança, este link não poderá ser exibido de novo."
-  - Ao fechar, o link vira só uma linha na lista, **sem a URL**.
-- **Revogar:** confirmação "Quem estiver usando este link perde o acesso na hora".
-- **Rodapé:** "Para dar acesso a todas as páginas do workspace, adicione a pessoa em **Membros**" (→ T14, só owner).
-- **Estados:** nenhum link ainda; data no passado, com "A data de expiração precisa estar no futuro".
-- **Celular:** tela cheia.
+- **Informações:**
+  - os links ativos da página, cada um com o papel, a validade ("expira em 3 dias" ou "sem validade"), quem criou e quando;
+  - que, para dar acesso ao workspace inteiro, o caminho é Membros (T14).
+- **Ações:**
+  - **criar link**:
+    - escolhendo o papel: **Leitor** (o padrão) ou **Editor**, que edita o conteúdo mas não o título;
+    - e a validade: sem validade ou até uma data e hora futuras;
+  - copiar o link recém-criado;
+  - **revogar** um link.
+- **Regras:**
+  - o link completo só pode ser mostrado **uma vez**, logo após criar. Ele não é guardado e não aparece de novo, então a tela precisa deixar claro que é preciso copiar agora;
+  - revogar corta na hora o acesso de quem estiver usando o link, e a confirmação precisa dizer isso.
+- **Estados:**
+  - nenhum link ainda;
+  - link recém-criado;
+  - data no passado: "A data de expiração precisa estar no futuro".
 
 ### T12. Página pública — `/s/:token`
 
 - **Objetivo:** abrir a página compartilhada sem conta.
 - **Quem acessa:** qualquer pessoa com o link.
-- **Layout:**
-  - **Barra superior simples:** nome do produto, ícone e título da página (fixos), o selo **Leitor** ou **Editor**, a presença e o indicador de conexão.
-  - Sem barra lateral, sem breadcrumb e sem ações de página.
-  - **Corpo:** o mesmo editor da T6.
-- **Quem entra pelo link:**
-  - escolhe ou recebe um apelido e uma cor para aparecer na presença como **Convidado**;
-  - com link de **Editor**, edita o conteúdo em tempo real;
-  - com link de **Leitor**, só lê.
-- **Convite à conta:** um CTA discreto "Criar conta" (T1). Ter conta não dá acesso ao workspace; para isso é preciso ser adicionado como membro.
+- **Informações:**
+  - ícone e título da página (fixos);
+  - o papel do link: **Leitor** ou **Editor**;
+  - o conteúdo;
+  - quem está na página;
+  - o estado da conexão.
+  - Não mostra árvore, navegação do workspace nem ações de página.
+- **Ações:**
+  - com link de Editor: editar o conteúdo em tempo real;
+  - escolher um apelido para aparecer na presença como **Convidado**;
+  - criar conta (T1). Ter conta não dá acesso ao workspace; para isso é preciso ser adicionado como membro.
 - **Estados:**
-  - **link revogado ou expirado durante o uso:** o editor vira somente leitura, com a faixa "Este link não está mais ativo";
-  - **página excluída:** "Esta página foi excluída".
-- **Celular:** igual à T6, com a barra compacta.
+  - link revogado ou expirado durante o uso: o conteúdo fica somente leitura, com "Este link não está mais ativo";
+  - página excluída: "Esta página foi excluída".
 
-### T13. Link inválido — `/s/:token`, quando o link não abre
+### T13. Link inválido
 
 - **Objetivo:** explicar que o link não funciona.
-- **Conteúdo:**
-  - **"Link inválido ou expirado"**, uma mensagem só, que **não** diz se o link expirou, foi revogado ou se a página está na lixeira;
-  - a sugestão "Peça um link novo a quem compartilhou";
-  - os botões "Entrar" e "Criar conta".
+- **Informações:**
+  - **"Link inválido ou expirado"**, uma mensagem só, que não pode dizer se o link expirou, foi revogado ou se a página está na lixeira;
+  - a sugestão de pedir um link novo a quem compartilhou.
+- **Ações:** entrar ou criar conta.
 
 ### T14. Membros — `/w/:workspaceId/membros`
 
 - **Objetivo:** ver e gerenciar quem está no workspace.
 - **Quem acessa:** qualquer membro vê. Só owner gerencia.
-- **Layout:**
-  - no topo, para owner: o formulário **Adicionar membro**, com email, papel (padrão Leitor) e o botão Adicionar;
-  - abaixo, a lista de membros.
-- **O que mostra:** avatar, nome, email, o **papel** (um seletor para o owner; um selo para os demais) e "membro desde". A própria pessoa aparece marcada como "você".
+- **Informações:** cada membro com nome, email, papel e desde quando é membro. A própria pessoa aparece identificada.
 - **Ações (owner):**
-  - mudar papel;
-  - **Remover**, com a confirmação "<nome> perde acesso a todas as páginas na hora".
-  - **Último owner:** se só existir um owner, o seletor de papel e o Remover dele ficam desabilitados, com a dica "O workspace precisa ter pelo menos um owner".
-- **Erros ao adicionar:**
-  - "Usuário não encontrado", com a dica: "A pessoa precisa criar uma conta primeiro";
+  - **adicionar** pelo email, com o papel (padrão Leitor);
+  - **mudar o papel**;
+  - **remover**. A confirmação diz que a pessoa perde acesso a todas as páginas na hora.
+- **Regras:**
+  - só dá para adicionar quem **já tem conta**;
+  - o workspace precisa ter **sempre pelo menos um owner**: rebaixar ou remover o último owner não pode ser possível (ação indisponível, com o motivo);
+  - **ao vivo:** mudanças feitas por outro owner aparecem na hora;
+  - **não existe** convite por email para quem não tem conta, sair do workspace por conta própria nem transferir propriedade.
+- **Estados:**
+  - "Usuário não encontrado", com a dica de que a pessoa precisa criar uma conta primeiro;
   - "Usuário já é membro do workspace".
-- **Ao vivo:** membros adicionados, alterados ou removidos por outro owner aparecem na hora.
-- **Não existe:** convite por email para quem não tem conta, "sair do workspace" e transferir propriedade.
-- **Celular:** cartões em vez de tabela, e o papel num menu.
 
 ### T15. Configurações do workspace — `/w/:workspaceId/configuracoes`
 
 - **Objetivo:** gerenciar o workspace.
-- **Quem acessa:** só owner. Os outros papéis não veem o item.
-- **Seções:**
-  1. **Geral:** campo Nome (1 a 120 caracteres) e o botão Salvar.
-  2. **Zona de perigo:** **Excluir workspace**.
-     - Confirmação forte: o texto "Todas as páginas, versões e links serão excluídos para sempre. Quem estiver com páginas abertas será desconectado", e a pessoa precisa **digitar o nome do workspace** para liberar o botão.
-     - Depois, vai para outro workspace ou para T3.
-- **Celular:** uma coluna.
+- **Quem acessa:** só owner. Os outros papéis nem veem o acesso.
+- **Ações:**
+  - renomear (1 a 120 caracteres);
+  - **excluir o workspace**.
+- **Regras:**
+  - excluir é **definitivo** e leva todas as páginas, versões e links;
+  - quem estiver com páginas abertas é desconectado;
+  - a confirmação deve ser forte: a pessoa digita o nome do workspace;
+  - depois, vai para outro workspace ou para T3.
 
 ### T16. Perfil — `/perfil`
 
 - **Objetivo:** gerenciar a própria conta.
 - **Quem acessa:** usuário logado.
-- **Seções:**
-  1. **Dados:** nome e email, editáveis, e o botão Salvar.
-     - Erro: "Email já cadastrado". O email é guardado em minúsculas.
-  2. **Senha:** senha atual, nova senha e o botão Trocar senha.
-     - Aviso antes de confirmar: "Você será desconectado de todos os dispositivos, inclusive este".
-     - Depois, vai para T2 com a mensagem "Senha alterada. Entre de novo."
-     - Erro: "Senha atual incorreta".
-  3. **Sair:** encerra a sessão neste dispositivo.
-  4. **Zona de perigo:** **Excluir conta**.
-     - A confirmação lista **os workspaces que a pessoa criou**, que serão excluídos junto com todas as páginas, mesmo que outras pessoas os usem.
-     - A pessoa precisa digitar **EXCLUIR** para liberar o botão. Não peça a senha: o back-end não a confere nessa ação, e pedir daria uma falsa sensação de segurança.
-- **Celular:** uma coluna.
+- **Ações:**
+  - **editar nome e email.** Erro: "Email já cadastrado";
+  - **trocar a senha**, informando a atual e a nova. Erro: "Senha atual incorreta";
+  - **sair** deste dispositivo;
+  - **excluir a conta.**
+- **Regras:**
+  - **trocar a senha encerra todas as sessões, inclusive a atual.** Avise antes de confirmar; depois, a pessoa vai para T2;
+  - **excluir a conta** também exclui **os workspaces que a pessoa criou**, com todas as páginas, mesmo que outras pessoas os usem. A confirmação precisa listar esses workspaces e pedir que a pessoa digite **EXCLUIR**. Não peça a senha: o back-end não a confere nessa ação, e pedir daria uma falsa sensação de segurança.
 
 ### T17. Telas de sistema
 
-| Tela | Quando aparece | Conteúdo |
+| Tela | Quando aparece | O que comunica |
 |---|---|---|
-| **Não encontrado** | Página ou workspace que não existe, ou ao qual a pessoa não tem acesso (o back-end não distingue os dois casos) | "Não encontramos esta página" e "Voltar ao início" |
-| **Sem acesso** | A pessoa foi removida do workspace enquanto usava (seção 3.2) | "Você não tem mais acesso a este workspace" e "Voltar" |
-| **Página excluída** | O workspace foi excluído enquanto a página estava aberta | "Esta página foi excluída" e "Voltar" |
-| **Sessão expirada** | A renovação automática da sessão falhou | Vai para T2 com "Sua sessão expirou. Entre de novo." |
-| **Erro inesperado** | Falha do servidor | "Algo deu errado" e "Tentar de novo" |
+| **Não encontrado** | Página ou workspace que não existe, ou ao qual a pessoa não tem acesso (o back-end não distingue os dois casos) | Não encontramos isto; voltar ao início |
+| **Sem acesso** | A pessoa foi removida do workspace enquanto usava (seção 3.2) | Você não tem mais acesso; voltar |
+| **Página excluída** | O workspace foi excluído enquanto a página estava aberta | Esta página foi excluída; voltar |
+| **Sessão expirada** | A renovação automática da sessão falhou | Vai para T2 com o aviso |
+| **Erro inesperado** | Falha do servidor | Algo deu errado; tentar de novo |
 
 ---
 
 ## 3. Estados que precisam de desenho
 
 ### 3.1 Gerais
-- Carregamento (skeletons para a árvore, a página e as listas).
+- Carregamento da árvore, da página e das listas.
 - Estados vazios: workspace sem páginas, lixeira vazia, página sem versões, nenhum link.
-- Toasts de sucesso e de erro.
+- Confirmação de sucesso e aviso de erro depois das ações.
 - Erro genérico: "Erro interno do servidor", com opção de tentar de novo.
 - Página ou workspace inexistente ou sem acesso: uma tela de "não encontrado". O back-end responde "não encontrado" também para quem não é membro, então não existe uma tela "sem permissão" para recursos de outros workspaces.
 
@@ -375,14 +373,8 @@ Busca, comentários, notificações, menções, upload de imagens ou arquivos, t
 ## 6. Entregáveis
 
 1. **Fluxos:** cadastro e login → criar o primeiro workspace → criar a primeira página → convidar membro → compartilhar por link.
-2. **Telas:** T1 a T17 da seção 2, em desktop, e em celular pelo menos T4 (gaveta e "Mover para…"), T6, T10, T11 e T12.
-3. **Componentes:**
-   - item da árvore com seus estados (normal, hover, selecionado, arrastando, alvo válido e inválido);
-   - avatares de presença e cursor colaborativo;
-   - indicador de conexão;
-   - selo de papel;
-   - aviso de modo leitura;
-   - diálogos de confirmação destrutiva;
-   - toasts.
-4. **Estados** da seção 3.
-5. **Tokens:** cores (com tema claro e escuro), tipografia, espaçamentos e a paleta de cores dos cursores, que precisa de cores bem distintas entre si e legíveis nos dois temas.
+2. **Telas:** T1 a T17 da seção 2, em desktop e celular. O layout, a composição e a forma de cada uma (página, modal, painel…) são decisão sua.
+3. **Estados:** os da seção 3 e os listados em cada tela.
+4. **Sistema de design:** componentes, tokens e temas definidos por você. Requisitos que vêm do produto:
+   - tema claro e escuro;
+   - as cores das pessoas na presença e nos cursores precisam ser bem distintas entre si e legíveis nos dois temas.

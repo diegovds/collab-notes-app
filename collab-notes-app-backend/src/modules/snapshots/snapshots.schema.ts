@@ -26,4 +26,10 @@ export const snapshotListResponseSchema = z.object({
   nextCursor: z.string().nullable().describe('null quando não há mais versões'),
 })
 
+export const snapshotWithStateResponseSchema = snapshotResponseSchema.extend({
+  state: z
+    .string()
+    .describe('Estado do Yjs em base64: Y.applyUpdate(doc, bytes)'),
+})
+
 export type ListSnapshotsQuery = z.infer<typeof listSnapshotsQuerySchema>

@@ -5,6 +5,7 @@ import { generateToken, hashToken } from '../../lib/token.js'
 import { findPageStatus } from '../collab/collab.persistence.js'
 import { signTicket, TICKET_TTL_SECONDS } from '../collab/collab.service.js'
 import * as docManager from '../collab/doc-manager.js'
+import * as pagesRepository from '../pages/pages.repository.js'
 import * as repository from './share-links.repository.js'
 import type { CreateShareLinkInput } from './share-links.schema.js'
 
@@ -71,6 +72,10 @@ export async function remove(userId: string, id: string) {
 export async function issueTicket(app: FastifyInstance, token: string) {
   const link = await findUsableByToken(token)
   if (!link) throw new AppError(404, INVALID_LINK_MESSAGE)
+  // Fora do documento: quem abre pelo link não pode chamar GET /pages/:id
+  // (exige login), então título e ícone vêm aqui
+  const page = await pagesRepository.findById(link.pageId)
+  if (!page) throw new AppError(404, INVALID_LINK_MESSAGE)
 
   const ticket = signTicket(app, shareSubject(link.id), link.pageId, link.role)
   return {
@@ -78,6 +83,8 @@ export async function issueTicket(app: FastifyInstance, token: string) {
     expiresIn: TICKET_TTL_SECONDS,
     pageId: link.pageId,
     role: link.role,
+    title: page.title,
+    icon: page.icon,
   }
 }
 

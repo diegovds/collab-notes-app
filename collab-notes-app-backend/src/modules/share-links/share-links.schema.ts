@@ -35,6 +35,8 @@ export const shareTicketResponseSchema = z.object({
   expiresIn: z.number().describe('Validade em segundos'),
   pageId: z.uuid(),
   role: z.enum(['editor', 'viewer']),
+  title: z.string(),
+  icon: z.string().nullable(),
 })
 
 export type CreateShareLinkInput = z.infer<typeof createShareLinkSchema>

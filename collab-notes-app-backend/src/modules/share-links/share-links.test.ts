@@ -305,7 +305,13 @@ describe('POST /share/:token/ticket', () => {
 
     expect(response.statusCode).toBe(200)
     const body = response.json()
-    expect(body).toMatchObject({ expiresIn: 60, pageId, role: 'editor' })
+    expect(body).toMatchObject({
+      expiresIn: 60,
+      pageId,
+      role: 'editor',
+      title: 'Viagem',
+      icon: null,
+    })
     expect(app.jwt.decode(body.ticket)).toMatchObject({
       sub: `share:${link.id}`,
       typ: 'collab',

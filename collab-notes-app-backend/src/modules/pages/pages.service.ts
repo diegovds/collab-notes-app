@@ -1,6 +1,7 @@
 import { assertPageRole, assertWorkspaceRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
 import * as docManager from '../collab/doc-manager.js'
+import * as events from '../events/events.hub.js'
 import * as repository from './pages.repository.js'
 import type { CreatePageInput, UpdatePageInput } from './pages.schema.js'
 
@@ -41,10 +42,12 @@ export async function create(
   data: CreatePageInput,
 ) {
   await assertWorkspaceRole(workspaceId, userId, 'editor')
-  return repository.withTreeLock(workspaceId, async (tx) => {
+  const page = await repository.withTreeLock(workspaceId, async (tx) => {
     if (data.parentId) await assertValidParent(data.parentId, workspaceId, tx)
     return repository.create({ ...data, workspaceId, createdBy: userId }, tx)
   })
+  events.publish(workspaceId, { type: 'page.created', actorId: userId, page })
+  return page
 }
 
 export async function update(
@@ -53,7 +56,7 @@ export async function update(
   data: UpdatePageInput,
 ) {
   const { workspaceId } = await assertPageRole(id, userId, 'editor')
-  return repository.withTreeLock(workspaceId, async (tx) => {
+  const page = await repository.withTreeLock(workspaceId, async (tx) => {
     const current = await repository.findById(id, tx)
     if (!current) throw new AppError(404, 'Página não encontrada')
     // Fora do documento: página na lixeira precisa ser restaurada antes
@@ -76,10 +79,12 @@ export async function update(
       await assertValidParent(data.parentId, workspaceId, tx)
     }
 
-    const page = await repository.update(id, data, tx)
-    if (!page) throw new AppError(404, 'Página não encontrada')
-    return page
+    const updated = await repository.update(id, data, tx)
+    if (!updated) throw new AppError(404, 'Página não encontrada')
+    return updated
   })
+  events.publish(workspaceId, { type: 'page.updated', actorId: userId, page })
+  return page
 }
 
 export async function archive(userId: string, id: string) {
@@ -89,6 +94,13 @@ export async function archive(userId: string, id: string) {
   )
   // Fora do documento: quem está com a página aberta para de poder editar
   await docManager.setReadOnly(archivedIds, true)
+  if (archivedIds.length > 0) {
+    events.publish(workspaceId, {
+      type: 'pages.archived',
+      actorId: userId,
+      pageIds: archivedIds,
+    })
+  }
 }
 
 /** Idempotente: restaurar uma página que não está arquivada só a devolve. */
@@ -100,5 +112,14 @@ export async function restore(userId: string, id: string) {
   )
   if (!page) throw new AppError(404, 'Página não encontrada')
   await docManager.setReadOnly(restoredIds, false)
+  if (restoredIds.length > 0) {
+    // Estado final de cada uma (a raiz pode ter ido para o topo da árvore)
+    const pages = await repository.findManyByIds(restoredIds)
+    events.publish(workspaceId, {
+      type: 'pages.restored',
+      actorId: userId,
+      pages,
+    })
+  }
   return page
 }

@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  inArray,
   isNotNull,
   isNull,
   sql,
@@ -60,6 +61,11 @@ export async function listIdsByWorkspace(workspaceId: string) {
     .from(pages)
     .where(eq(pages.workspaceId, workspaceId))
   return rows.map((row) => row.id)
+}
+
+export function findManyByIds(ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([])
+  return db.select(pageColumns).from(pages).where(inArray(pages.id, ids))
 }
 
 export async function findById(id: string, executor: Executor = db) {

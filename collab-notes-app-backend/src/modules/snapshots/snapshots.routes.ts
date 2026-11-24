@@ -9,6 +9,7 @@ import {
   pageParamsSchema,
   snapshotListResponseSchema,
   snapshotParamsSchema,
+  snapshotWithStateResponseSchema,
 } from './snapshots.schema.js'
 import * as service from './snapshots.service.js'
 
@@ -59,6 +60,21 @@ export async function snapshotsRoutes(instance: FastifyInstance) {
       },
     },
     controller.list,
+  )
+
+  app.get(
+    '/pages/:id/snapshots/:snapshotId',
+    {
+      schema: {
+        tags: ['Snapshots'],
+        summary: 'Conteúdo de uma versão (prévia)',
+        description:
+          'Devolve o estado do Yjs em base64, para mostrar a versão em modo leitura.',
+        params: snapshotParamsSchema,
+        response: { 200: snapshotWithStateResponseSchema, 404: errorSchema },
+      },
+    },
+    controller.getById,
   )
 
   app.post(

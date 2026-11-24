@@ -12,9 +12,16 @@ type CollabTicketPayload = {
   role: 'owner' | 'editor' | 'viewer'
 }
 
+// Fora do documento: canal de eventos do workspace (módulo events)
+type EventsTicketPayload = {
+  sub: string
+  typ: 'events'
+  workspaceId: string
+}
+
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    payload: AccessTokenPayload | CollabTicketPayload
+    payload: AccessTokenPayload | CollabTicketPayload | EventsTicketPayload
     user: AccessTokenPayload
   }
 }

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { env } from '../config/env.js'
 import { collabRoutes } from '../modules/collab/collab.routes.js'
+import { eventsRoutes } from '../modules/events/events.routes.js'
 import { membersRoutes } from '../modules/members/members.routes.js'
 import { pagesRoutes } from '../modules/pages/pages.routes.js'
 import { shareLinksRoutes } from '../modules/share-links/share-links.routes.js'
@@ -32,6 +33,7 @@ export async function routes(app: FastifyInstance) {
   app.register(membersRoutes)
   app.register(pagesRoutes)
   app.register(collabRoutes)
+  app.register(eventsRoutes)
   app.register(snapshotsRoutes)
   app.register(shareLinksRoutes)
 }

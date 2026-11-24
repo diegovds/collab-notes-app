@@ -17,6 +17,18 @@ export async function list(
   return reply.send(result)
 }
 
+export async function getById(
+  request: FastifyRequest<SnapshotParams>,
+  reply: FastifyReply,
+) {
+  const snapshot = await service.getById(
+    request.user.sub,
+    request.params.id,
+    request.params.snapshotId,
+  )
+  return reply.send(snapshot)
+}
+
 export async function restore(
   request: FastifyRequest<SnapshotParams>,
   reply: FastifyReply,

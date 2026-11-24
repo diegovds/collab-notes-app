@@ -3,6 +3,8 @@ import { AppError } from '../../lib/app-error.js'
 import { hashPassword, verifyPassword } from '../../lib/hash.js'
 import { generateToken, hashToken } from '../../lib/token.js'
 import * as docManager from '../collab/doc-manager.js'
+import * as eventsHub from '../events/events.hub.js'
+import { closeDeletedWorkspaces } from '../events/events.service.js'
 import * as repository from './users.repository.js'
 import type {
   CreateUserInput,
@@ -113,5 +115,7 @@ export async function deleteUser(id: string) {
   // workspaces criados por ela (cascade em ownerId) levam as páginas junto
   await docManager.disconnectUser(id, null, 4403, 'forbidden')
   await docManager.discardDeleted()
+  eventsHub.disconnectUser(id, null, 4403, 'forbidden')
+  await closeDeletedWorkspaces()
   return user
 }

@@ -559,3 +559,58 @@ describe('tiered retention', () => {
     expect(await snapshotIds(page.id)).toEqual(before)
   })
 })
+
+describe('GET /pages/:id/snapshots/:snapshotId', () => {
+  function getSnapshot(headers: Headers, pageId: string, snapshotId: string) {
+    return app.inject({
+      method: 'GET',
+      url: `/pages/${pageId}/snapshots/${snapshotId}`,
+      headers,
+    })
+  }
+
+  it('returns the version content for a read-only preview', async () => {
+    const { member: viewer, page, snapshotId } = await setup('viewer')
+
+    const response = await getSnapshot(viewer.headers, page.id, snapshotId)
+
+    expect(response.statusCode).toBe(200)
+    const body = response.json()
+    expect(body).toMatchObject({ id: snapshotId, pageId: page.id })
+    expect(body.size).toBeGreaterThan(0)
+    // O front faz o mesmo: base64 → bytes → Y.applyUpdate
+    const bytes = new Uint8Array(Buffer.from(body.state, 'base64'))
+    expect(bytes.byteLength).toBe(body.size)
+    expect(readText(bytes)).toContain('Rio em março')
+  })
+
+  it('responds 404 for a snapshot of another page', async () => {
+    const { owner, workspaceId, snapshotId } = await setup()
+    const other = await createPage(owner.headers, workspaceId)
+
+    const response = await getSnapshot(owner.headers, other.id, snapshotId)
+
+    expect(response.statusCode).toBe(404)
+    expect(response.json()).toEqual({ message: 'Snapshot não encontrado' })
+  })
+
+  it('responds 404 to non-members', async () => {
+    const { page, snapshotId } = await setup()
+    const outsider = await createUser()
+
+    const response = await getSnapshot(outsider.headers, page.id, snapshotId)
+
+    expect(response.statusCode).toBe(404)
+  })
+
+  it('requires authentication', async () => {
+    const { page, snapshotId } = await setup()
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/pages/${page.id}/snapshots/${snapshotId}`,
+    })
+
+    expect(response.statusCode).toBe(401)
+  })
+})

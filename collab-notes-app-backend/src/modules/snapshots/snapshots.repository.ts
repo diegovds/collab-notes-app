@@ -40,6 +40,21 @@ export function listByPage(
     .limit(limit)
 }
 
+// Fora do documento: uma versão com o conteúdo, para a prévia
+export async function findById(id: string, pageId: string) {
+  const [snapshot] = await db
+    .select({
+      id: pageSnapshots.id,
+      pageId: pageSnapshots.pageId,
+      size: sql<number>`octet_length(${pageSnapshots.state})::int`,
+      createdAt: pageSnapshots.createdAt,
+      state: pageSnapshots.state,
+    })
+    .from(pageSnapshots)
+    .where(and(eq(pageSnapshots.id, id), eq(pageSnapshots.pageId, pageId)))
+  return snapshot ?? null
+}
+
 // Filtra pela página também: um snapshot de outra página responde 404
 export async function findState(id: string, pageId: string) {
   const [snapshot] = await db

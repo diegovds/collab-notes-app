@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { assertPageRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
 import { extractPlainText } from '../collab/shared-doc.js'
+import * as events from '../events/events.hub.js'
 import * as pagesRepository from '../pages/pages.repository.js'
 import type { SnapshotCursor } from './snapshots.repository.js'
 import * as repository from './snapshots.repository.js'
@@ -53,6 +54,21 @@ export async function list(
 }
 
 /**
+ * Fora do documento: conteúdo de uma versão, para a prévia em modo leitura.
+ * O estado do Yjs vai em base64; o front aplica num Y.Doc e mostra no editor.
+ */
+export async function getById(
+  userId: string,
+  pageId: string,
+  snapshotId: string,
+) {
+  await assertPageRole(pageId, userId, 'viewer')
+  const snapshot = await repository.findById(snapshotId, pageId)
+  if (!snapshot) throw new AppError(404, 'Snapshot não encontrado')
+  return { ...snapshot, state: Buffer.from(snapshot.state).toString('base64') }
+}
+
+/**
  * Fora do documento: aplica a retenção escalonada (ver
  * repository.deleteOutsideRetention) em lotes, cada um numa transação curta.
  */
@@ -86,33 +102,43 @@ export async function restore(
   const plainText = extractPlainText(doc)
   doc.destroy()
 
-  return pagesRepository.withTreeLock(workspaceId, async (tx) => {
-    const original = await pagesRepository.findById(pageId, tx)
-    if (!original) throw new AppError(404, 'Página não encontrada')
+  const restored = await pagesRepository.withTreeLock(
+    workspaceId,
+    async (tx) => {
+      const original = await pagesRepository.findById(pageId, tx)
+      if (!original) throw new AppError(404, 'Página não encontrada')
 
-    const parent = original.parentId
-      ? await pagesRepository.findById(original.parentId, tx)
-      : null
-    const parentId = parent && !parent.archivedAt ? parent.id : null
+      const parent = original.parentId
+        ? await pagesRepository.findById(original.parentId, tx)
+        : null
+      const parentId = parent && !parent.archivedAt ? parent.id : null
 
-    const title =
-      original.title.slice(0, TITLE_MAX - RESTORED_SUFFIX.length) +
-      RESTORED_SUFFIX
+      const title =
+        original.title.slice(0, TITLE_MAX - RESTORED_SUFFIX.length) +
+        RESTORED_SUFFIX
 
-    const page = await pagesRepository.create(
-      {
-        workspaceId,
-        parentId,
-        title,
-        icon: original.icon,
-        position: original.position,
-        plainText,
-        createdBy: userId,
-      },
-      tx,
-    )
-    // O conteúdo da página nova é o snapshot: o collab carrega daqui
-    await repository.create(page.id, state, tx)
-    return page
+      const page = await pagesRepository.create(
+        {
+          workspaceId,
+          parentId,
+          title,
+          icon: original.icon,
+          position: original.position,
+          plainText,
+          createdBy: userId,
+        },
+        tx,
+      )
+      // O conteúdo da página nova é o snapshot: o collab carrega daqui
+      await repository.create(page.id, state, tx)
+      return page
+    },
+  )
+  // A cópia aparece na árvore de todo mundo
+  events.publish(workspaceId, {
+    type: 'page.created',
+    actorId: userId,
+    page: restored,
   })
+  return restored
 }

@@ -32,6 +32,9 @@ type AwarenessChange = {
   removed: number[]
 }
 
+/** Fora do documento: a página foi apagada (workspace excluído, por exemplo). */
+export class PageGoneError extends Error {}
+
 function toUint8Array(data: RawData) {
   if (Array.isArray(data)) return new Uint8Array(Buffer.concat(data))
   return new Uint8Array(data as ArrayBuffer)
@@ -56,6 +59,10 @@ export class SharedDoc {
   private pendingUpdates: Uint8Array[] = []
   private flushTimer: NodeJS.Timeout | null = null
   private updatesSinceSnapshot = 0
+  // Fora do documento: página arquivada não aceita alterações de ninguém
+  private readOnly = false
+  // Fora do documento: página apagada; nada mais é gravado
+  private discarded = false
   // Fila que garante que gravações e compactações nunca rodam em paralelo
   private queue: Promise<void> = Promise.resolve()
 
@@ -70,6 +77,9 @@ export class SharedDoc {
 
   static async load(pageId: string, log: FastifyBaseLogger) {
     const shared = new SharedDoc(pageId, log)
+    const status = await persistence.findPageStatus(pageId)
+    if (!status) throw new PageGoneError()
+    shared.readOnly = status.archived
     const { state, updatesSinceSnapshot } = await persistence.loadPage(pageId)
     if (state) Y.applyUpdate(shared.doc, state, PERSISTENCE_ORIGIN)
     shared.updatesSinceSnapshot = updatesSinceSnapshot
@@ -126,8 +136,39 @@ export class SharedDoc {
    * ou com papel alterado). Para de aceitar updates dele na hora.
    */
   disconnectUser(userId: string, code: number, reason: string) {
+    this.closeWhere((conn) => conn.userId === userId, code, reason)
+  }
+
+  /**
+   * Fora do documento: arquivar deixa a página só leitura para todos;
+   * restaurar libera de novo. Quem pode editar é desconectado com 4401 para
+   * o front pedir um ticket novo e saber se pode ou não editar.
+   */
+  setReadOnly(value: boolean) {
+    if (this.readOnly === value) return
+    this.readOnly = value
+    this.closeWhere((conn) => conn.role !== 'viewer', 4401, 'read only changed')
+  }
+
+  /** Fora do documento: a página foi apagada. Fecha tudo sem gravar. */
+  discard() {
+    this.discarded = true
+    this.onIdle = () => {}
+    if (this.flushTimer) clearTimeout(this.flushTimer)
+    this.flushTimer = null
+    this.pendingUpdates = []
+    this.closeWhere(() => true, 4404, 'page deleted')
+    this.awareness.destroy()
+    this.doc.destroy()
+  }
+
+  private closeWhere(
+    predicate: (conn: Connection) => boolean,
+    code: number,
+    reason: string,
+  ) {
     for (const [socket, conn] of this.connections) {
-      if (conn.userId !== userId) continue
+      if (!predicate(conn)) continue
       this.removeConnection(socket)
       socket.close(code, reason)
     }
@@ -142,9 +183,10 @@ export class SharedDoc {
       const messageType = decoding.readVarUint(decoder)
 
       if (messageType === MESSAGE_SYNC) {
-        // Viewer pode pedir o estado (step 1), mas não pode enviar alterações
+        // Viewer pode pedir o estado (step 1), mas não pode enviar alterações.
+        // Fora do documento: em página arquivada, ninguém pode.
         if (
-          conn.role === 'viewer' &&
+          (conn.role === 'viewer' || this.readOnly) &&
           decoding.peekVarUint(decoder) !== syncProtocol.messageYjsSyncStep1
         ) {
           return
@@ -172,6 +214,7 @@ export class SharedDoc {
   /** Grava os updates pendentes (e compacta, se for a hora). */
   flush() {
     return this.enqueueTask(async () => {
+      if (this.discarded) return
       if (this.flushTimer) {
         clearTimeout(this.flushTimer)
         this.flushTimer = null
@@ -194,6 +237,7 @@ export class SharedDoc {
 
   /** Salva tudo, gera um snapshot e libera a memória. */
   async destroy() {
+    if (this.discarded) return
     await this.flush()
     await this.enqueueTask(() => this.compactNow())
     this.awareness.destroy()
@@ -201,6 +245,7 @@ export class SharedDoc {
   }
 
   private async compactNow() {
+    if (this.discarded) return
     await persistence.compact(
       this.pageId,
       Y.encodeStateAsUpdate(this.doc),

@@ -1,5 +1,6 @@
 import { assertPageRole, assertWorkspaceRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
+import * as docManager from '../collab/doc-manager.js'
 import * as repository from './pages.repository.js'
 import type { CreatePageInput, UpdatePageInput } from './pages.schema.js'
 
@@ -83,15 +84,21 @@ export async function update(
 
 export async function archive(userId: string, id: string) {
   const { workspaceId } = await assertPageRole(id, userId, 'editor')
-  await repository.withTreeLock(workspaceId, (tx) => repository.archive(id, tx))
+  const archivedIds = await repository.withTreeLock(workspaceId, (tx) =>
+    repository.archive(id, tx),
+  )
+  // Fora do documento: quem está com a página aberta para de poder editar
+  await docManager.setReadOnly(archivedIds, true)
 }
 
 /** Idempotente: restaurar uma página que não está arquivada só a devolve. */
 export async function restore(userId: string, id: string) {
   const { workspaceId } = await assertPageRole(id, userId, 'editor')
-  const page = await repository.withTreeLock(workspaceId, (tx) =>
-    repository.restore(id, tx),
+  const { page, restoredIds } = await repository.withTreeLock(
+    workspaceId,
+    (tx) => repository.restore(id, tx),
   )
   if (!page) throw new AppError(404, 'Página não encontrada')
+  await docManager.setReadOnly(restoredIds, false)
   return page
 }

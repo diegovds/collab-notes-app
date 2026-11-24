@@ -118,13 +118,18 @@ export async function isInSubtree(
   return result.rows[0]?.found ?? false
 }
 
-/** Arquiva a página e todas as descendentes (as já arquivadas ficam como estão). */
+/**
+ * Arquiva a página e todas as descendentes (as já arquivadas ficam como estão).
+ * Devolve os ids arquivados agora.
+ */
 export async function archive(id: string, executor: Executor = db) {
   const now = new Date()
-  await executor
+  const rows = await executor
     .update(pages)
     .set({ archivedAt: now, updatedAt: now })
     .where(and(sql`${pages.id} in (${subtree(id)})`, isNull(pages.archivedAt)))
+    .returning({ id: pages.id })
+  return rows.map((row) => row.id)
 }
 
 /**
@@ -132,10 +137,11 @@ export async function archive(id: string, executor: Executor = db) {
  * archived_at). Subpáginas arquivadas antes, em separado, continuam na lixeira.
  * Se o pai ainda estiver arquivado, a página volta para a raiz.
  * Precisa rodar dentro de uma transação (withTreeLock).
+ * Devolve a página e os ids restaurados.
  */
 export async function restore(id: string, tx: Transaction) {
   const now = new Date()
-  await tx.execute(sql`
+  const restored = await tx.execute<{ id: string }>(sql`
     with recursive batch as (
       select id, archived_at from ${pages} where id = ${id}
       union all
@@ -146,7 +152,8 @@ export async function restore(id: string, tx: Transaction) {
     )
     update ${pages}
     set archived_at = null, updated_at = ${now}
-    where id in (select id from batch)
+    where id in (select id from batch) and archived_at is not null
+    returning id
   `)
 
   await tx.execute(sql`
@@ -158,5 +165,6 @@ export async function restore(id: string, tx: Transaction) {
       and parent.archived_at is not null
   `)
 
-  return findById(id, tx)
+  const page = await findById(id, tx)
+  return { page, restoredIds: restored.rows.map((row) => row.id) }
 }

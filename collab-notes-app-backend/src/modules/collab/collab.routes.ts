@@ -11,6 +11,7 @@ import {
 } from './collab.schema.js'
 import * as service from './collab.service.js'
 import * as docManager from './doc-manager.js'
+import { PageGoneError } from './shared-doc.js'
 
 const errorSchema = z.object({ message: z.string() })
 
@@ -79,6 +80,11 @@ export async function collabRoutes(instance: FastifyInstance) {
       }
 
       setup().catch((error) => {
+        // Fora do documento: ticket ainda válido, mas a página foi apagada
+        if (error instanceof PageGoneError) {
+          socket.close(4404, 'page deleted')
+          return
+        }
         request.log.error({ err: error, pageId }, 'falha ao abrir documento')
         socket.close(1011, 'internal error')
       })

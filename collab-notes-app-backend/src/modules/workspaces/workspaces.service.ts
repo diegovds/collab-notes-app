@@ -1,5 +1,6 @@
 import { assertWorkspaceRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
+import * as docManager from '../collab/doc-manager.js'
 import * as repository from './workspaces.repository.js'
 import type {
   CreateWorkspaceInput,
@@ -32,4 +33,7 @@ export async function update(
 export async function remove(userId: string, id: string) {
   await assertWorkspaceRole(id, userId, 'owner')
   await repository.remove(id)
+  // Fora do documento: as páginas foram apagadas em cascata; os documentos
+  // abertos são descartados sem gravar e as conexões fecham com 4404
+  await docManager.discardDeleted()
 }

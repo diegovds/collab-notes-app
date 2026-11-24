@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { AppError } from '../../lib/app-error.js'
 import { hashPassword, verifyPassword } from '../../lib/hash.js'
 import { generateToken, hashToken } from '../../lib/token.js'
+import * as docManager from '../collab/doc-manager.js'
 import * as repository from './users.repository.js'
 import type {
   CreateUserInput,
@@ -108,5 +109,9 @@ export async function updateUser(id: string, data: UpdateUserInput) {
 export async function deleteUser(id: string) {
   const user = await repository.deleteUser(id)
   if (!user) throw new AppError(404, 'Usuário não encontrado')
+  // Fora do documento: a conta some de todas as páginas abertas, e os
+  // workspaces criados por ela (cascade em ownerId) levam as páginas junto
+  await docManager.disconnectUser(id, null, 4403, 'forbidden')
+  await docManager.discardDeleted()
   return user
 }

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { assertPageRole } from '../../lib/access.js'
+import { findPageStatus } from './collab.persistence.js'
 
 export const TICKET_TTL_SECONDS = 60
 
@@ -17,7 +18,11 @@ export async function issueTicket(
   userId: string,
   pageId: string,
 ) {
-  const { role } = await assertPageRole(pageId, userId, 'viewer')
+  const { role: memberRole } = await assertPageRole(pageId, userId, 'viewer')
+  // Fora do documento: página arquivada abre só para leitura. O servidor
+  // também bloqueia (SharedDoc.readOnly); aqui é para o front saber.
+  const status = await findPageStatus(pageId)
+  const role: CollabRole = status?.archived ? 'viewer' : memberRole
   return app.jwt.sign(
     { sub: userId, typ: 'collab', pageId, role },
     { expiresIn: `${TICKET_TTL_SECONDS}s` },

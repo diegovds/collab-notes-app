@@ -373,6 +373,179 @@ describe('membership changes', () => {
   })
 })
 
+// Conecta e espera a conexão entrar no documento
+async function connectReady(pageId: string, userId: string, role: CollabRole) {
+  const socket = await connect(pageId, ticketFor(userId, pageId, role))
+  await acquire(pageId, app.log)
+  await sleep(50)
+  return socket
+}
+
+function archivePage(headers: Headers, pageId: string) {
+  return app.inject({ method: 'DELETE', url: `/pages/${pageId}`, headers })
+}
+
+function restorePage(headers: Headers, pageId: string) {
+  return app.inject({
+    method: 'POST',
+    url: `/pages/${pageId}/restore`,
+    headers,
+  })
+}
+
+async function textOf(pageId: string) {
+  return (await acquire(pageId, app.log)).doc.getText('t').toString()
+}
+
+describe('archived pages', () => {
+  it('issues a viewer ticket for an archived page, even to an editor', async () => {
+    const { owner, member, pageId } = await setup('editor')
+    await archivePage(owner.headers, pageId)
+
+    const response = await requestTicket(member.headers, { pageId })
+
+    expect(response.statusCode).toBe(200)
+    expect(app.jwt.decode(response.json().ticket)).toMatchObject({
+      role: 'viewer',
+    })
+  })
+
+  it('disconnects editors with code 4401 when the page is archived', async () => {
+    const { owner, member, pageId } = await setup('editor')
+    const socket = await connectReady(pageId, member.user.id, 'editor')
+    const closed = closeCode(socket)
+
+    await archivePage(owner.headers, pageId)
+
+    expect(await closed).toBe(4401)
+  })
+
+  it('keeps viewers connected when the page is archived', async () => {
+    const { owner, member, pageId } = await setup('viewer')
+    const socket = await connectReady(pageId, member.user.id, 'viewer')
+
+    await archivePage(owner.headers, pageId)
+    await sleep(50)
+
+    expect(socket.readyState).toBe(socket.OPEN)
+    socket.terminate()
+  })
+
+  it('also disconnects editors of archived subpages', async () => {
+    const { owner, member, workspaceId, pageId } = await setup('editor')
+    const [child] = await db
+      .insert(pages)
+      .values({ workspaceId, parentId: pageId })
+      .returning()
+    const socket = await connectReady(child.id, member.user.id, 'editor')
+    const closed = closeCode(socket)
+
+    await archivePage(owner.headers, pageId)
+
+    expect(await closed).toBe(4401)
+  })
+
+  it('discards edits sent with an editor ticket issued before archiving', async () => {
+    const { owner, member, pageId } = await setup('editor')
+    const ticket = ticketFor(member.user.id, pageId, 'editor')
+    await archivePage(owner.headers, pageId)
+
+    const socket = await connect(pageId, ticket)
+    const local = new Y.Doc()
+    local.getText('t').insert(0, 'editando a lixeira')
+    sendUpdate(socket, local)
+    await sleep(200)
+
+    expect(await textOf(pageId)).toBe('')
+    socket.terminate()
+  })
+
+  it('accepts edits again after the page is restored', async () => {
+    const { owner, member, pageId } = await setup('editor')
+    await archivePage(owner.headers, pageId)
+    const before = await connectReady(pageId, member.user.id, 'editor')
+    const closed = closeCode(before)
+
+    await restorePage(owner.headers, pageId)
+    expect(await closed).toBe(4401) // o front pede ticket novo
+
+    const ticket = await requestTicket(member.headers, { pageId })
+    expect(app.jwt.decode(ticket.json().ticket)).toMatchObject({
+      role: 'editor',
+    })
+    const socket = await connect(pageId, ticket.json().ticket)
+    const local = new Y.Doc()
+    local.getText('t').insert(0, 'de volta')
+    sendUpdate(socket, local)
+
+    await vi.waitFor(async () => expect(await textOf(pageId)).toBe('de volta'))
+    socket.terminate()
+  })
+})
+
+describe('deleted pages', () => {
+  it('closes connections with code 4404 when the workspace is deleted', async () => {
+    const { owner, member, workspaceId, pageId } = await setup('editor')
+    const socket = await connectReady(pageId, member.user.id, 'editor')
+    const local = new Y.Doc()
+    local.getText('t').insert(0, 'ainda não gravado')
+    sendUpdate(socket, local)
+    const closed = closeCode(socket)
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/workspaces/${workspaceId}`,
+      headers: owner.headers,
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(await closed).toBe(4404)
+  })
+
+  it('rejects a still valid ticket for a deleted page with code 4404', async () => {
+    const { owner, member, workspaceId, pageId } = await setup('editor')
+    const ticket = ticketFor(member.user.id, pageId, 'editor')
+    await app.inject({
+      method: 'DELETE',
+      url: `/workspaces/${workspaceId}`,
+      headers: owner.headers,
+    })
+
+    const socket = await connect(pageId, ticket)
+
+    expect(await closeCode(socket)).toBe(4404)
+  })
+
+  it('closes the pages of workspaces removed with the owner account', async () => {
+    const { owner, member, pageId } = await setup('editor')
+    const socket = await connectReady(pageId, member.user.id, 'editor')
+    const closed = closeCode(socket)
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/users',
+      headers: owner.headers,
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(await closed).toBe(4404)
+  })
+
+  it('disconnects a deleted account from other workspaces with code 4403', async () => {
+    const { member, pageId } = await setup('editor')
+    const socket = await connectReady(pageId, member.user.id, 'editor')
+    const closed = closeCode(socket)
+
+    await app.inject({
+      method: 'DELETE',
+      url: '/users',
+      headers: member.headers,
+    })
+
+    expect(await closed).toBe(4403)
+  })
+})
+
 // Por último: closeAll() é global e descarrega todos os documentos abertos
 describe('restart', () => {
   it('saves open documents on shutdown and loads them back', async () => {

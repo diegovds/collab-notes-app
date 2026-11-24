@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify'
+import * as persistence from './collab.persistence.js'
 import { SharedDoc } from './shared-doc.js'
 
 const IDLE_UNLOAD_MS = 30_000
@@ -47,23 +48,52 @@ function scheduleUnload(pageId: string) {
   unloadTimers.set(pageId, timer)
 }
 
+// Documentos abertos na memória entre as páginas indicadas (null = todos).
+// Espera os que ainda estão carregando, para não perder nenhuma mudança.
+async function openDocs(pageIds: Iterable<string> | null) {
+  const wanted = pageIds ? new Set(pageIds) : null
+  const entries = [...docs]
+    .filter(([pageId]) => !wanted || wanted.has(pageId))
+    .map(([, entry]) => entry)
+  const results = await Promise.allSettled(entries)
+  return results.flatMap((result) =>
+    result.status === 'fulfilled' ? [result.value] : [],
+  )
+}
+
 /**
  * Fora do documento: fecha as conexões de um usuário nas páginas indicadas
- * (as do workspace). Só olha os documentos abertos na memória.
+ * (as do workspace, ou todas com null).
  */
 export async function disconnectUser(
   userId: string,
-  pageIds: Iterable<string>,
+  pageIds: Iterable<string> | null,
   code: number,
   reason: string,
 ) {
-  const wanted = new Set(pageIds)
-  const open = [...docs].filter(([pageId]) => wanted.has(pageId))
-  const results = await Promise.allSettled(open.map(([, entry]) => entry))
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      result.value.disconnectUser(userId, code, reason)
-    }
+  for (const shared of await openDocs(pageIds)) {
+    shared.disconnectUser(userId, code, reason)
+  }
+}
+
+/** Fora do documento: chamado ao arquivar (true) e restaurar (false). */
+export async function setReadOnly(pageIds: Iterable<string>, value: boolean) {
+  for (const shared of await openDocs(pageIds)) shared.setReadOnly(value)
+}
+
+/**
+ * Fora do documento: descarta, sem gravar, os documentos abertos cujas
+ * páginas foram apagadas (workspace excluído ou conta do dono excluída).
+ */
+export async function discardDeleted() {
+  const existing = await persistence.existingPageIds([...docs.keys()])
+  for (const [pageId, entry] of docs) {
+    if (existing.has(pageId)) continue
+    docs.delete(pageId)
+    const timer = unloadTimers.get(pageId)
+    if (timer) clearTimeout(timer)
+    unloadTimers.delete(pageId)
+    entry.then((shared) => shared.discard()).catch(() => {})
   }
 }
 

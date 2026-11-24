@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte, max } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, lte, max } from 'drizzle-orm'
 import * as Y from 'yjs'
 import { db } from '../../db/client.js'
 import { pageSnapshots, pages, pageUpdates } from '../../db/schema/index.js'
@@ -26,6 +26,25 @@ export async function loadPage(pageId: string) {
     state: parts.length > 0 ? Y.mergeUpdates(parts) : null,
     updatesSinceSnapshot: rows.length,
   }
+}
+
+// Fora do documento: null se a página não existe mais
+export async function findPageStatus(pageId: string) {
+  const [page] = await db
+    .select({ archivedAt: pages.archivedAt })
+    .from(pages)
+    .where(eq(pages.id, pageId))
+  return page ? { archived: page.archivedAt !== null } : null
+}
+
+// Fora do documento: quais destas páginas ainda existem
+export async function existingPageIds(ids: string[]) {
+  if (ids.length === 0) return new Set<string>()
+  const rows = await db
+    .select({ id: pages.id })
+    .from(pages)
+    .where(inArray(pages.id, ids))
+  return new Set(rows.map((row) => row.id))
 }
 
 export async function appendUpdate(pageId: string, update: Uint8Array) {

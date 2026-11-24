@@ -1,0 +1,35 @@
+name: CI
+
+# Só roda quando algo do backend muda. biome.json da raiz entra porque o
+# backend herda dele (extends: "//"), e o próprio workflow para testar
+# mudanças nele.
+on:
+  push:
+    branches: [main]
+    paths:
+      - collab-notes-app-backend/**
+      - biome.json
+      - .github/workflows/ci.yml
+  pull_request:
+    paths:
+      - collab-notes-app-backend/**
+      - biome.json
+      - .github/workflows/ci.yml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: collab-notes-app-backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: collab-notes-app-backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test # o runner do GitHub já tem Docker para o Testcontainers

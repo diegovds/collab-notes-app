@@ -9,7 +9,7 @@ export const memberParamsSchema = z.object({
 })
 
 export const addMemberSchema = z.object({
-  email: z.email(),
+  email: z.email().toLowerCase(),
   role: roleSchema.default('viewer'),
 })
 

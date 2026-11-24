@@ -2,19 +2,19 @@ import { z } from 'zod'
 
 export const createUserSchema = z.object({
   name: z.string().min(2),
-  email: z.email(),
+  email: z.email().toLowerCase(),
   password: z.string().min(6),
 })
 
 export const loginSchema = z.object({
-  email: z.email(),
+  email: z.email().toLowerCase(),
   password: z.string().min(6),
 })
 
 export const updateUserSchema = z
   .object({
     name: z.string().min(2).optional(),
-    email: z.email().optional(),
+    email: z.email().toLowerCase().optional(),
     currentPassword: z.string().min(6).optional(),
     newPassword: z.string().min(6).optional(),
   })

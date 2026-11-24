@@ -89,6 +89,29 @@ describe('POST /users', () => {
     expect(response.json()).toEqual({ message: 'Email já cadastrado' })
   })
 
+  it('stores the email in lowercase', async () => {
+    const email = `Ana-${randomUUID()}@Teste.COM`
+    const { response } = await register(email)
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().email).toBe(email.toLowerCase())
+  })
+
+  it('treats emails that differ only in case as duplicates', async () => {
+    const { email } = await register()
+    const { response } = await register(email.toUpperCase())
+
+    expect(response.statusCode).toBe(409)
+  })
+
+  it('rejects a non-lowercase email at the database level', async () => {
+    await expect(
+      db
+        .insert(users)
+        .values({ name: 'Ana', email: 'Ana@Teste.com', password: 'x' }),
+    ).rejects.toThrow()
+  })
+
   it('rejects an invalid body with 400', async () => {
     const response = await app.inject({
       method: 'POST',
@@ -131,6 +154,14 @@ describe('POST /users/login', () => {
 
     expect(stored.tokenHash).toBe(hashToken(refreshToken))
     expect(stored.tokenHash).not.toBe(refreshToken)
+  })
+
+  it('logs in regardless of the email case', async () => {
+    const { email, password } = await register()
+
+    const response = await login(email.toUpperCase(), password)
+
+    expect(response.statusCode).toBe(200)
   })
 
   it('rejects a wrong password with 401', async () => {

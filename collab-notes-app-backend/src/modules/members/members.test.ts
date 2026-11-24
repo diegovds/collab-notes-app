@@ -133,6 +133,21 @@ describe('GET /workspaces/:workspaceId/members', () => {
 })
 
 describe('POST /workspaces/:workspaceId/members', () => {
+  it('finds the user by email regardless of case', async () => {
+    const owner = await createUser()
+    const guest = await createUser()
+    const workspace = await createWorkspace(owner.headers)
+
+    const response = await addMember(
+      owner.headers,
+      workspace.id,
+      guest.user.email.toUpperCase(),
+    )
+
+    expect(response.statusCode).toBe(201)
+    expect(response.json().userId).toBe(guest.user.id)
+  })
+
   it('adds by email, with viewer as the default role', async () => {
     const owner = await createUser()
     const guest = await createUser()

@@ -37,5 +37,11 @@ export const pages = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (t) => [index('pages_workspace_parent_idx').on(t.workspaceId, t.parentId)],
+  (t) => [
+    index('pages_workspace_parent_idx').on(t.workspaceId, t.parentId),
+    // Fora do documento: a subárvore (CTE recursiva) busca filhas por
+    // parent_id sem filtrar workspace; sem índice, lê a tabela inteira
+    index('pages_parent_idx').on(t.parentId),
+    index('pages_created_by_idx').on(t.createdBy), // set null ao excluir conta
+  ],
 )

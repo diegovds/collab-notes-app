@@ -1,4 +1,5 @@
 import {
+  index,
   pgEnum,
   pgTable,
   primaryKey,
@@ -14,19 +15,24 @@ export const workspaceRole = pgEnum('workspace_role', [
   'viewer',
 ])
 
-export const workspaces = pgTable('workspaces', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: varchar('name', { length: 120 }).notNull(),
-  ownerId: uuid('owner_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-})
+export const workspaces = pgTable(
+  'workspaces',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: varchar('name', { length: 120 }).notNull(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  // Fora do documento: cascade ao excluir a conta do dono
+  (t) => [index('workspaces_owner_idx').on(t.ownerId)],
+)
 
 export const workspaceMembers = pgTable(
   'workspace_members',
@@ -42,5 +48,10 @@ export const workspaceMembers = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
+  (t) => [
+    primaryKey({ columns: [t.workspaceId, t.userId] }),
+    // Fora do documento: a PK começa por workspace_id e não serve para
+    // "workspaces deste usuário" (GET /workspaces)
+    index('workspace_members_user_idx').on(t.userId),
+  ],
 )

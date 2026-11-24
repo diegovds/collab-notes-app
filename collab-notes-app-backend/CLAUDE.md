@@ -10,6 +10,7 @@ Backend do editor colaborativo em blocos (estilo Notion simplificado): Fastify 5
 - Não troque bibliotecas, versões ou a estrutura de pastas por conta própria. Se algo no documento parecer errado ou não funcionar, avise e pergunte antes de divergir.
 - Para módulos novos, siga o "Padrão de Módulo CRUD (escopo de workspace)" usando o módulo `pages` como referência. O módulo `collab` tem estrutura própria.
 - Quando o usuário informar tabelas novas, siga a seção "Como Usar": schema Drizzle + módulo completo (5 arquivos, com checagem de papel) + registro em `src/routes/index.ts`.
+- **Todo módulo vem com testes** (decisão do projeto, não está no documento): além dos 5 arquivos, criar `<modulo>.test.ts` na pasta do módulo, testando via `app.inject()` com o banco do Testcontainers. Cobrir caminho feliz, validação (400), sem token (401), papel insuficiente (403), não membro / inexistente (404). Usar `users.test.ts` e `workspaces.test.ts` como referência.
 
 ## Comandos
 

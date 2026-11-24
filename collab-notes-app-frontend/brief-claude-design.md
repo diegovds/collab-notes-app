@@ -5,7 +5,7 @@ Você vai desenhar as interfaces de um **editor de documentos colaborativo em bl
 - **Idioma da interface:** português do Brasil.
 - **Identidade visual:** própria. O produto segue o conceito de "páginas em blocos dentro de workspaces", mas não deve copiar o visual de nenhum produto existente.
 - **Prioridade:** desktop primeiro, com versões responsivas para tablet e celular.
-- **Editor:** o conteúdo das páginas é editado com o BlockNote (blocos de texto, títulos, listas, checklists, citações, código). O design deve envolver o editor, sem redesenhar a edição de blocos em si.
+- **Editor:** o conteúdo das páginas é editado com o BlockNote (blocos de texto, títulos, listas, checklists, citações, código). O design deve envolver o editor, sem redesenhar a edição de blocos em si: aplique o tema (fontes, cores e os rótulos dos cursores) e trate o editor como uma área real da tela.
 
 ---
 
@@ -33,7 +33,9 @@ Você vai desenhar as interfaces de um **editor de documentos colaborativo em bl
 | Adicionar e remover membros, mudar papéis | | | ✓ |
 | Renomear e excluir o workspace | | | ✓ |
 
-Ações não permitidas devem ser **escondidas ou desabilitadas** com uma explicação ("Somente editores podem…"), não deixadas para gerar erro.
+Ações não permitidas nunca ficam disponíveis para gerar erro. A regra é única:
+- **Área inteira** que o papel não pode usar (por exemplo, Configurações do workspace para quem não é owner): **escondida**, sem nenhum acesso visível.
+- **Ação dentro de uma tela** que o papel não pode fazer (por exemplo, Restaurar para um viewer, ou remover o último owner): **desabilitada, com a explicação** ("Somente editores podem restaurar", "O workspace precisa ter pelo menos um owner").
 
 ---
 
@@ -87,7 +89,7 @@ Logado:      Boas-vindas (sem workspace)
   - entrar;
   - ir para o cadastro.
 - **Regras:**
-  - depois de entrar, vai para o último workspace usado ou, se não houver nenhum, para T3;
+  - depois de entrar, vai para o último workspace usado ou, se não houver nenhum, para T3. "Último usado" é guardado só no navegador; o back-end não registra. Num navegador novo, vai para o primeiro workspace da lista;
   - o email não diferencia maiúsculas de minúsculas.
 - **Estados:**
   - "Email ou senha inválidos" (uma mensagem só, sem dizer qual dos dois está errado);
@@ -154,6 +156,11 @@ A tela principal do produto.
   - **ícone e título**;
   - **o conteúdo**, no editor de blocos (BlockNote);
   - **quem está na página agora**, com cada pessoa numa cor; o cursor e a seleção de cada uma aparecem no texto, com o nome;
+  - **cores de presença:**
+    - uma paleta fixa de 8 a 10 cores, bem distintas entre si e legíveis nos dois temas;
+    - a cor de cada pessoa sai do **id dela** (o id do usuário; para convidados, o da sessão) e não muda de uma visita para outra nem entre telas;
+    - não há limite de pessoas: com mais pessoas que cores, as **cores se repetem**, e quem diferencia é o **nome**, sempre visível no rótulo do cursor e no avatar. O avatar usa as **iniciais**: o back-end não guarda foto de perfil;
+    - a própria pessoa não vê o próprio cursor rotulado;
   - **o estado da conexão**: conectando, sincronizado, sem conexão (as edições serão enviadas quando voltar) e reconectando.
 - **Ações:**
   - editar o conteúdo (editor e owner);
@@ -203,7 +210,7 @@ A tela principal do produto.
   - abrir a página em modo leitura (T6).
 - **Regras:**
   - restaurar traz a página e as subpáginas arquivadas com ela;
-  - se a página pai ainda estiver na lixeira, a restaurada volta para a **raiz**, e a pessoa precisa ser avisada disso;
+  - se a página pai ainda estiver na lixeira, a restaurada volta para a **raiz**. A pessoa é avisada **antes**, junto da ação de restaurar ("A página de origem está na lixeira: esta voltará para a raiz"), porque dá para saber de antemão: a própria lixeira mostra que o pai está arquivado. Depois, a confirmação de sucesso repete onde a página ficou;
   - **não existe** excluir definitivamente nem esvaziar a lixeira.
 - **Estados:** lixeira vazia.
 
@@ -220,6 +227,7 @@ A tela principal do produto.
   - **restaurar como cópia**.
 - **Regras:**
   - restaurar **não substitui a página**: cria uma página nova, "<título> (restaurada)", ao lado da original. Isso precisa ficar explícito antes de confirmar;
+  - "ao lado da original" quer dizer **sob o mesmo pai**. Se o pai estiver na lixeira, ou se a original não tiver pai, a cópia vai para a **raiz**. A cópia nunca nasce na lixeira, mesmo quando a original está lá: restaurar uma versão de uma página arquivada é um jeito de recuperar o conteúdo sem tirar a original da lixeira;
   - depois de restaurar, deve ser possível abrir a cópia;
   - não existe salvar versão manualmente.
 - **Estados:**
@@ -264,7 +272,7 @@ A tela principal do produto.
   - escolher um apelido para aparecer na presença como **Convidado**;
   - criar conta (T1). Ter conta não dá acesso ao workspace; para isso é preciso ser adicionado como membro.
 - **Estados:**
-  - link revogado ou expirado durante o uso: o conteúdo fica somente leitura, com "Este link não está mais ativo";
+  - link revogado, expirado **ou página enviada para a lixeira** durante o uso: o mesmo estado. O conteúdo fica somente leitura, com "Este link não está mais ativo". Não diga qual foi o motivo, assim como na T13;
   - página excluída: "Esta página foi excluída".
 
 ### T13. Link inválido
@@ -288,7 +296,9 @@ A tela principal do produto.
   - só dá para adicionar quem **já tem conta**;
   - o workspace precisa ter **sempre pelo menos um owner**: rebaixar ou remover o último owner não pode ser possível (ação indisponível, com o motivo);
   - **ao vivo:** mudanças feitas por outro owner aparecem na hora;
-  - **não existe** convite por email para quem não tem conta, sair do workspace por conta própria nem transferir propriedade.
+  - **sair do workspace:** só um **owner** pode, e só quando existe **outro owner**. Ele remove a si mesmo, como faria com outro membro. Mostre como "Sair do workspace" na linha da própria pessoa, com confirmação ("Você perde acesso a todas as páginas"); se ela for o único owner, a ação fica desabilitada com o motivo. Editores e viewers **não** podem sair sozinhos: precisam pedir a um owner;
+  - na interface, use sempre **"Adicionar"**, nunca "convidar": não existe convite, a pessoa entra na hora;
+  - **não existe** convite por email para quem não tem conta nem transferir propriedade (para passar o workspace a outra pessoa, o owner a torna owner e depois sai).
 - **Estados:**
   - "Usuário não encontrado", com a dica de que a pessoa precisa criar uma conta primeiro;
   - "Usuário já é membro do workspace".
@@ -296,7 +306,7 @@ A tela principal do produto.
 ### T15. Configurações do workspace — `/workspaces/:workspaceId/settings`
 
 - **Objetivo:** gerenciar o workspace.
-- **Quem acessa:** só owner. Os outros papéis nem veem o acesso.
+- **Quem acessa:** só owner. Para os outros papéis, o acesso fica escondido (área inteira, seção 1).
 - **Ações:**
   - renomear (1 a 120 caracteres);
   - **excluir o workspace**.
@@ -311,7 +321,7 @@ A tela principal do produto.
 - **Objetivo:** gerenciar a própria conta.
 - **Quem acessa:** usuário logado.
 - **Ações:**
-  - **editar nome e email.** Erro: "Email já cadastrado";
+  - **editar nome e email.** Erro: "Email já cadastrado". Trocar o email **não** encerra sessões; o próximo login já usa o email novo;
   - **trocar a senha**, informando a atual e a nova. Erro: "Senha atual incorreta";
   - **sair** deste dispositivo;
   - **excluir a conta.**
@@ -356,7 +366,7 @@ A tela principal do produto.
 | Campo | Regra |
 |---|---|
 | Nome do usuário | 2 a 120 caracteres |
-| Senha | 6 a 72 caracteres e no máximo 72 bytes: acentos e emojis ocupam mais de um byte, então uma senha com eles pode passar do limite antes dos 72 caracteres |
+| Senha | 6 a 72 caracteres e no máximo 72 bytes: acentos e emojis ocupam mais de um byte, então uma senha com eles pode passar do limite antes dos 72 caracteres. **Não mostre contador**, nem de bytes nem de caracteres: quase ninguém chega perto. A orientação fixa é "De 6 a 72 caracteres"; passando do limite, a mensagem própria é "A senha pode ter até 72 caracteres (acentos e emojis contam mais)" |
 | Nome do workspace | 1 a 120 caracteres |
 | Título da página | 1 a 255 caracteres (padrão "Sem título") |
 | Ícone da página | um emoji (até 32 caracteres) ou nenhum |
@@ -366,13 +376,13 @@ A tela principal do produto.
 
 ## 5. Fora do escopo (não desenhar)
 
-Busca, comentários, notificações, menções, upload de imagens ou arquivos, templates, favoritos, convite por email para quem não tem conta, sair do workspace por conta própria, transferir propriedade, esvaziar a lixeira e salvar versão manualmente. Nenhuma dessas funções existe no back-end.
+Busca, comentários, notificações, menções, upload de imagens ou arquivos, templates, favoritos, convite por email para quem não tem conta, sair do workspace sendo editor ou viewer, transferir propriedade, esvaziar a lixeira e salvar versão manualmente. Nenhuma dessas funções existe no back-end.
 
 ---
 
 ## 6. Entregáveis
 
-1. **Fluxos:** cadastro e login → criar o primeiro workspace → criar a primeira página → convidar membro → compartilhar por link.
+1. **Fluxos:** cadastro e login → criar o primeiro workspace → criar a primeira página → adicionar membro → compartilhar por link.
 2. **Telas:** T1 a T17 da seção 2, em desktop e celular. O layout, a composição e a forma de cada uma (página, modal, painel…) são decisão sua.
 3. **Estados:** os da seção 3 e os listados em cada tela.
 4. **Sistema de design:** componentes, tokens e temas definidos por você. Requisitos que vêm do produto:

@@ -4,7 +4,7 @@ Você vai desenhar as interfaces de um **editor de documentos colaborativo em bl
 
 - **Idioma da interface:** português do Brasil.
 - **Identidade visual:** própria. O produto segue o conceito de "páginas em blocos dentro de workspaces", mas não deve copiar o visual de nenhum produto existente.
-- **Prioridade:** desktop primeiro, com versões responsivas para tablet e celular.
+- **Prioridade:** desktop primeiro, com versões responsivas para celular. O **tablet** é um layout intermediário que sai do responsivo, sem telas próprias.
 - **Editor:** o conteúdo das páginas é editado com o BlockNote (blocos de texto, títulos, listas, checklists, citações, código). O design deve envolver o editor, sem redesenhar a edição de blocos em si: aplique o tema (fontes, cores e os rótulos dos cursores) e trate o editor como uma área real da tela.
 
 ---
@@ -195,7 +195,7 @@ A tela principal do produto.
   - **quantas subpáginas** vão junto, se houver;
   - que dá para restaurar pela Lixeira.
 - **Regras:**
-  - depois de arquivar, deve ser possível **desfazer** na hora (o que restaura a página);
+  - depois de arquivar, deve ser possível **desfazer** na hora (o que restaura a página). Desfazer **nunca falha** porque outra pessoa já restaurou: restaurar uma página que já voltou não faz nada e confirma do mesmo jeito. A ação some quando a confirmação de sucesso some. Só falha se a pessoa perdeu a permissão ou o workspace foi excluído nesse meio-tempo; aí vale o aviso de erro comum;
   - se a página arquivada estava aberta, o app sai dela (vai para o pai ou para T5).
 
 ### T9. Lixeira — `/workspaces/:workspaceId/trash`
@@ -269,7 +269,7 @@ A tela principal do produto.
   - Não mostra árvore, navegação do workspace nem ações de página.
 - **Ações:**
   - com link de Editor: editar o conteúdo em tempo real;
-  - escolher um apelido para aparecer na presença como **Convidado**;
+  - escolher um apelido para aparecer na presença. **"Convidado" é uma etiqueta ao lado do apelido** ("Ana · Convidado"), nunca o próprio nome. Sem apelido, aparece só "Convidado". Membros nunca levam a etiqueta. Vários convidados sem apelido se diferenciam pela cor;
   - criar conta (T1). Ter conta não dá acesso ao workspace; para isso é preciso ser adicionado como membro.
 - **Estados:**
   - link revogado, expirado **ou página enviada para a lixeira** durante o uso: o mesmo estado. O conteúdo fica somente leitura, com "Este link não está mais ativo". Não diga qual foi o motivo, assim como na T13;
@@ -296,7 +296,8 @@ A tela principal do produto.
   - só dá para adicionar quem **já tem conta**;
   - o workspace precisa ter **sempre pelo menos um owner**: rebaixar ou remover o último owner não pode ser possível (ação indisponível, com o motivo);
   - **ao vivo:** mudanças feitas por outro owner aparecem na hora;
-  - **sair do workspace:** só um **owner** pode, e só quando existe **outro owner**. Ele remove a si mesmo, como faria com outro membro. Mostre como "Sair do workspace" na linha da própria pessoa, com confirmação ("Você perde acesso a todas as páginas"); se ela for o único owner, a ação fica desabilitada com o motivo. Editores e viewers **não** podem sair sozinhos: precisam pedir a um owner;
+  - **sair do workspace:** só um **owner** pode, e só quando existe **outro owner**. Ele remove a si mesmo, como faria com outro membro. Mostre como "Sair do workspace" na linha da própria pessoa, com confirmação ("Você perde acesso a todas as páginas"); se ela for o único owner, a ação fica desabilitada com o motivo. Depois de sair, a pessoa vai para outro workspace dela ou, se não houver, para T3 (o mesmo destino de excluir um workspace, T15);
+  - **editores e viewers não podem sair sozinhos.** Pela regra da seção 1, a ação aparece **desabilitada**, com o motivo: "Peça a um owner para remover você";
   - na interface, use sempre **"Adicionar"**, nunca "convidar": não existe convite, a pessoa entra na hora;
   - **não existe** convite por email para quem não tem conta nem transferir propriedade (para passar o workspace a outra pessoa, o owner a torna owner e depois sai).
 - **Estados:**
@@ -327,7 +328,16 @@ A tela principal do produto.
   - **excluir a conta.**
 - **Regras:**
   - **trocar a senha encerra todas as sessões, inclusive a atual.** Avise antes de confirmar; depois, a pessoa vai para T2;
-  - **excluir a conta** também exclui **os workspaces que a pessoa criou**, com todas as páginas, mesmo que outras pessoas os usem. A confirmação precisa listar esses workspaces e pedir que a pessoa digite **EXCLUIR**. Não peça a senha: o back-end não a confere nessa ação, e pedir daria uma falsa sensação de segurança.
+  - **excluir a conta:** um workspace **nunca fica sem owner**. Antes de confirmar, o fluxo mostra o que acontece com cada workspace em que a pessoa é owner (o back-end devolve essa lista):
+    - **ela é a única integrante:** o workspace é excluído junto, com todas as páginas. A lista mostra quais;
+    - **ela é a única owner e há outros membros:** ela precisa **escolher quem vira owner**, entre os membros daquele workspace. Sem escolher para todos, não dá para excluir;
+    - **há outro owner:** nada a decidir; ela só sai.
+  - Quem criou o workspace não importa mais: o que conta é ser owner hoje.
+  - Feitas as escolhas, a confirmação pede que a pessoa digite **EXCLUIR**. Não peça a senha: o back-end não a confere nessa ação, e pedir daria uma falsa sensação de segurança.
+  - Erros possíveis ao confirmar, se algo mudou enquanto a pessoa decidia (alguém entrou ou saiu do workspace):
+    - "Escolha um novo owner antes de excluir a conta: <workspaces>";
+    - "O novo owner de <workspace> precisa ser membro do workspace".
+    - Nos dois casos, a lista é atualizada e a pessoa escolhe de novo.
 
 ### T17. Telas de sistema
 
@@ -376,7 +386,7 @@ A tela principal do produto.
 
 ## 5. Fora do escopo (não desenhar)
 
-Busca, comentários, notificações, menções, upload de imagens ou arquivos, templates, favoritos, convite por email para quem não tem conta, sair do workspace sendo editor ou viewer, transferir propriedade, esvaziar a lixeira e salvar versão manualmente. Nenhuma dessas funções existe no back-end.
+Busca, comentários, notificações, menções, upload de imagens ou arquivos, templates, favoritos, convite por email para quem não tem conta, transferir propriedade num passo só, esvaziar a lixeira e salvar versão manualmente. Nenhuma dessas funções existe no back-end.
 
 ---
 

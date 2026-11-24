@@ -5,6 +5,9 @@ import { generateToken, hashToken } from '../../lib/token.js'
 import * as docManager from '../collab/doc-manager.js'
 import * as eventsHub from '../events/events.hub.js'
 import { closeDeletedWorkspaces } from '../events/events.service.js'
+import * as membersRepository from '../members/members.repository.js'
+import * as pagesRepository from '../pages/pages.repository.js'
+import type { Transfer } from './users.repository.js'
 import * as repository from './users.repository.js'
 import type {
   CreateUserInput,
@@ -108,14 +111,68 @@ export async function updateUser(id: string, data: UpdateUserInput) {
   return user
 }
 
-export async function deleteUser(id: string) {
-  const user = await repository.deleteUser(id)
-  if (!user) throw new AppError(404, 'Usuário não encontrado')
-  // Fora do documento: a conta some de todas as páginas abertas, e os
-  // workspaces criados por ela (cascade em ownerId) levam as páginas junto
+/** Fora do documento: o que acontece com os workspaces se a conta sair. */
+export async function deletionCheck(id: string) {
+  const plan = await repository.planAccountDeletion(id)
+  return {
+    needsNewOwner: plan.needsNewOwner,
+    deletedWithAccount: plan.deletedWithAccount,
+  }
+}
+
+/**
+ * Fora do documento: o workspace nunca fica sem owner. Onde a pessoa é a
+ * única owner e há outros membros, ela precisa escolher quem assume
+ * (transfers); onde é a única integrante, o workspace sai junto com a conta.
+ */
+export async function deleteUser(id: string, transfers: Transfer[]) {
+  const result = await repository.deleteUser(id, transfers)
+
+  if (result.status === 'not-found') {
+    throw new AppError(404, 'Usuário não encontrado')
+  }
+  if (result.status === 'missing-owner') {
+    const names = result.workspaces.map((w) => w.name).join(', ')
+    throw new AppError(
+      409,
+      `Escolha um novo owner antes de excluir a conta: ${names}`,
+    )
+  }
+  if (result.status === 'invalid-owner') {
+    throw new AppError(
+      400,
+      `O novo owner de ${result.workspace.name} precisa ser membro do workspace`,
+    )
+  }
+
+  // A conta some de todas as páginas e canais abertos; os workspaces
+  // excluídos junto descartam os documentos e fecham os canais com 4404
   await docManager.disconnectUser(id, null, 4403, 'forbidden')
   await docManager.discardDeleted()
   eventsHub.disconnectUser(id, null, 4403, 'forbidden')
   await closeDeletedWorkspaces()
-  return user
+
+  for (const workspaceId of result.leftWorkspaceIds) {
+    eventsHub.publish(workspaceId, {
+      type: 'member.removed',
+      actorId: id,
+      userId: id,
+    })
+  }
+
+  // O novo owner tinha outro papel no ticket: reconecta com o papel novo
+  for (const { workspaceId, newOwnerId } of result.promoted) {
+    const pageIds = await pagesRepository.listIdsByWorkspace(workspaceId)
+    await docManager.disconnectUser(newOwnerId, pageIds, 4401, 'role changed')
+    const member = await membersRepository.findMember(workspaceId, newOwnerId)
+    if (member) {
+      eventsHub.publish(workspaceId, {
+        type: 'member.updated',
+        actorId: id,
+        member,
+      })
+    }
+  }
+
+  return result.user
 }

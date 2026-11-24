@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type {
   CreateUserInput,
+  DeleteUserInput,
   LoginInput,
   RefreshTokenInput,
   UpdateUserInput,
@@ -58,7 +59,18 @@ export async function updateUser(
   return reply.send(user)
 }
 
-export async function deleteUser(request: FastifyRequest, reply: FastifyReply) {
-  await service.deleteUser(request.user.sub)
+export async function deletionCheck(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const result = await service.deletionCheck(request.user.sub)
+  return reply.send(result)
+}
+
+export async function deleteUser(
+  request: FastifyRequest<{ Body: DeleteUserInput }>,
+  reply: FastifyReply,
+) {
+  await service.deleteUser(request.user.sub, request.body?.transfers ?? [])
   return reply.status(204).send()
 }

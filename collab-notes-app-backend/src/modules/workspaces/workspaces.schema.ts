@@ -11,7 +11,10 @@ export const updateWorkspaceSchema = createWorkspaceSchema
 export const workspaceResponseSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  ownerId: z.uuid(),
+  ownerId: z
+    .uuid()
+    .nullable()
+    .describe('Quem criou (null se a conta foi excluída)'),
   role: z.enum(['owner', 'editor', 'viewer']), // papel de quem fez a requisição
   createdAt: z.date(),
   updatedAt: z.date(),

@@ -25,9 +25,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DeleteUsers400,
   DeleteUsers404,
+  DeleteUsers409,
+  DeleteUsersBody,
   GetUsers200,
   GetUsers404,
+  GetUsersDeletionCheck200,
   PatchUsers200,
   PatchUsers401,
   PatchUsers404,
@@ -338,17 +342,17 @@ export const usePatchUsers = <TError = PatchUsers401 | PatchUsers404 | PatchUser
 }
 
 /**
- * Remove o usuário autenticado e os workspaces dos quais é dono.
+ * Remove o usuário autenticado. Onde ele é o único owner e há outros membros, `transfers` precisa indicar quem assume (veja /users/deletion-check); senão responde 409. Workspaces em que ele é o único integrante são excluídos junto.
  * @summary Deletar usuário
  */
-export const deleteUsers = async ( options?: Parameters<typeof http>[1]): Promise<null> => {
+export const deleteUsers = async (deleteUsersBody: DeleteUsersBody, options?: Parameters<typeof http>[1]): Promise<null> => {
 
   return http<null>(getDeleteUsersUrl(),
   {
     ...options,
-    method: 'DELETE'
-
-
+    method: 'DELETE',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deleteUsersBody)
   }
 );}
 
@@ -358,9 +362,9 @@ export const deleteUsers = async ( options?: Parameters<typeof http>[1]): Promis
 
 export const getDeleteUsersMutationKey = () => ['deleteUsers'] as const;
 
-export const getDeleteUsersMutationOptions = <TError = DeleteUsers404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUsers>>, TError,void, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteUsers>>, TError,void, TContext> => {
+export const getDeleteUsersMutationOptions = <TError = DeleteUsers400 | DeleteUsers404 | DeleteUsers409,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUsers>>, TError,DeleteUsersMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteUsers>>, TError,DeleteUsersMutationVariables, TContext> => {
 
 const mutationKey = getDeleteUsersMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -372,10 +376,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteUsers>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteUsers>>, DeleteUsersMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  deleteUsers(requestOptions)
+          return  deleteUsers(data,requestOptions)
         }
 
 
@@ -386,20 +390,20 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DeleteUsersMutationResult = NonNullable<Awaited<ReturnType<typeof deleteUsers>>>
-
-    export type DeleteUsersMutationError = DeleteUsers404
-
+    export type DeleteUsersMutationBody = DeleteUsersBody
+    export type DeleteUsersMutationError = DeleteUsers400 | DeleteUsers404 | DeleteUsers409
+    export type DeleteUsersMutationVariables = {data: DeleteUsersBody}
 
     /**
- * Remove o usuário autenticado e os workspaces dos quais é dono.
+ * Remove o usuário autenticado. Onde ele é o único owner e há outros membros, `transfers` precisa indicar quem assume (veja /users/deletion-check); senão responde 409. Workspaces em que ele é o único integrante são excluídos junto.
  * @summary Deletar usuário
  */
-export const useDeleteUsers = <TError = DeleteUsers404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUsers>>, TError,void, TContext>, request?: SecondParameter<typeof http>}
+export const useDeleteUsers = <TError = DeleteUsers400 | DeleteUsers404 | DeleteUsers409,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUsers>>, TError,DeleteUsersMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteUsers>>,
         TError,
-        void,
+        DeleteUsersMutationVariables,
         TContext
       > => {
       return useMutation(getDeleteUsersMutationOptions(options), queryClient);
@@ -629,3 +633,116 @@ export const usePostUsersLogout = <TError = unknown,
       > => {
       return useMutation(getPostUsersLogoutMutationOptions(options), queryClient);
     }
+    export const getGetUsersDeletionCheckUrl = () => {
+
+
+
+
+  return `/users/deletion-check`
+}
+
+/**
+ * Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.
+ * @summary O que acontece com os workspaces ao excluir a conta
+ */
+export const getUsersDeletionCheck = async ( options?: Parameters<typeof http>[1]): Promise<GetUsersDeletionCheck200> => {
+
+  return http<GetUsersDeletionCheck200>(getGetUsersDeletionCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUsersDeletionCheckQueryKey = () => {
+    return [
+    `/users/deletion-check`
+    ] as const;
+    }
+
+
+export const getGetUsersDeletionCheckQueryOptions = <TData = Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUsersDeletionCheckQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUsersDeletionCheck>>> = ({ signal }) => getUsersDeletionCheck({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetUsersDeletionCheckQueryResult = NonNullable<Awaited<ReturnType<typeof getUsersDeletionCheck>>>
+export type GetUsersDeletionCheckQueryError = unknown
+
+
+/**
+ * Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.
+ * @summary O que acontece com os workspaces ao excluir a conta
+ */
+export function useGetUsersDeletionCheck<TData = Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUsersDeletionCheck>>,
+          TError,
+          Awaited<ReturnType<typeof getUsersDeletionCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.
+ * @summary O que acontece com os workspaces ao excluir a conta
+ */
+export function useGetUsersDeletionCheck<TData = Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUsersDeletionCheck>>,
+          TError,
+          Awaited<ReturnType<typeof getUsersDeletionCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.
+ * @summary O que acontece com os workspaces ao excluir a conta
+ */
+export function useGetUsersDeletionCheck<TData = Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.
+ * @summary O que acontece com os workspaces ao excluir a conta
+ */
+export function useGetUsersDeletionCheck<TData = Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersDeletionCheck>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetUsersDeletionCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

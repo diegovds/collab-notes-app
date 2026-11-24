@@ -583,8 +583,8 @@ describe('deleted pages', () => {
     expect(await closeCode(socket)).toBe(4404)
   })
 
-  it('closes the pages of workspaces removed with the owner account', async () => {
-    const { owner, member, pageId } = await setup('editor')
+  it('reconnects the new owner with code 4401 when the owner deletes the account', async () => {
+    const { owner, member, workspaceId, pageId } = await setup('editor')
     const socket = await connectReady(pageId, member.user.id, 'editor')
     const closed = closeCode(socket)
 
@@ -592,10 +592,14 @@ describe('deleted pages', () => {
       method: 'DELETE',
       url: '/users',
       headers: owner.headers,
+      payload: {
+        transfers: [{ workspaceId, newOwnerId: member.user.id }],
+      },
     })
 
+    // A página continua existindo; o membro só pede um ticket com o papel novo
     expect(response.statusCode).toBe(204)
-    expect(await closed).toBe(4404)
+    expect(await closed).toBe(4401)
   })
 
   it('disconnects a deleted account from other workspaces with code 4403', async () => {

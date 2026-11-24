@@ -20,9 +20,12 @@ export const workspaces = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     name: varchar('name', { length: 120 }).notNull(),
-    ownerId: uuid('owner_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    // Fora do documento: só registra quem CRIOU. Quem manda é o papel owner
+    // em workspace_members (pode haver vários, e o criador pode ter saído).
+    // set null: excluir a conta do criador não leva o workspace junto.
+    ownerId: uuid('owner_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

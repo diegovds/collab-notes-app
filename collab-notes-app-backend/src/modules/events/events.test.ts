@@ -429,18 +429,28 @@ describe('member and workspace events', () => {
     expect(await closed).toBe(4404)
   })
 
-  it('closes the channel with code 4404 when the owner deletes the account', async () => {
+  it('announces the new owner and the departure when the owner deletes the account', async () => {
     const { owner, member, workspaceId } = await setup()
-    const { socket } = await listen(member.headers, workspaceId)
-    const closed = closeCode(socket)
+    const { socket, events } = await listen(member.headers, workspaceId)
 
     await app.inject({
       method: 'DELETE',
       url: '/users',
       headers: owner.headers,
+      payload: {
+        transfers: [{ workspaceId, newOwnerId: member.user.id }],
+      },
     })
 
-    expect(await closed).toBe(4404)
+    const updated = await waitFor(events, 'member.updated')
+    expect(updated.member).toMatchObject({
+      userId: member.user.id,
+      role: 'owner',
+    })
+    const removed = await waitFor(events, 'member.removed')
+    expect(removed.userId).toBe(owner.user.id)
+    expect(socket.readyState).toBe(socket.OPEN)
+    socket.terminate()
   })
 
   it('closes the channels of a deleted account with code 4403', async () => {

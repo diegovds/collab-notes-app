@@ -5,6 +5,8 @@ import { authenticate } from '../../middlewares/authenticate.js'
 import * as controller from './users.controller.js'
 import {
   createUserSchema,
+  deleteUserSchema,
+  deletionCheckResponseSchema,
   loginSchema,
   refreshTokenSchema,
   tokenResponseSchema,
@@ -135,6 +137,21 @@ export async function usersRoutes(instance: FastifyInstance) {
     controller.updateUser,
   )
 
+  app.get(
+    '/users/deletion-check',
+    {
+      onRequest: [authenticate],
+      schema: {
+        tags: ['Users'],
+        summary: 'O que acontece com os workspaces ao excluir a conta',
+        description:
+          'Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.',
+        response: { 200: deletionCheckResponseSchema },
+      },
+    },
+    controller.deletionCheck,
+  )
+
   app.delete(
     '/users',
     {
@@ -143,10 +160,13 @@ export async function usersRoutes(instance: FastifyInstance) {
         tags: ['Users'],
         summary: 'Deletar usuário',
         description:
-          'Remove o usuário autenticado e os workspaces dos quais é dono.',
+          'Remove o usuário autenticado. Onde ele é o único owner e há outros membros, `transfers` precisa indicar quem assume (veja /users/deletion-check); senão responde 409. Workspaces em que ele é o único integrante são excluídos junto.',
+        body: deleteUserSchema,
         response: {
           204: z.null().describe('Usuário deletado com sucesso'),
+          400: errorSchema,
           404: errorSchema,
+          409: errorSchema,
         },
       },
     },

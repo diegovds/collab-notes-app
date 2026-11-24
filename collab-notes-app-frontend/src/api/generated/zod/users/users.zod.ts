@@ -90,9 +90,20 @@ export const PatchUsersResponse = zod.object({
 })
 
 /**
- * Remove o usuário autenticado e os workspaces dos quais é dono.
+ * Remove o usuário autenticado. Onde ele é o único owner e há outros membros, `transfers` precisa indicar quem assume (veja /users/deletion-check); senão responde 409. Workspaces em que ele é o único integrante são excluídos junto.
  * @summary Deletar usuário
  */
+export const deleteUsersBodyTransfersItemWorkspaceIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const deleteUsersBodyTransfersItemNewOwnerIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const deleteUsersBodyTransfersDefault = [];
+
+export const DeleteUsersBody = zod.object({
+  "transfers": zod.array(zod.object({
+  "workspaceId": zod.uuid().regex(deleteUsersBodyTransfersItemWorkspaceIdRegExp),
+  "newOwnerId": zod.uuid().regex(deleteUsersBodyTransfersItemNewOwnerIdRegExp)
+})).default(deleteUsersBodyTransfersDefault)
+}).nullable()
+
 export const DeleteUsersResponse = zod.literal(null).nullable().describe('Usuário deletado com sucesso')
 
 /**
@@ -147,4 +158,29 @@ export const PostUsersLogoutBody = zod.object({
 })
 
 export const PostUsersLogoutResponse = zod.literal(null).nullable().describe('Sessão encerrada')
+
+/**
+ * Workspaces onde a pessoa é a única owner e há outros membros (precisam de um novo owner) e os que serão excluídos junto, por ela ser a única integrante.
+ * @summary O que acontece com os workspaces ao excluir a conta
+ */
+export const getUsersDeletionCheckResponseNeedsNewOwnerItemWorkspaceIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const getUsersDeletionCheckResponseNeedsNewOwnerItemCandidatesItemUserIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const getUsersDeletionCheckResponseDeletedWithAccountItemWorkspaceIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const GetUsersDeletionCheckResponse = zod.object({
+  "needsNewOwner": zod.array(zod.object({
+  "workspaceId": zod.uuid().regex(getUsersDeletionCheckResponseNeedsNewOwnerItemWorkspaceIdRegExp),
+  "name": zod.string(),
+  "candidates": zod.array(zod.object({
+  "userId": zod.uuid().regex(getUsersDeletionCheckResponseNeedsNewOwnerItemCandidatesItemUserIdRegExp),
+  "name": zod.string(),
+  "email": zod.string()
+}))
+})).describe('Escolha um novo owner entre os candidates de cada um'),
+  "deletedWithAccount": zod.array(zod.object({
+  "workspaceId": zod.uuid().regex(getUsersDeletionCheckResponseDeletedWithAccountItemWorkspaceIdRegExp),
+  "name": zod.string()
+})).describe('Workspaces em que a pessoa é a única integrante')
+})
 

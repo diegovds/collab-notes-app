@@ -61,7 +61,36 @@ export const tokenResponseSchema = z.object({
     .describe('Troca por um par novo em /users/refresh (30 dias, uso único)'),
 })
 
+// Fora do documento: para cada workspace onde a pessoa é a única owner e há
+// outros membros, quem passa a ser owner. O corpo é opcional: sem ele, o
+// Fastify entrega null (não undefined, então .default() não serviria).
+export const deleteUserSchema = z
+  .object({
+    transfers: z
+      .array(z.object({ workspaceId: z.uuid(), newOwnerId: z.uuid() }))
+      .default([]),
+  })
+  .nullish()
+
+const workspaceRefSchema = z.object({ workspaceId: z.uuid(), name: z.string() })
+
+export const deletionCheckResponseSchema = z.object({
+  needsNewOwner: z
+    .array(
+      workspaceRefSchema.extend({
+        candidates: z.array(
+          z.object({ userId: z.uuid(), name: z.string(), email: z.string() }),
+        ),
+      }),
+    )
+    .describe('Escolha um novo owner entre os candidates de cada um'),
+  deletedWithAccount: z
+    .array(workspaceRefSchema)
+    .describe('Workspaces em que a pessoa é a única integrante'),
+})
+
 export type CreateUserInput = z.infer<typeof createUserSchema>
 export type UpdateUserInput = z.infer<typeof updateUserSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>
+export type DeleteUserInput = z.infer<typeof deleteUserSchema>

@@ -29,6 +29,13 @@
       "when": 1795547797535,
       "tag": "0003_performance_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795556983099,
+      "tag": "0004_workspace_owner_set_null",
+      "breakpoints": true
     }
   ]
 }

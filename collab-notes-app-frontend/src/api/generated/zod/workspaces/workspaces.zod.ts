@@ -18,7 +18,7 @@ export const getWorkspacesResponseOwnerIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[
 export const GetWorkspacesResponseItem = zod.object({
   "id": zod.uuid().regex(getWorkspacesResponseIdRegExp),
   "name": zod.string(),
-  "ownerId": zod.uuid().regex(getWorkspacesResponseOwnerIdRegExp),
+  "ownerId": zod.uuid().regex(getWorkspacesResponseOwnerIdRegExp).nullable().describe('Quem criou (null se a conta foi excluída)'),
   "role": zod.enum(['owner', 'editor', 'viewer']),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -45,7 +45,7 @@ export const postWorkspacesResponseOwnerIdRegExp = new RegExp('^([0-9a-fA-F]{8}-
 export const PostWorkspacesResponse = zod.object({
   "id": zod.uuid().regex(postWorkspacesResponseIdRegExp),
   "name": zod.string(),
-  "ownerId": zod.uuid().regex(postWorkspacesResponseOwnerIdRegExp),
+  "ownerId": zod.uuid().regex(postWorkspacesResponseOwnerIdRegExp).nullable().describe('Quem criou (null se a conta foi excluída)'),
   "role": zod.enum(['owner', 'editor', 'viewer']),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -77,7 +77,7 @@ export const patchWorkspacesIdResponseOwnerIdRegExp = new RegExp('^([0-9a-fA-F]{
 export const PatchWorkspacesIdResponse = zod.object({
   "id": zod.uuid().regex(patchWorkspacesIdResponseIdRegExp),
   "name": zod.string(),
-  "ownerId": zod.uuid().regex(patchWorkspacesIdResponseOwnerIdRegExp),
+  "ownerId": zod.uuid().regex(patchWorkspacesIdResponseOwnerIdRegExp).nullable().describe('Quem criou (null se a conta foi excluída)'),
   "role": zod.enum(['owner', 'editor', 'viewer']),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})

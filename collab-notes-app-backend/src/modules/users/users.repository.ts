@@ -1,6 +1,11 @@
-import { and, eq, isNull, lt } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lt, ne } from 'drizzle-orm'
 import { db } from '../../db/client.js'
-import { refreshTokens, users } from '../../db/schema/index.js'
+import {
+  refreshTokens,
+  users,
+  workspaceMembers,
+  workspaces,
+} from '../../db/schema/index.js'
 
 type NewUser = typeof users.$inferInsert
 type UserUpdate = Partial<Pick<NewUser, 'name' | 'email' | 'password'>>
@@ -41,9 +46,137 @@ export function updateUser(id: string, data: UserUpdate) {
   })
 }
 
-export async function deleteUser(id: string) {
-  const [user] = await db.delete(users).where(eq(users.id, id)).returning()
-  return user ?? null
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+type Executor = typeof db | Transaction
+
+export type Transfer = { workspaceId: string; newOwnerId: string }
+
+/**
+ * Fora do documento: o que a exclusão da conta faz em cada workspace onde a
+ * pessoa é owner.
+ * - Há outro owner: nada (ela só sai).
+ * - Ela é a única integrante: o workspace é excluído junto.
+ * - Ela é a única owner e há outros membros: precisa escolher um novo owner
+ *   entre eles (candidates).
+ * Com `lock`, trava as linhas de owner de cada workspace (como members faz),
+ * para nenhuma troca de papel em paralelo mudar a conta no meio.
+ */
+export async function planAccountDeletion(
+  userId: string,
+  executor: Executor = db,
+  lock = false,
+) {
+  const memberships = await executor
+    .select({
+      workspaceId: workspaceMembers.workspaceId,
+      name: workspaces.name,
+      role: workspaceMembers.role,
+    })
+    .from(workspaceMembers)
+    .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+    .where(eq(workspaceMembers.userId, userId))
+    .orderBy(asc(workspaces.name))
+
+  const deletedWithAccount: { workspaceId: string; name: string }[] = []
+  const needsNewOwner: {
+    workspaceId: string
+    name: string
+    candidates: { userId: string; name: string; email: string }[]
+  }[] = []
+
+  for (const { workspaceId, name, role } of memberships) {
+    if (role !== 'owner') continue
+
+    const ownersQuery = executor
+      .select({ userId: workspaceMembers.userId })
+      .from(workspaceMembers)
+      .where(
+        and(
+          eq(workspaceMembers.workspaceId, workspaceId),
+          eq(workspaceMembers.role, 'owner'),
+        ),
+      )
+    const owners = lock ? await ownersQuery.for('update') : await ownersQuery
+    if (owners.some((owner) => owner.userId !== userId)) continue
+
+    const others = await executor
+      .select({ userId: users.id, name: users.name, email: users.email })
+      .from(workspaceMembers)
+      .innerJoin(users, eq(users.id, workspaceMembers.userId))
+      .where(
+        and(
+          eq(workspaceMembers.workspaceId, workspaceId),
+          ne(workspaceMembers.userId, userId),
+        ),
+      )
+      .orderBy(asc(users.name))
+
+    if (others.length === 0) deletedWithAccount.push({ workspaceId, name })
+    else needsNewOwner.push({ workspaceId, name, candidates: others })
+  }
+
+  return {
+    memberOf: memberships.map((m) => m.workspaceId),
+    deletedWithAccount,
+    needsNewOwner,
+  }
+}
+
+/**
+ * Exclui a conta numa transação: promove os novos owners escolhidos, exclui
+ * os workspaces em que ela era a única integrante e então a própria conta
+ * (as linhas de membro e os refresh tokens vão em cascata).
+ */
+export function deleteUser(id: string, transfers: Transfer[]) {
+  return db.transaction(async (tx) => {
+    const plan = await planAccountDeletion(id, tx, true)
+
+    const missing = plan.needsNewOwner.filter(
+      (w) => !transfers.some((t) => t.workspaceId === w.workspaceId),
+    )
+    if (missing.length > 0) {
+      return { status: 'missing-owner' as const, workspaces: missing }
+    }
+
+    const promoted: Transfer[] = []
+    for (const workspace of plan.needsNewOwner) {
+      const transfer = transfers.find(
+        (t) => t.workspaceId === workspace.workspaceId,
+      )
+      const valid = workspace.candidates.some(
+        (c) => c.userId === transfer?.newOwnerId,
+      )
+      if (!transfer || !valid) {
+        return { status: 'invalid-owner' as const, workspace }
+      }
+      await tx
+        .update(workspaceMembers)
+        .set({ role: 'owner' })
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, transfer.workspaceId),
+            eq(workspaceMembers.userId, transfer.newOwnerId),
+          ),
+        )
+      promoted.push(transfer)
+    }
+
+    const deletedIds = plan.deletedWithAccount.map((w) => w.workspaceId)
+    if (deletedIds.length > 0) {
+      await tx.delete(workspaces).where(inArray(workspaces.id, deletedIds))
+    }
+
+    const [user] = await tx.delete(users).where(eq(users.id, id)).returning()
+    if (!user) return { status: 'not-found' as const }
+
+    return {
+      status: 'deleted' as const,
+      user,
+      promoted,
+      // Workspaces que continuam existindo e de onde a pessoa saiu
+      leftWorkspaceIds: plan.memberOf.filter((w) => !deletedIds.includes(w)),
+    }
+  })
 }
 
 export async function createRefreshToken(data: {

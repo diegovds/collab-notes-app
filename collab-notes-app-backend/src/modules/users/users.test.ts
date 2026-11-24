@@ -1,9 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.js'
 import { db } from '../../db/client.js'
-import { refreshTokens, users, workspaces } from '../../db/schema/index.js'
+import {
+  refreshTokens,
+  users,
+  workspaceMembers,
+  workspaces,
+} from '../../db/schema/index.js'
+import type { WorkspaceRole } from '../../lib/access.js'
 import { hashPassword } from '../../lib/hash.js'
 import { generateToken, hashToken } from '../../lib/token.js'
 import { cleanupExpiredRefreshTokens } from './users.service.js'
@@ -535,27 +541,182 @@ describe('POST /users/logout', () => {
 })
 
 describe('DELETE /users', () => {
-  it('deletes the account and the workspaces it owns', async () => {
-    const { user, headers } = await registerAndLogin()
-    const [workspace] = await db
-      .insert(workspaces)
-      .values({ name: 'Meu workspace', ownerId: user.id })
-      .returning()
+  type Headers = { authorization: string }
 
+  async function createWorkspace(headers: Headers, name = 'Time') {
     const response = await app.inject({
+      method: 'POST',
+      url: '/workspaces',
+      headers,
+      payload: { name },
+    })
+    return response.json().id as string
+  }
+
+  async function addMember(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+  ) {
+    await db.insert(workspaceMembers).values({ workspaceId, userId, role })
+  }
+
+  function deleteAccount(headers: Headers, payload?: unknown) {
+    return app.inject({
       method: 'DELETE',
       url: '/users',
       headers,
+      ...(payload ? { payload: payload as Record<string, unknown> } : {}),
     })
-    expect(response.statusCode).toBe(204)
+  }
 
+  async function workspaceExists(id: string) {
+    const rows = await db
+      .select({ id: workspaces.id })
+      .from(workspaces)
+      .where(eq(workspaces.id, id))
+    return rows.length === 1
+  }
+
+  async function roleOf(workspaceId: string, userId: string) {
+    const [row] = await db
+      .select({ role: workspaceMembers.role })
+      .from(workspaceMembers)
+      .where(
+        and(
+          eq(workspaceMembers.workspaceId, workspaceId),
+          eq(workspaceMembers.userId, userId),
+        ),
+      )
+    return row?.role ?? null
+  }
+
+  it('deletes the account and the workspaces where it is the only member', async () => {
+    const { headers } = await registerAndLogin()
+    const workspaceId = await createWorkspace(headers)
+
+    const response = await deleteAccount(headers)
+
+    expect(response.statusCode).toBe(204)
     const profile = await app.inject({ method: 'GET', url: '/users', headers })
     expect(profile.statusCode).toBe(404)
+    expect(await workspaceExists(workspaceId)).toBe(false)
+  })
 
-    const remaining = await db
-      .select()
+  it('keeps a workspace that has another owner', async () => {
+    const owner = await registerAndLogin()
+    const coOwner = await registerAndLogin()
+    const workspaceId = await createWorkspace(owner.headers)
+    await addMember(workspaceId, coOwner.user.id, 'owner')
+
+    const response = await deleteAccount(owner.headers)
+
+    expect(response.statusCode).toBe(204)
+    expect(await workspaceExists(workspaceId)).toBe(true)
+    expect(await roleOf(workspaceId, coOwner.user.id)).toBe('owner')
+  })
+
+  it('keeps the workspace when its creator has already left', async () => {
+    const creator = await registerAndLogin()
+    const heir = await registerAndLogin()
+    const workspaceId = await createWorkspace(creator.headers)
+    await addMember(workspaceId, heir.user.id, 'owner')
+    await app.inject({
+      method: 'DELETE',
+      url: `/workspaces/${workspaceId}/members/${creator.user.id}`,
+      headers: creator.headers,
+    })
+
+    const response = await deleteAccount(creator.headers)
+
+    expect(response.statusCode).toBe(204)
+    expect(await workspaceExists(workspaceId)).toBe(true)
+    const [row] = await db
+      .select({ ownerId: workspaces.ownerId })
       .from(workspaces)
-      .where(eq(workspaces.id, workspace.id))
-    expect(remaining).toHaveLength(0)
+      .where(eq(workspaces.id, workspaceId))
+    expect(row.ownerId).toBeNull() // só registrava quem criou
+  })
+
+  it('refuses with 409 when it is the only owner of a workspace with other members', async () => {
+    const owner = await registerAndLogin()
+    const member = await registerAndLogin()
+    const workspaceId = await createWorkspace(owner.headers, 'Projeto X')
+    await addMember(workspaceId, member.user.id, 'editor')
+
+    const response = await deleteAccount(owner.headers)
+
+    expect(response.statusCode).toBe(409)
+    expect(response.json().message).toContain('Projeto X')
+    // Nada mudou: a conta e o workspace continuam
+    const profile = await app.inject({
+      method: 'GET',
+      url: '/users',
+      headers: owner.headers,
+    })
+    expect(profile.statusCode).toBe(200)
+    expect(await roleOf(workspaceId, owner.user.id)).toBe('owner')
+  })
+
+  it('promotes the chosen member and deletes the account', async () => {
+    const owner = await registerAndLogin()
+    const member = await registerAndLogin()
+    const workspaceId = await createWorkspace(owner.headers)
+    await addMember(workspaceId, member.user.id, 'viewer')
+
+    const response = await deleteAccount(owner.headers, {
+      transfers: [{ workspaceId, newOwnerId: member.user.id }],
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(await workspaceExists(workspaceId)).toBe(true)
+    expect(await roleOf(workspaceId, member.user.id)).toBe('owner')
+  })
+
+  it('rejects a new owner who is not a member with 400, changing nothing', async () => {
+    const owner = await registerAndLogin()
+    const member = await registerAndLogin()
+    const outsider = await registerAndLogin()
+    const workspaceId = await createWorkspace(owner.headers)
+    await addMember(workspaceId, member.user.id, 'editor')
+
+    const response = await deleteAccount(owner.headers, {
+      transfers: [{ workspaceId, newOwnerId: outsider.user.id }],
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(await roleOf(workspaceId, owner.user.id)).toBe('owner')
+    expect(await roleOf(workspaceId, member.user.id)).toBe('editor')
+  })
+
+  it('lists what happens to each workspace in GET /users/deletion-check', async () => {
+    const owner = await registerAndLogin()
+    const member = await registerAndLogin()
+    const shared = await createWorkspace(owner.headers, 'Compartilhado')
+    const solo = await createWorkspace(owner.headers, 'Só meu')
+    await addMember(shared, member.user.id, 'editor')
+    // Onde é só editor, nada a decidir
+    const others = await createWorkspace(member.headers, 'Do outro')
+    await addMember(others, owner.user.id, 'editor')
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/users/deletion-check',
+      headers: owner.headers,
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({
+      needsNewOwner: [
+        {
+          workspaceId: shared,
+          name: 'Compartilhado',
+          candidates: [
+            { userId: member.user.id, name: 'Ana', email: member.email },
+          ],
+        },
+      ],
+      deletedWithAccount: [{ workspaceId: solo, name: 'Só meu' }],
+    })
   })
 })

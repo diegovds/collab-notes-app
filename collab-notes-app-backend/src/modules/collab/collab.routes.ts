@@ -3,6 +3,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import type { RawData } from 'ws'
 import { z } from 'zod'
 import { authenticate } from '../../middlewares/authenticate.js'
+import * as shareLinks from '../share-links/share-links.service.js'
+import { findPageStatus } from './collab.persistence.js'
 import {
   collabParamsSchema,
   collabQuerySchema,
@@ -14,6 +16,18 @@ import * as docManager from './doc-manager.js'
 import { PageGoneError } from './shared-doc.js'
 
 const errorSchema = z.object({ message: z.string() })
+
+const SHARE_PREFIX = 'share:'
+
+// Membro: papel no workspace. Link: papel do link, se ainda estiver ativo.
+function currentRole(sub: string, pageId: string) {
+  if (!sub.startsWith(SHARE_PREFIX)) {
+    return service.currentMemberRole(sub, pageId)
+  }
+  const linkId = sub.slice(SHARE_PREFIX.length)
+  if (!z.uuid().safeParse(linkId).success) return null
+  return shareLinks.currentRole(linkId, pageId)
+}
 
 export async function collabRoutes(instance: FastifyInstance) {
   const app = instance.withTypeProvider<ZodTypeProvider>()
@@ -71,9 +85,22 @@ export async function collabRoutes(instance: FastifyInstance) {
           return
         }
 
+        // Fora do documento: página apagada (4404) vem antes de sem acesso
+        if (!(await findPageStatus(pageId))) {
+          socket.close(4404, 'page deleted')
+          return
+        }
+
+        // Fora do documento: confere o acesso de novo, com o papel atual
+        const role = await currentRole(payload.sub, pageId)
+        if (!role) {
+          socket.close(4403, 'forbidden')
+          return
+        }
+
         const shared = await docManager.acquire(pageId, request.log)
         socket.off('message', bufferEarly)
-        shared.addConnection(socket, payload.role, payload.sub)
+        shared.addConnection(socket, role, payload.sub)
         for (const data of early) {
           socket.emit('message', data, true)
         }

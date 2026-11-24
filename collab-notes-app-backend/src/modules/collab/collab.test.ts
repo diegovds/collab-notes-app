@@ -347,6 +347,41 @@ describe('membership changes', () => {
     expect(await closed).toBe(4401)
   })
 
+  it('rejects a still valid ticket of a removed member with code 4403', async () => {
+    const { owner, member, workspaceId, pageId } = await setup()
+    const ticket = ticketFor(member.user.id, pageId, 'editor')
+    await app.inject({
+      method: 'DELETE',
+      url: `/workspaces/${workspaceId}/members/${member.user.id}`,
+      headers: owner.headers,
+    })
+
+    const socket = await connect(pageId, ticket)
+
+    expect(await closeCode(socket)).toBe(4403)
+  })
+
+  it('uses the current role, not the one in the ticket', async () => {
+    const { owner, member, workspaceId, pageId } = await setup('editor')
+    const ticket = ticketFor(member.user.id, pageId, 'editor')
+    await app.inject({
+      method: 'PATCH',
+      url: `/workspaces/${workspaceId}/members/${member.user.id}`,
+      headers: owner.headers,
+      payload: { role: 'viewer' },
+    })
+
+    const socket = await connect(pageId, ticket)
+    const local = new Y.Doc()
+    local.getText('t').insert(0, 'papel antigo')
+    sendUpdate(socket, local)
+    await sleep(200)
+
+    const shared = await acquire(pageId, app.log)
+    expect(shared.doc.getText('t').toString()).toBe('')
+    socket.terminate()
+  })
+
   it('keeps the other people connected', async () => {
     const { owner, member, workspaceId, pageId } = await setup()
     const ownerSocket = await connect(

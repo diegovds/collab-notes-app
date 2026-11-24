@@ -13,9 +13,23 @@ Front-end do Collab Notes, um editor de documentos colaborativo em blocos: Next.
 
 Como usar o brief:
 - Cada tela implementada precisa cobrir as **informações, ações, regras e estados** listados para ela.
-- O brief diz **o que** cada tela faz, não **como** ela fica. Layout, composição, componentes e visual são decididos pela skill de design do front. Não trate as rotas e os exemplos do brief como layout obrigatório.
+- O brief diz **o que** cada tela faz, não **como** ela fica. O **como** está nas referências das telas (abaixo).
 - Não invente funções da seção 5 (busca, comentários, esvaziar lixeira, convite por email…). Elas não existem no back-end.
 - Se o brief e o back-end divergirem, ou se faltar algo no brief para implementar uma tela, avise e pergunte antes de seguir.
+
+## Referências das telas: `design_handoff_collab_notes/`
+
+**O visual de cada tela está em [design_handoff_collab_notes/](design_handoff_collab_notes/)**, o pacote de entrega do design. Leia antes de implementar ou alterar uma tela.
+
+- **[README.md](design_handoff_collab_notes/README.md):** as especificações, como layout, medidas, cores, tipografia, componentes, interações e estados. Também traz o **índice de telas por id** (`1a`, `2b`, `3c`…), que liga cada id às telas T1–T17 do brief.
+- **`screenshots/<id>.png`:** a imagem de cada tela e estado, para conferir o resultado.
+- **`design/*.dc.html`:** protótipos em HTML (canvas com todas as telas, app desktop, telas fora do app e celular). Para ver, sirva a pasta por HTTP (`npx serve design_handoff_collab_notes/design`) e abra `Collab Notes.dc.html`. A classe JS no fim de cada arquivo mostra os estados de cada tela.
+
+Como usar:
+- **Alta fidelidade:** recrie cores, tipografia, espaçamentos, textos e estados como estão, nos padrões deste projeto (Next, Tailwind, componentes reaproveitados). Os protótipos são **referência, não código para copiar**.
+- **Os blocos do editor não são redesenhados:** aplique só o tema do BlockNote (fontes, cores e rótulos dos cursores).
+- **Comportamento e regras vêm do brief; aparência vem do handoff.** Se os dois divergirem, por exemplo uma ação que o brief não prevê ou um texto diferente, avise e pergunte.
+- A pasta é material de referência: fica fora do lint (`biome.json`) e não deve ser importada pelo código.
 
 ## Padrões de código
 

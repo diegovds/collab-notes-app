@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '@/api/http'
-import { type SignUpValues, signUpSchema } from './schemas'
+import { type SignUpValues, signUpSchema } from '../schemas'
 import { useSignUp } from './use-sign-up'
 
 /**

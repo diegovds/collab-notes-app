@@ -4,7 +4,7 @@ import {
   postUsersLogin,
 } from '@/api/generated/endpoints/users/users'
 import { setTokens } from '@/lib/auth-tokens'
-import type { SignUpValues } from './schemas'
+import type { SignUpValues } from '../schemas'
 
 /**
  * Cria a conta e já entra (T1: a pessoa não passa pelo login).

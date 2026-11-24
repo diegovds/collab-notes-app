@@ -37,9 +37,28 @@ Como usar:
   - Exemplos: `/sign-up`, `/sign-in`, `/welcome`, `/workspaces/[workspaceId]`, `/workspaces/[workspaceId]/pages/[pageId]`, `/workspaces/[workspaceId]/trash`, `/workspaces/[workspaceId]/members`, `/workspaces/[workspaceId]/settings`, `/profile` e `/share/[token]`. O mapa completo, tela a tela, está no brief.
   - Parâmetros de query também em inglês (`?redirect=`, não `?redirecionar=`).
   - Só os **textos visíveis** (títulos, rótulos, mensagens) ficam em português.
+- **Organização das pastas:** cada área (auth, workspaces, pages, members, trash, history, share, profile…) tem as próprias pastas de componentes e hooks. Só o que é de uso geral fica fora delas.
+
+  ```
+  src/
+  ├── app/                    rotas (só montam a tela com componentes da área)
+  ├── components/             uso geral, em mais de uma área
+  │   ├── ui/                 Button, TextField, PasswordField, Banner…
+  │   └── layout/             molduras (AuthShell, usado por T1, T2, T3, T13 e T17)
+  ├── hooks/                  hooks de uso geral (sessão, WebSocket, papel…)
+  ├── features/<área>/
+  │   ├── components/         componentes só desta área (ex.: sign-up-form.tsx)
+  │   ├── hooks/              hooks só desta área (ex.: use-sign-up.ts, use-sign-up-form.ts)
+  │   └── schemas.ts          schemas Zod dos formulários da área
+  ├── api/                    mutator (http.ts) e código gerado pelo Orval
+  └── lib/                    utilitários sem React (ex.: auth-tokens.ts)
+  ```
+
+  - **Começa na área.** Um componente ou hook nasce dentro da área que o usa. Só sobe para `src/components/` ou `src/hooks/` quando uma **segunda área** precisar dele; aí é movido, não copiado.
+  - **Uma área não importa de outra.** Se `features/members` precisar de algo de `features/workspaces`, esse algo é de uso geral e sobe.
 - **Hooks:** a lógica sai dos componentes e vai para hooks; o componente cuida só de exibir e repassar eventos.
   - **O que vira hook:** busca e mutação de dados (embrulhando os hooks gerados pelo Orval), formulários (`useForm` + schema), sessão e tokens, conexões WebSocket (collab e eventos do workspace), permissões do papel atual, e qualquer estado ou efeito usado em mais de um lugar.
-  - **Nome e arquivo:** `useAlgumaCoisa`, em `use-alguma-coisa.ts`, ao lado do que usa (`src/features/<área>/`) ou em `src/hooks/` quando for compartilhado entre áreas.
+  - **Nome e arquivo:** `useAlgumaCoisa`, em `use-alguma-coisa.ts`, dentro de `src/features/<área>/hooks/` ou, se for de uso geral, em `src/hooks/` (ver "Organização das pastas").
   - **Uma responsabilidade por hook.** Um hook pode compor outros (por exemplo, `useSignUp` chama a mutação gerada e depois guarda os tokens).
   - **Regras dos hooks do React:** só no topo de componentes e de outros hooks, e com as dependências completas nos `useEffect`, `useMemo` e `useCallback`. O Biome cobra as duas coisas (`useHookAtTopLevel`, `useExhaustiveDependencies`).
   - **Efeitos só para sincronizar com o mundo de fora** (WebSocket, timers, APIs do navegador). Dado derivado se calcula durante o render; dado do servidor vem do TanStack Query, não de `useEffect` com `fetch`.
@@ -81,7 +100,7 @@ Como usar:
 
   - `useState` fica só para estado de **exibição** que não é dado do formulário, como mostrar ou ocultar a senha (`PasswordField`).
   - **Validação:** `mode: 'onSubmit'`. Os erros aparecem ao enviar; depois, cada campo se corrige enquanto a pessoa digita (o `reValidateMode` padrão).
-  - **Onde fica:** a lógica do formulário (`useForm`, envio, tratamento de erro, navegação) mora num hook `use<Algo>Form` em `src/features/<área>/`, e o componente só exibe. Exemplo: `useSignUpForm` + `SignUpForm`.
+  - **Onde fica:** a lógica do formulário (`useForm`, envio, tratamento de erro, navegação) mora num hook `use<Algo>Form` em `src/features/<área>/hooks/`, e o componente (em `src/features/<área>/components/`) só exibe. Exemplo: `useSignUpForm` + `SignUpForm`.
   - **Durante o envio:** os campos ficam `readOnly`, não `disabled`. Um campo desabilitado não recebe o foco do `setError(..., { shouldFocus: true })` quando a API recusa.
 
 ## Lint e formatação (Biome)

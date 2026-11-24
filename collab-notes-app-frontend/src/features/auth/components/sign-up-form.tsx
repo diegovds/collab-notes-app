@@ -5,7 +5,7 @@ import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
 import { PasswordField } from '@/components/ui/password-field'
 import { TextField } from '@/components/ui/text-field'
-import { useSignUpForm } from './use-sign-up-form'
+import { useSignUpForm } from '../hooks/use-sign-up-form'
 
 /** T1: formulário de cadastro (telas 5a–5d do handoff). */
 export function SignUpForm() {

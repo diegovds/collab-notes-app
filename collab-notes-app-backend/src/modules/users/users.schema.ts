@@ -5,10 +5,24 @@ import { z } from 'zod'
 export const userNameSchema = z.string().min(2).max(120)
 export const userEmailSchema = z.email().max(255).toLowerCase()
 
+// O bcrypt só usa os primeiros 72 bytes: além disso, duas senhas com o mesmo
+// começo valeriam igual. O max(72) em caracteres aparece no Swagger (e no Zod
+// gerado do front); a checagem em bytes pega acentos e emojis, que ocupam
+// mais de um byte. Só para senha nova: login e senha atual não têm limite,
+// para não trancar contas criadas antes desta regra.
+const PASSWORD_MAX_BYTES = 72
+export const newPasswordSchema = z
+  .string()
+  .min(6)
+  .max(PASSWORD_MAX_BYTES)
+  .refine((value) => Buffer.byteLength(value, 'utf8') <= PASSWORD_MAX_BYTES, {
+    message: `A senha pode ter no máximo ${PASSWORD_MAX_BYTES} bytes`,
+  })
+
 export const createUserSchema = z.object({
   name: userNameSchema,
   email: userEmailSchema,
-  password: z.string().min(6),
+  password: newPasswordSchema,
 })
 
 export const loginSchema = z.object({
@@ -21,7 +35,7 @@ export const updateUserSchema = z
     name: userNameSchema.optional(),
     email: userEmailSchema.optional(),
     currentPassword: z.string().min(6).optional(),
-    newPassword: z.string().min(6).optional(),
+    newPassword: newPasswordSchema.optional(),
   })
   .refine(
     (data) => Boolean(data.newPassword) === Boolean(data.currentPassword),

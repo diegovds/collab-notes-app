@@ -19,13 +19,14 @@ export const postUsersBodyEmailMax = 255;
 
 export const postUsersBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
 export const postUsersBodyPasswordMin = 6;
+export const postUsersBodyPasswordMax = 72;
 
 
 
 export const PostUsersBody = zod.object({
   "name": zod.string().min(postUsersBodyNameMin).max(postUsersBodyNameMax),
   "email": zod.email().max(postUsersBodyEmailMax).regex(postUsersBodyEmailRegExp),
-  "password": zod.string().min(postUsersBodyPasswordMin)
+  "password": zod.string().min(postUsersBodyPasswordMin).max(postUsersBodyPasswordMax)
 })
 
 export const postUsersResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
@@ -66,6 +67,7 @@ export const patchUsersBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)
 export const patchUsersBodyCurrentPasswordMin = 6;
 
 export const patchUsersBodyNewPasswordMin = 6;
+export const patchUsersBodyNewPasswordMax = 72;
 
 
 
@@ -73,7 +75,7 @@ export const PatchUsersBody = zod.object({
   "name": zod.string().min(patchUsersBodyNameMin).max(patchUsersBodyNameMax).optional(),
   "email": zod.email().max(patchUsersBodyEmailMax).regex(patchUsersBodyEmailRegExp).optional(),
   "currentPassword": zod.string().min(patchUsersBodyCurrentPasswordMin).optional(),
-  "newPassword": zod.string().min(patchUsersBodyNewPasswordMin).optional()
+  "newPassword": zod.string().min(patchUsersBodyNewPasswordMin).max(patchUsersBodyNewPasswordMax).optional()
 })
 
 export const patchUsersResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');

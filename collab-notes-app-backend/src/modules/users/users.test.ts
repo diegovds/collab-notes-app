@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.js'
 import { db } from '../../db/client.js'
 import { refreshTokens, users, workspaces } from '../../db/schema/index.js'
+import { hashPassword } from '../../lib/hash.js'
 import { generateToken, hashToken } from '../../lib/token.js'
 import { cleanupExpiredRefreshTokens } from './users.service.js'
 
@@ -153,6 +154,28 @@ describe('POST /users', () => {
     expect(response.statusCode).toBe(400)
   })
 
+  it('accepts a password with exactly 72 bytes', async () => {
+    const { response } = await register(uniqueEmail(), 'a'.repeat(72))
+
+    expect(response.statusCode).toBe(201)
+  })
+
+  it('rejects a password longer than the 72 bytes bcrypt uses', async () => {
+    const { response } = await register(uniqueEmail(), 'a'.repeat(73))
+
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('counts bytes, not characters, in the password limit', async () => {
+    // 20 emojis: 40 unidades UTF-16 (passa no max de caracteres), 80 bytes
+    const password = '🔒'.repeat(20)
+    expect(password.length).toBeLessThan(72)
+
+    const { response } = await register(uniqueEmail(), password)
+
+    expect(response.statusCode).toBe(400)
+  })
+
   it('rejects an invalid body with 400', async () => {
     const response = await app.inject({
       method: 'POST',
@@ -289,6 +312,31 @@ describe('PATCH /users', () => {
     })
 
     expect(response.statusCode).toBe(409)
+  })
+
+  it('rejects a new password longer than 72 bytes with 400', async () => {
+    const { password, headers } = await registerAndLogin()
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { currentPassword: password, newPassword: 'a'.repeat(73) },
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('still logs in with a password longer than 72 bytes', async () => {
+    // Conta criada antes da regra (direto no banco): o login não pode trancar
+    const email = uniqueEmail()
+    const long = 'a'.repeat(100)
+    await db
+      .insert(users)
+      .values({ name: 'Ana', email, password: await hashPassword(long) })
+
+    const response = await login(email, long)
+
+    expect(response.statusCode).toBe(200)
   })
 
   it('rejects a name longer than 120 characters with 400', async () => {

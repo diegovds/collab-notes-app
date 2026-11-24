@@ -356,7 +356,7 @@ A tela principal do produto.
 | Campo | Regra |
 |---|---|
 | Nome do usuário | 2 a 120 caracteres |
-| Senha | mínimo 6 |
+| Senha | 6 a 72 caracteres e no máximo 72 bytes: acentos e emojis ocupam mais de um byte, então uma senha com eles pode passar do limite antes dos 72 caracteres |
 | Nome do workspace | 1 a 120 caracteres |
 | Título da página | 1 a 255 caracteres (padrão "Sem título") |
 | Ícone da página | um emoji (até 32 caracteres) ou nenhum |

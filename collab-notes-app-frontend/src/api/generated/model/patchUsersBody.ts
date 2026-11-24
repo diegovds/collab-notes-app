@@ -19,6 +19,9 @@ export type PatchUsersBody = {
   email?: string;
   /** @minLength 6 */
   currentPassword?: string;
-  /** @minLength 6 */
+  /**
+     * @minLength 6
+     * @maxLength 72
+     */
   newPassword?: string;
 };

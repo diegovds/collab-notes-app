@@ -32,3 +32,18 @@ export function clearSession() {
     localStorage.removeItem(KEY)
   } catch {}
 }
+
+/**
+ * Avisa quando a sessão começa ou acaba em OUTRA aba (evento `storage`).
+ * Mudanças nesta aba não avisam de propósito: quem entra, sai ou perde a
+ * sessão aqui já navega por conta própria (login, Sair, setOnSessionLost),
+ * e um guard reagindo junto disputaria a navegação (ex.: mandaria a
+ * /sign-in sem o aviso de sessão expirada).
+ */
+export function subscribeSession(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) onChange()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
+}

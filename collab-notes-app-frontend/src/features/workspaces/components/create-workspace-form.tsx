@@ -6,10 +6,23 @@ import { TextField } from '@/components/ui/text-field'
 import { useCreateWorkspaceForm } from '../hooks/use-create-workspace-form'
 import { WORKSPACE_NAME_HINT } from '../schemas'
 
-/** Criar workspace: o campo de nome e o botão (T3; a T7 reaproveita). */
-export function CreateWorkspaceForm() {
-  const { register, errors, onSubmit, isSubmitting } = useCreateWorkspaceForm()
+type CreateWorkspaceFormProps =
+  /** Boas-vindas (T3): campo grande e botão de largura total */
+  | { variant?: 'page'; onCancel?: never }
+  /** Modal (T7): campo de modal, Cancelar e Criar à direita */
+  | { variant: 'dialog'; onCancel: () => void }
+
+/** Criar workspace: o campo de nome e o botão (T3 e T7). */
+export function CreateWorkspaceForm({
+  variant = 'page',
+  onCancel,
+}: CreateWorkspaceFormProps) {
+  const dialog = variant === 'dialog'
+  const { register, errors, onSubmit, isSubmitting } = useCreateWorkspaceForm(
+    dialog ? { navigation: 'push', onCreated: onCancel } : {},
+  )
   const serverError = errors.root?.server?.message
+  const submitLabel = isSubmitting ? 'Criando workspace…' : 'Criar workspace'
 
   return (
     <>
@@ -19,20 +32,38 @@ export function CreateWorkspaceForm() {
         noValidate
         onSubmit={onSubmit}
         aria-busy={isSubmitting}
-        className={`flex flex-col gap-4 ${isSubmitting ? 'opacity-60' : ''}`}
+        className={`flex flex-col ${dialog ? 'gap-3.5' : 'gap-4'} ${isSubmitting ? 'opacity-60' : ''}`}
       >
         <TextField
-          label="Nome do workspace"
+          label={dialog ? 'Nome' : 'Nome do workspace'}
           autoComplete="off"
+          // O modal abre para digitar o nome
+          autoFocus={dialog}
+          compact={dialog}
           readOnly={isSubmitting}
-          hint={WORKSPACE_NAME_HINT}
+          hint={
+            dialog
+              ? `${WORKSPACE_NAME_HINT}. Você será owner.`
+              : WORKSPACE_NAME_HINT
+          }
           error={errors.name?.message}
           {...register('name')}
         />
 
-        <Button type="submit" size="lg" block disabled={isSubmitting}>
-          {isSubmitting ? 'Criando workspace…' : 'Criar workspace'}
-        </Button>
+        {dialog ? (
+          <div className="mt-1.5 flex justify-end gap-2">
+            <Button variant="ghost" className="px-3" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {submitLabel}
+            </Button>
+          </div>
+        ) : (
+          <Button type="submit" size="lg" block disabled={isSubmitting}>
+            {submitLabel}
+          </Button>
+        )}
       </form>
     </>
   )

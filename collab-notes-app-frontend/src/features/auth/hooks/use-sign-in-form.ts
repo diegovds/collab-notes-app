@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '@/api/http'
+import { errorMessage } from '@/lib/error-message'
 import { type SignInValues, signInSchema } from '../schemas'
 import { useSignIn } from './use-sign-in'
 
@@ -33,11 +34,7 @@ export function useSignInForm(defaultEmail = '') {
         error instanceof ApiError &&
         (error.status === 401 || error.status === 400)
       form.setError('root.server', {
-        message: isCredentials
-          ? INVALID_CREDENTIALS
-          : error instanceof ApiError
-            ? error.message
-            : 'Não foi possível conectar. Verifique a internet e tente de novo.',
+        message: isCredentials ? INVALID_CREDENTIALS : errorMessage(error),
       })
     }
   })

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '@/api/http'
+import { errorMessage } from '@/lib/error-message'
 import { type SignUpValues, signUpSchema } from '../schemas'
 import { useSignUp } from './use-sign-up'
 
@@ -43,12 +44,7 @@ export function useSignUpForm() {
         )
         return
       }
-      form.setError('root.server', {
-        message:
-          error instanceof ApiError
-            ? error.message
-            : 'Não foi possível conectar. Verifique a internet e tente de novo.',
-      })
+      form.setError('root.server', { message: errorMessage(error) })
     }
   })
 

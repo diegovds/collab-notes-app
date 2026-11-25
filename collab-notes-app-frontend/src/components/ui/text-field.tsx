@@ -8,11 +8,13 @@ export type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   error?: ReactNode
   /** Elemento dentro do campo, à direita (ex.: Mostrar/Ocultar) */
   trailing?: ReactNode
+  /** Campo de modal (38px, raio 7, fundo da tela) em vez do de 44px */
+  compact?: boolean
 }
 
 /**
  * Campo das telas de formulário (handoff: telas fora do app). Rótulo de 13px
- * acima, campo de 44px com raio 8, texto de 15px; foco com borda accent, erro
+ * acima, campo de 44px com raio 8, texto de 15px (`compact`: o campo dos modais); foco com borda accent, erro
  * com borda danger e a mensagem de 12,5px abaixo, ligada por aria-describedby.
  */
 export function TextField({
@@ -20,6 +22,7 @@ export function TextField({
   hint,
   error,
   trailing,
+  compact = false,
   className = '',
   ...input
 }: TextFieldProps) {
@@ -34,7 +37,8 @@ export function TextField({
       </label>
       <div
         className={[
-          'flex h-11 items-center gap-2 rounded-lg border bg-surface pr-1.5 pl-3',
+          'flex items-center gap-2 border pr-1.5 pl-3',
+          compact ? 'bg-bg h-9.5 rounded-[7px]' : 'bg-surface h-11 rounded-lg',
           error ? 'border-danger' : 'border-line focus-within:border-accent',
         ].join(' ')}
       >
@@ -43,7 +47,7 @@ export function TextField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className="text-fg placeholder:text-fg3 h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none disabled:cursor-not-allowed"
+          className={`text-fg placeholder:text-fg3 h-full min-w-0 flex-1 bg-transparent outline-none disabled:cursor-not-allowed ${compact ? 'text-sm' : 'text-[15px]'}`}
         />
         {trailing}
       </div>

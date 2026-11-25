@@ -1,3 +1,5 @@
+import { workspacePath } from './routes'
+
 /**
  * Último workspace usado, só neste navegador (brief, T2): o back-end não
  * registra. Quem abre um workspace grava; o login lê para saber para onde ir.
@@ -28,5 +30,5 @@ export function workspaceHome(workspaces: { id: string }[]) {
   const lastId = getLastWorkspaceId()
   const target =
     workspaces.find((workspace) => workspace.id === lastId) ?? workspaces[0]
-  return target ? `/workspaces/${target.id}` : '/welcome'
+  return target ? workspacePath(target.id) : '/welcome'
 }

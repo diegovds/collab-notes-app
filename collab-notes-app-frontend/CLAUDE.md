@@ -45,6 +45,13 @@ Como usar:
   - Os guards (`src/components/layout/route-guards.tsx`, lógica em `src/hooks/use-require-session.ts` e `use-guest-only.ts`) leem a marca de sessão do localStorage (`useHasSession`); o servidor do Next não vê a sessão. Eles **renderizam a tela enquanto não se sabe** (servidor e hidratação), para o Next ter a casca estática da navegação instantânea (`cacheComponents`); devolver `null` no servidor faz o Next acusar erro no console.
   - Reagem a login e logout em **outra aba** (evento `storage`). Na mesma aba não reagem: quem entra, sai ou perde a sessão já navega por conta própria, e o guard disputaria a navegação (por exemplo, tiraria o aviso de sessão expirada do `/sign-in?reason=expired`).
   - O guard só decide a navegação; quem protege os dados é o back-end (401/403).
+- **Telas dentro de um workspace** (`src/app/(app)/workspaces/[workspaceId]/`):
+  - O `layout.tsx` monta o `AppShell` (`src/components/layout/app-shell.tsx`) com a barra lateral (T4). No celular, ela vira a gaveta aberta pelo ☰ do `AreaHeader` (`useNavDrawer`). Telas de área (Início, Lixeira, Membros, Configurações) começam pelo `AreaHeader` ("Workspace / Área").
+  - **URL só dentro de `<Suspense>`:** com `cacheComponents`, `useParams` e `usePathname` numa rota dinâmica suspendem na pré-renderização. Cada tela tem um componente que lê a URL e os dados (ex.: `WorkspaceHome`) e um skeleton com as **mesmas partes** e dado nenhum (ex.: `WorkspaceHomeSkeleton`), que é o `fallback`. O skeleton **não** lê a URL: quem precisa dela recebe por prop do componente de dentro do Suspense. Ler fora dele faz o Next acusar erro no console.
+  - O workspace e o papel vêm de `useCurrentWorkspace` (a lista de workspaces; não há GET de um só), que também grava o último workspace usado. Workspace fora da lista: `notFound()`.
+  - Caminhos das telas: `src/lib/routes.ts` (`workspacePath`, `pagePath`…); nenhum link monta a URL à mão.
+  - Peças gerais: `Modal` (`<dialog>` nativo), `Popover` (menus, fechados por `useDismiss`), `toast` (`src/hooks/use-toast.ts`, aviso depois das ações) e `RoleLabel` (o selo de papel).
+  - **Altura de linha:** o protótipo do handoff usa `line-height: normal`. O `AppShell` herda `leading-[normal]`, e quem usa `text-sm`/`text-lg` (que trazem altura própria) escreve `text-sm/[normal]` onde a medida importa.
 - **Organização das pastas:** cada área (auth, workspaces, pages, members, trash, history, share, profile…) tem as próprias pastas de componentes e hooks. Só o que é de uso geral fica fora delas.
 
   ```

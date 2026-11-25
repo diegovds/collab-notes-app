@@ -34,15 +34,22 @@ type PresenceAvatarProps = {
   hue: number
   /** 28 na barra da página; 24 em listas */
   size?: 24 | 28
+  /** Anel na cor do fundo, para separar os avatares de uma pilha */
+  ring?: boolean
 }
 
 /** Avatar com iniciais: o back-end não guarda foto. */
-export function PresenceAvatar({ name, hue, size = 28 }: PresenceAvatarProps) {
+export function PresenceAvatar({
+  name,
+  hue,
+  size = 28,
+  ring = true,
+}: PresenceAvatarProps) {
   return (
     <span
       title={name}
       style={hueStyle(hue)}
-      className={`${PERSON_BG} ring-bg grid shrink-0 place-items-center rounded-full font-semibold ring-2 ${
+      className={`${PERSON_BG} ${ring ? 'ring-bg ring-2' : ''} grid shrink-0 place-items-center rounded-full font-semibold ${
         size === 28 ? 'size-7 text-[11px]' : 'size-6 text-[10px]'
       }`}
     >
@@ -54,6 +61,18 @@ export function PresenceAvatar({ name, hue, size = 28 }: PresenceAvatarProps) {
 /** Pilha de avatares: sobreposição de −6px, anel de 2px na cor do fundo. */
 export function AvatarStack({ children }: { children: ReactNode }) {
   return <span className="flex -space-x-1.5">{children}</span>
+}
+
+/** O "+2" no fim de uma pilha: quantas pessoas não couberam. */
+export function AvatarOverflow({ count }: { count: number }) {
+  return (
+    <span
+      title={`Mais ${count}`}
+      className="bg-hover text-fg2 ring-bg grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-2"
+    >
+      +{count}
+    </span>
+  )
 }
 
 type PresenceCursorProps = { name: string; hue: number }

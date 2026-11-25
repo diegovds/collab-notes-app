@@ -1,15 +1,29 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
-import { ApiError } from '@/api/http'
+import { errorMessage } from '@/lib/error-message'
+import { workspacePath } from '@/lib/routes'
 import { type CreateWorkspaceValues, createWorkspaceSchema } from '../schemas'
 import { useCreateWorkspace } from './use-create-workspace'
+
+type Options = {
+  /**
+   * Boas-vindas (T3): troca a tela (`replace`), para o Voltar não levar de
+   * novo a ela. Modal (T7): uma navegação comum (`push`).
+   */
+  navigation?: 'replace' | 'push'
+  /** Chamado depois de criar, antes de navegar (ex.: fechar o modal) */
+  onCreated?: () => void
+}
 
 /**
  * Formulário de criar workspace (T3 e T7). Depois de criar, vai para o
  * início do workspace novo (T5). Estado todo no React Hook Form.
  */
-export function useCreateWorkspaceForm() {
+export function useCreateWorkspaceForm({
+  navigation = 'replace',
+  onCreated,
+}: Options = {}) {
   const router = useRouter()
   const createWorkspace = useCreateWorkspace()
 
@@ -22,14 +36,10 @@ export function useCreateWorkspaceForm() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const workspace = await createWorkspace.mutateAsync(values)
-      router.replace(`/workspaces/${workspace.id}`)
+      onCreated?.()
+      router[navigation](workspacePath(workspace.id))
     } catch (error) {
-      form.setError('root.server', {
-        message:
-          error instanceof ApiError
-            ? error.message
-            : 'Não foi possível conectar. Verifique a internet e tente de novo.',
-      })
+      form.setError('root.server', { message: errorMessage(error) })
     }
   })
 

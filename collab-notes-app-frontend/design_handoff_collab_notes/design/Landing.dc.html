@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"><style>body{margin:0}a{color:oklch(0.5 0.1 195)}a:hover{color:oklch(0.4 0.1 195)}</style></helmet>
+<div style="{{ rootStyle }}">
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:0 auto;padding:{{ headPad }};box-sizing:border-box">
+    <span style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-.01em"><span style="width:24px;height:24px;border-radius:6px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:700 9.5px 'Space Mono',monospace">CN</span>Collab Notes</span>
+    <nav style="display:flex;align-items:center;gap:8px">
+      <a style="height:36px;display:flex;align-items:center;padding:0 12px;border-radius:7px;color:var(--fg);font-size:14px;font-weight:500;text-decoration:none" style-hover="background:var(--hover)">Entrar</a>
+      <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><a style="height:36px;display:flex;align-items:center;padding:0 14px;border-radius:7px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:600;text-decoration:none">Criar conta</a></sc-if>
+    </nav>
+  </header>
+
+  <section style="max-width:1120px;margin:0 auto;padding:{{ heroPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:{{ heroGap }}px">
+    <div style="display:flex;flex-direction:column;gap:20px;max-width:760px">
+      <span style="font:400 11px 'Space Mono',monospace;color:var(--fg3);text-transform:uppercase;letter-spacing:.08em">Editor de documentos colaborativo</span>
+      <h1 style="margin:0;font-size:{{ h1 }}px;line-height:1.04;font-weight:700;letter-spacing:-.035em;text-wrap:balance">Páginas que a equipe escreve junto, ao mesmo tempo.</h1>
+      <p style="margin:0;max-width:600px;font-size:{{ lead }}px;line-height:1.55;color:var(--fg2);text-wrap:pretty">Organize documentos em blocos numa árvore de páginas dentro de workspaces. Cada pessoa vê os cursores das outras enquanto edita, e as versões são gravadas sozinhas.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">
+        <a style="height:46px;display:flex;align-items:center;padding:0 22px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:15px;font-weight:600;text-decoration:none">Criar conta</a>
+        <a style="height:46px;display:flex;align-items:center;padding:0 20px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:15px;font-weight:500;text-decoration:none">Já tenho conta</a>
+      </div>
+    </div>
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+      <div style="width:1120px;height:700px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -20px rgba(10,30,30,.28)">
+        <div style="width:1280px;height:800px;transform:scale(.875);transform-origin:0 0"><dc-import name="Pagina" theme="{{ theme }}" mode="edit" conn="synced" role="owner" hint-size="1280px,800px" style="width:1280px;height:800px"></dc-import></div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}">
+      <div style="align-self:center;width:300px;height:650px;border-radius:30px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 60px -16px rgba(10,30,30,.3)">
+        <div style="width:390px;height:844px;transform:scale(.7692);transform-origin:0 0"><dc-import name="Mobile" theme="{{ theme }}" screen="page" hint-size="390px,844px" style="width:390px;height:844px"></dc-import></div>
+      </div>
+    </sc-if>
+  </section>
+
+  <section style="border-top:1px solid var(--line);background:var(--side)">
+    <div style="max-width:1120px;margin:0 auto;padding:{{ featPad }};box-sizing:border-box;display:grid;grid-template-columns:{{ featCols }};gap:{{ featGap }}">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="height:96px;display:flex;align-items:center;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px">
+          <span>reduzir o tempo de <span style="background:color-mix(in oklch, var(--p1) 24%, transparent)">onboarding</span><span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p1)"><span style="position:absolute;left:-2px;bottom:100%;background:var(--p1);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:4px 4px 4px 0;white-space:nowrap">Marina</span></span> em 4 min<span style="position:relative;display:inline-block;width:0;height:1.25em;vertical-align:-0.25em;border-left:2px solid var(--p6);margin-left:1px"><span style="position:absolute;left:-2px;top:100%;background:var(--p6);color:var(--pfg);font:600 11px/1 'Schibsted Grotesk',sans-serif;padding:3px 6px;border-radius:0 4px 4px 4px;white-space:nowrap">Rafael</span></span></span>
+        </div>
+        <h2 style="margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em">Edição em tempo real</h2>
+        <p style="margin:0;font-size:14.5px;line-height:1.6;color:var(--fg2)">Várias pessoas na mesma página, cada uma com sua cor. Sem conexão, você continua escrevendo e as edições são enviadas quando ela voltar.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="height:96px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13.5px">
+          <span style="display:flex;align-items:center;gap:8px"><span style="flex:1">🗺️ Roadmap 2027</span><span style="padding:2px 7px;border-radius:5px;background:var(--fg);color:var(--bg);font:400 9.5px 'Space Mono',monospace">OWNER</span></span>
+          <span style="display:flex;align-items:center;gap:8px;padding-left:18px"><span style="flex:1">📅 Planejamento Q1</span><span style="padding:2px 7px;border-radius:5px;border:1px solid var(--fg3);font:400 9.5px 'Space Mono',monospace">EDITOR</span></span>
+          <span style="display:flex;align-items:center;gap:8px;padding-left:18px;color:var(--fg2)"><span style="flex:1">Planejamento Q2</span><span style="padding:2px 7px;border-radius:5px;border:1px dashed var(--fg3);font:400 9.5px 'Space Mono',monospace">LEITOR</span></span>
+        </div>
+        <h2 style="margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em">Workspaces e papéis</h2>
+        <p style="margin:0;font-size:14.5px;line-height:1.6;color:var(--fg2)">Páginas e subpáginas numa árvore que você reorganiza arrastando. Cada membro é owner, editor ou leitor.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="height:96px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
+          <span style="display:flex;justify-content:space-between;padding:5px 8px;border-radius:6px;font-size:13.5px"><span>14:32</span><span style="font:400 11px 'Space Mono',monospace;color:var(--fg3)">12,4 KB</span></span>
+          <span style="display:flex;justify-content:space-between;padding:5px 8px;border-radius:6px;background:var(--active);font-size:13.5px;font-weight:600"><span>11:47</span><span style="font:700 10px 'Space Mono',monospace;color:var(--accent)">PRÉVIA</span></span>
+          <span style="display:flex;justify-content:space-between;padding:5px 8px;border-radius:6px;font-size:13.5px"><span>09:05</span><span style="font:400 11px 'Space Mono',monospace;color:var(--fg3)">9,6 KB</span></span>
+        </div>
+        <h2 style="margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em">Histórico e lixeira</h2>
+        <p style="margin:0;font-size:14.5px;line-height:1.6;color:var(--fg2)">Versões gravadas automaticamente, para ver e restaurar como cópia. Páginas arquivadas vão para a lixeira e voltam quando você quiser.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="height:96px;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">
+          <span style="display:block;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font:11.5px 'Space Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">notes.atlas.app/share/q8Zr2Lk4vN0p</span>
+          <span style="font:400 10.5px 'Space Mono',monospace;color:var(--fg2)">LEITOR · EXPIRA EM 7 DIAS</span>
+        </div>
+        <h2 style="margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em">Links para uma página</h2>
+        <p style="margin:0;font-size:14.5px;line-height:1.6;color:var(--fg2)">Mostre uma página a quem não é membro, para ler ou editar, com validade opcional. Revogue quando quiser.</p>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1120px;margin:0 auto;padding:{{ ctaPad }};box-sizing:border-box;display:flex;flex-direction:{{ ctaDir }};align-items:{{ ctaAlign }};justify-content:space-between;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:{{ ctaH }}px;line-height:1.1;font-weight:700;letter-spacing:-.025em;text-wrap:balance">Crie seu primeiro workspace.</h2><p style="margin:0;font-size:15px;line-height:1.55;color:var(--fg2)">Você vira owner e adiciona as pessoas pelo email da conta delas.</p></div>
+    <a style="flex:none;height:46px;display:flex;align-items:center;justify-content:center;padding:0 22px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:15px;font-weight:600;text-decoration:none">Criar conta</a>
+  </section>
+
+  <footer style="border-top:1px solid var(--line)">
+    <div style="max-width:1120px;margin:0 auto;padding:{{ footPad }};box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--fg3)">
+      <span>Collab Notes</span>
+      <span style="display:flex;gap:16px"><a style="color:var(--fg2);text-decoration:none">Entrar</a><a style="color:var(--fg2);text-decoration:none">Criar conta</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const HUES=[25,60,95,135,165,200,240,275,310,345];
+const THEMES={
+  light:{'--bg':'oklch(0.99 0.002 195)','--side':'oklch(0.97 0.004 195)','--surface':'#fff','--line':'oklch(0.91 0.006 195)','--hover':'oklch(0.94 0.005 195)','--active':'oklch(0.925 0.012 195)','--fg':'oklch(0.22 0.012 195)','--fg2':'oklch(0.44 0.012 195)','--fg3':'oklch(0.6 0.01 195)','--accent':'oklch(0.5 0.1 195)','--accent-fg':'#fff','--pfg':'#fff'},
+  dark:{'--bg':'oklch(0.2 0.006 195)','--side':'oklch(0.175 0.006 195)','--surface':'oklch(0.24 0.007 195)','--line':'oklch(0.3 0.008 195)','--hover':'oklch(0.26 0.008 195)','--active':'oklch(0.29 0.02 195)','--fg':'oklch(0.94 0.005 195)','--fg2':'oklch(0.74 0.008 195)','--fg3':'oklch(0.57 0.01 195)','--accent':'oklch(0.78 0.1 195)','--accent-fg':'oklch(0.18 0.02 195)','--pfg':'oklch(0.18 0.01 195)'}
+};
+HUES.forEach((h,i)=>{THEMES.light['--p'+i]=`oklch(0.56 0.16 ${h})`;THEMES.dark['--p'+i]=`oklch(0.8 0.12 ${h})`;});
+class Component extends DCLogic {
+  renderVals() {
+    const theme=this.props.theme==='dark'?'dark':'light', c=!!this.props.compact;
+    return {
+      theme, wide:!c, narrow:c,
+      rootStyle:{...THEMES[theme],width:'100%',minHeight:'100%',background:'var(--bg)',color:'var(--fg)',fontFamily:"'Schibsted Grotesk',system-ui,sans-serif"},
+      headPad:c?'16px 20px':'22px 32px', heroPad:c?'28px 20px 48px':'72px 32px 96px', heroGap:c?40:64,
+      h1:c?40:76, lead:c?16.5:19,
+      featPad:c?'48px 20px':'80px 32px', featCols:c?'1fr':'repeat(4,minmax(0,1fr))', featGap:c?'40px':'32px',
+      ctaPad:c?'56px 20px':'96px 32px', ctaDir:c?'column':'row', ctaAlign:c?'stretch':'center', ctaH:c?30:40,
+      footPad:c?'20px':'24px 32px'
+    };
+  }
+}
+</script>
+</body>
+</html>

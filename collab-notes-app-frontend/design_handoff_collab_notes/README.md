@@ -10,6 +10,7 @@ Para ver os designs, abra `design/Collab Notes.dc.html` num navegador (servido p
 - `Pagina.dc.html`: app logado no desktop (props `theme`, `view`, `mode`, `conn`, `role`, `panel`, `sub`, `toast`…).
 - `Telas.dc.html`: telas fora do app (auth, boas-vindas, página pública, link inválido, sistema), com `compact` para celular.
 - `Mobile.dc.html`: app logado no celular (390 × 844).
+- `Landing.dc.html`: landing page da rota `/` (props `theme`, `compact`).
 
 A lógica de cada estado está na classe JS no fim de cada arquivo (`renderVals`, `p2Vals`, `p3Vals`), útil como mapa de estados.
 
@@ -27,6 +28,14 @@ A lógica de cada estado está na classe JS no fim de cada arquivo (`renderVals`
 - **4a** T7 · **4b–4c** T15 · **4d–4j** T16 (perfil, erros, troca de senha, excluir conta: pendente, pronto, 2 erros de concorrência)
 - **5a–5h** T1/T2 · **5i** T3 · **5j–5n** T12 · **5o** T13 · **5p–5q** T17
 - **6a–6o** celular
+- **7a–7c** landing page `/` (desktop claro, escuro, celular)
+
+## Landing page (`/`)
+- Só para visitantes. Com sessão ativa, `/` redireciona para o último workspace usado (localStorage) ou para T3, se não houver nenhum.
+- Estrutura: topo (marca, Entrar, Criar conta) · hero (rótulo mono, título 76/700 com letter-spacing −0.035em, lead 19, CTAs de 46px) · imagem do produto (T6 real, 1120 × 700, raio 14) · 4 blocos de função sobre fundo `--side`, cada um com um trecho de UI real · CTA final · rodapé.
+- No celular: título 40, blocos em 1 coluna, imagem do produto com a tela T6 de celular (300 × 650).
+- A imagem do produto deve ser uma captura estática ou um componente sem interação, não o editor ao vivo.
+- Os textos descrevem só funções que existem no back-end. Não acrescentar números, depoimentos ou planos.
 
 ## Layout
 
@@ -157,5 +166,5 @@ Cores em oklch (CSS nativo). Fonte única para os dois temas:
 - `screenshots/`: uma imagem por tela, com o mesmo id do canvas (`1b.png`, `3h.png`…). Desktop em 1280 × 800 (1×); celular em 390 × 844 (2×). Use o índice de telas acima para achar cada uma.
 - `brief.md`: brief de produto e regras (fonte da verdade do comportamento).
 - `design/Collab Notes.dc.html`: canvas com todas as telas.
-- `design/Pagina.dc.html`, `design/Telas.dc.html`, `design/Mobile.dc.html`: componentes das telas.
+- `design/Pagina.dc.html`, `design/Telas.dc.html`, `design/Mobile.dc.html`, `design/Landing.dc.html`: componentes das telas.
 - `design/support.js`: runtime necessário para abrir os `.dc.html` no navegador.

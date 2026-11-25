@@ -45,3 +45,7 @@ next-env.d.ts
 # (auditoria do instalador: Gen "Critical Risk", Snyk "Med Risk")
 /.agents/skills/design-taste-frontend/
 /.claude/skills/design-taste-frontend
+
+# design-taste-frontend: histórico dos sorteios, gate e perfis do Chrome (local)
+/.taste-skill/
+/shots/

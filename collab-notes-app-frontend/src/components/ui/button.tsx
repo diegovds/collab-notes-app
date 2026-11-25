@@ -1,11 +1,17 @@
 import type { ComponentProps } from 'react'
 
-type ButtonProps = ComponentProps<'button'> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-  /** sm 32 (barra) · md 34 (modais) · lg 44 (formulários e celular) */
-  size?: 'sm' | 'md' | 'lg'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+/** sm 32 (barra) · md 34 (modais) · lg 44 (formulários e celular) */
+type ButtonSize = 'sm' | 'md' | 'lg'
+
+type ButtonStyle = {
+  variant?: ButtonVariant
+  size?: ButtonSize
   block?: boolean
+  className?: string
 }
+
+type ButtonProps = ComponentProps<'button'> & ButtonStyle
 
 // Tipos de botão do handoff (README, "Botões")
 const VARIANTS = {
@@ -21,11 +27,30 @@ const SIZES = {
   lg: 'h-11 rounded-lg px-4 text-[14.5px]',
 } as const
 
-export function Button({
+/**
+ * Classes do botão, para usar também num link com cara de botão
+ * (`<Link className={buttonClass({ size: 'lg' })}>`).
+ */
+export function buttonClass({
   variant = 'primary',
   size = 'md',
   block = false,
   className = '',
+}: ButtonStyle = {}) {
+  return [
+    'inline-flex cursor-pointer items-center justify-center gap-2 disabled:cursor-not-allowed',
+    VARIANTS[variant],
+    SIZES[size],
+    block ? 'w-full' : '',
+    className,
+  ].join(' ')
+}
+
+export function Button({
+  variant,
+  size,
+  block,
+  className,
   type = 'button',
   ...props
 }: ButtonProps) {
@@ -33,13 +58,7 @@ export function Button({
     <button
       type={type}
       {...props}
-      className={[
-        'inline-flex cursor-pointer items-center justify-center gap-2 disabled:cursor-not-allowed',
-        VARIANTS[variant],
-        SIZES[size],
-        block ? 'w-full' : '',
-        className,
-      ].join(' ')}
+      className={buttonClass({ variant, size, block, className })}
     />
   )
 }

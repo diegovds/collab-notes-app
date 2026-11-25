@@ -7,8 +7,6 @@
  */
 
 export type PostUsersLogin200 = {
-  /** Token de acesso (JWT, 15 minutos) */
-  token: string;
-  /** Troca por um par novo em /users/refresh (30 dias, uso único) */
-  refreshToken: string;
+  /** Quando o token de acesso (cookie cn_access) vence. Renove antes em /users/refresh. */
+  expiresAt: string;
 };

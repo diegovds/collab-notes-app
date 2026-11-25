@@ -1,3 +1,4 @@
+import fastifyCookie from '@fastify/cookie'
 import fastifyCors from '@fastify/cors'
 import fastifyJwt from '@fastify/jwt'
 import fastifySwagger from '@fastify/swagger'
@@ -13,6 +14,7 @@ import {
 } from 'fastify-type-provider-zod'
 import { env } from './config/env.js'
 import { AppError } from './lib/app-error.js'
+import { ACCESS_COOKIE } from './lib/auth-cookies.js'
 import { routes } from './routes/index.js'
 
 // pino-pretty é devDependency: só em desenvolvimento. Produção mantém JSON.
@@ -39,9 +41,17 @@ export function buildApp() {
     origin: env.WEB_URL,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    // Fora do documento: o front envia os cookies de sessão (credentials)
+    credentials: true,
   })
 
-  app.register(fastifyJwt, { secret: env.JWT_SECRET_KEY })
+  // Fora do documento: o token de acesso vem do cookie cn_access; o header
+  // Authorization continua aceito (testes, Swagger, clientes fora do navegador)
+  app.register(fastifyCookie)
+  app.register(fastifyJwt, {
+    secret: env.JWT_SECRET_KEY,
+    cookie: { cookieName: ACCESS_COOKIE, signed: false },
+  })
 
   // Limita o tamanho de cada mensagem WebSocket (1 MB)
   app.register(fastifyWebsocket, {

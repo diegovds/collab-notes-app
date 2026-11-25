@@ -51,7 +51,7 @@ Como usar:
   │   ├── hooks/              hooks só desta área (ex.: use-sign-up.ts, use-sign-up-form.ts)
   │   └── schemas.ts          schemas Zod dos formulários da área
   ├── api/                    mutator (http.ts) e código gerado pelo Orval
-  └── lib/                    utilitários sem React (ex.: auth-tokens.ts)
+  └── lib/                    utilitários sem React (ex.: session.ts)
   ```
 
   - **Começa na área.** Um componente ou hook nasce dentro da área que o usa. Só sobe para `src/components/` ou `src/hooks/` quando uma **segunda área** precisar dele; aí é movido, não copiado.
@@ -121,9 +121,10 @@ O `biome.json` reproduz o preset de Next.js do [`@rocketseat/eslint-config`](htt
 Fica em [../collab-notes-app-backend](../collab-notes-app-backend). As regras e decisões estão no [CLAUDE.md](../collab-notes-app-backend/CLAUDE.md) dele, e a API está documentada no Swagger, em `/docs` com o back-end rodando. Pontos que afetam o front:
 
 - **Autenticação:**
-  - token de acesso JWT de 15 min no header `Authorization`;
-  - refresh token de 30 dias em `POST /users/refresh`, que faz rotação: cada uso devolve um par novo, e o antigo deixa de valer;
-  - trocar a senha derruba todas as sessões.
+  - **os tokens são cookies `httpOnly` gravados pelo back-end:** `cn_access` (15 min) e `cn_refresh` (30 dias). O front **nunca lê, guarda nem envia token à mão**: o mutator usa `credentials: 'include'`, e o navegador manda os cookies;
+  - login e refresh respondem só `{ expiresAt }`, a validade do acesso. O front guarda essa validade (`src/lib/session.ts`) para saber se há sessão e para renovar **antes** de vencer, sem gerar 401;
+  - `POST /users/refresh` faz rotação: cada uso grava um par novo, e o antigo deixa de valer (reusar um antigo derruba todas as sessões);
+  - trocar a senha, sair e excluir a conta apagam os cookies.
 - **WebSockets:** o navegador não manda `Authorization` no WebSocket, então os dois canais usam um **ticket de 60 s** na query string. Peça um ticket novo a cada reconexão.
   - **Conteúdo da página:** `POST /collab/ticket` → `/collab/:pageId?ticket=`.
     - Yjs + `y-websocket`, com o fragmento XML `'document-store'` passado ao BlockNote.
@@ -158,8 +159,8 @@ npm run api:generate  # Orval: regera src/api/generated a partir do Swagger (bac
 | Arquivo | Papel |
 |---|---|
 | `orval.config.ts` | Gera `src/api/generated/endpoints` (hooks do TanStack Query), `model` (tipos) e `zod` (schemas). Entrada: `ORVAL_INPUT` ou `http://localhost:3333/docs/json`. |
-| `src/api/http.ts` | Mutator único: URL base, `Authorization`, renovação do token (uma vez por aba, e em fila entre abas pela Web Locks API, porque reusar um refresh token derruba todas as sessões), `ApiError` com a `message` da API. `setOnSessionExpired` define o que fazer quando a sessão não pode ser renovada. |
-| `src/lib/auth-tokens.ts` | Token de acesso só em memória; refresh token no `localStorage`. |
+| `src/api/http.ts` | Mutator único: URL base e `credentials: 'include'` (o navegador envia os cookies de sessão). Renova **antes** de o acesso vencer: uma vez por aba, e em fila entre abas pela Web Locks API (quem chega depois e vê que outra aba já renovou não renova de novo, porque reusar um refresh token derruba todas as sessões). Erros viram `ApiError`, com a `message` da API. `setOnSessionLost` define o que fazer sem sessão (`missing`) ou com a sessão vencida (`expired`). Rotas públicas (cadastro, login, refresh, logout, link público) ficam de fora. |
+| `src/lib/session.ts` | Só a validade do acesso (`collab-notes:session-expires-at` no `localStorage`). Nunca guarda token. |
 | `src/app/providers.tsx` | `QueryClientProvider`: `staleTime` de 30 s, sem retentativa em erros 4xx, Devtools só em desenvolvimento. |
 | `.env.local` / `.env.example` | `NEXT_PUBLIC_API_URL`. É embutida no build, então precisa existir antes do `next build`. |
 

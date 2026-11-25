@@ -43,10 +43,8 @@ import type {
   PostUsersLogin200,
   PostUsersLogin401,
   PostUsersLoginBody,
-  PostUsersLogoutBody,
   PostUsersRefresh200,
-  PostUsersRefresh401,
-  PostUsersRefreshBody
+  PostUsersRefresh401
 } from '../../model';
 
 import { http } from '../../../http';
@@ -417,7 +415,7 @@ export const useDeleteUsers = <TError = DeleteUsers400 | DeleteUsers404 | Delete
 }
 
 /**
- * Retorna um token de acesso (15 minutos) e um refresh token (30 dias).
+ * Grava dois cookies httpOnly: cn_access (token de acesso, 15 minutos) e cn_refresh (refresh token, 30 dias, só em /users). O corpo traz só quando o acesso vence.
  * @summary Autenticar usuário
  */
 export const postUsersLogin = async (postUsersLoginBody: PostUsersLoginBody, options?: Parameters<typeof http>[1]): Promise<PostUsersLogin200> => {
@@ -470,7 +468,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostUsersLoginMutationVariables = {data: PostUsersLoginBody}
 
     /**
- * Retorna um token de acesso (15 minutos) e um refresh token (30 dias).
+ * Grava dois cookies httpOnly: cn_access (token de acesso, 15 minutos) e cn_refresh (refresh token, 30 dias, só em /users). O corpo traz só quando o acesso vence.
  * @summary Autenticar usuário
  */
 export const usePostUsersLogin = <TError = PostUsersLogin401,
@@ -492,17 +490,17 @@ export const usePostUsersLogin = <TError = PostUsersLogin401,
 }
 
 /**
- * Troca o refresh token por um par novo. O refresh token enviado deixa de valer; reutilizá-lo derruba todas as sessões do usuário.
+ * Lê o refresh token do cookie cn_refresh e grava um par novo nos cookies. O refresh token usado deixa de valer; reutilizá-lo derruba todas as sessões do usuário. Falhando, apaga os cookies.
  * @summary Renovar o token de acesso
  */
-export const postUsersRefresh = async (postUsersRefreshBody: PostUsersRefreshBody, options?: Parameters<typeof http>[1]): Promise<PostUsersRefresh200> => {
+export const postUsersRefresh = async ( options?: Parameters<typeof http>[1]): Promise<PostUsersRefresh200> => {
 
   return http<PostUsersRefresh200>(getPostUsersRefreshUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(postUsersRefreshBody)
+    method: 'POST'
+
+
   }
 );}
 
@@ -513,8 +511,8 @@ export const postUsersRefresh = async (postUsersRefreshBody: PostUsersRefreshBod
 export const getPostUsersRefreshMutationKey = () => ['postUsersRefresh'] as const;
 
 export const getPostUsersRefreshMutationOptions = <TError = PostUsersRefresh401,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersRefresh>>, TError,PostUsersRefreshMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof postUsersRefresh>>, TError,PostUsersRefreshMutationVariables, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersRefresh>>, TError,void, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof postUsersRefresh>>, TError,void, TContext> => {
 
 const mutationKey = getPostUsersRefreshMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -526,10 +524,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postUsersRefresh>>, PostUsersRefreshMutationVariables> = (props) => {
-          const {data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postUsersRefresh>>, void> = () => {
 
-          return  postUsersRefresh(data,requestOptions)
+
+          return  postUsersRefresh(requestOptions)
         }
 
 
@@ -540,20 +538,20 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PostUsersRefreshMutationResult = NonNullable<Awaited<ReturnType<typeof postUsersRefresh>>>
-    export type PostUsersRefreshMutationBody = PostUsersRefreshBody
+
     export type PostUsersRefreshMutationError = PostUsersRefresh401
-    export type PostUsersRefreshMutationVariables = {data: PostUsersRefreshBody}
+
 
     /**
- * Troca o refresh token por um par novo. O refresh token enviado deixa de valer; reutilizá-lo derruba todas as sessões do usuário.
+ * Lê o refresh token do cookie cn_refresh e grava um par novo nos cookies. O refresh token usado deixa de valer; reutilizá-lo derruba todas as sessões do usuário. Falhando, apaga os cookies.
  * @summary Renovar o token de acesso
  */
 export const usePostUsersRefresh = <TError = PostUsersRefresh401,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersRefresh>>, TError,PostUsersRefreshMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersRefresh>>, TError,void, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postUsersRefresh>>,
         TError,
-        PostUsersRefreshMutationVariables,
+        void,
         TContext
       > => {
       return useMutation(getPostUsersRefreshMutationOptions(options), queryClient);
@@ -567,17 +565,17 @@ export const usePostUsersRefresh = <TError = PostUsersRefresh401,
 }
 
 /**
- * Revoga o refresh token. O token de acesso atual continua válido até expirar (no máximo 15 minutos).
+ * Revoga o refresh token do cookie cn_refresh e apaga os dois cookies. Um token de acesso copiado antes continuaria válido até expirar (no máximo 15 minutos).
  * @summary Encerrar a sessão
  */
-export const postUsersLogout = async (postUsersLogoutBody: PostUsersLogoutBody, options?: Parameters<typeof http>[1]): Promise<null> => {
+export const postUsersLogout = async ( options?: Parameters<typeof http>[1]): Promise<null> => {
 
   return http<null>(getPostUsersLogoutUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(postUsersLogoutBody)
+    method: 'POST'
+
+
   }
 );}
 
@@ -588,8 +586,8 @@ export const postUsersLogout = async (postUsersLogoutBody: PostUsersLogoutBody, 
 export const getPostUsersLogoutMutationKey = () => ['postUsersLogout'] as const;
 
 export const getPostUsersLogoutMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersLogout>>, TError,PostUsersLogoutMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof postUsersLogout>>, TError,PostUsersLogoutMutationVariables, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersLogout>>, TError,void, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof postUsersLogout>>, TError,void, TContext> => {
 
 const mutationKey = getPostUsersLogoutMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -601,10 +599,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postUsersLogout>>, PostUsersLogoutMutationVariables> = (props) => {
-          const {data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postUsersLogout>>, void> = () => {
 
-          return  postUsersLogout(data,requestOptions)
+
+          return  postUsersLogout(requestOptions)
         }
 
 
@@ -615,20 +613,20 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PostUsersLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof postUsersLogout>>>
-    export type PostUsersLogoutMutationBody = PostUsersLogoutBody
+
     export type PostUsersLogoutMutationError = unknown
-    export type PostUsersLogoutMutationVariables = {data: PostUsersLogoutBody}
+
 
     /**
- * Revoga o refresh token. O token de acesso atual continua válido até expirar (no máximo 15 minutos).
+ * Revoga o refresh token do cookie cn_refresh e apaga os dois cookies. Um token de acesso copiado antes continuaria válido até expirar (no máximo 15 minutos).
  * @summary Encerrar a sessão
  */
 export const usePostUsersLogout = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersLogout>>, TError,PostUsersLogoutMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postUsersLogout>>, TError,void, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postUsersLogout>>,
         TError,
-        PostUsersLogoutMutationVariables,
+        void,
         TContext
       > => {
       return useMutation(getPostUsersLogoutMutationOptions(options), queryClient);

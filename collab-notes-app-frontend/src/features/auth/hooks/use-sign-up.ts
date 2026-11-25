@@ -3,7 +3,7 @@ import {
   postUsers,
   postUsersLogin,
 } from '@/api/generated/endpoints/users/users'
-import { setTokens } from '@/lib/auth-tokens'
+import { setSessionExpiresAt } from '@/lib/session'
 import type { SignUpValues } from '../schemas'
 
 /**
@@ -17,12 +17,12 @@ export function useSignUp() {
     mutationFn: async (values: SignUpValues) => {
       const user = await postUsers(values)
       try {
-        setTokens(
-          await postUsersLogin({
-            email: values.email,
-            password: values.password,
-          }),
-        )
+        // O back-end grava os cookies de sessão; aqui fica só a validade
+        const { expiresAt } = await postUsersLogin({
+          email: values.email,
+          password: values.password,
+        })
+        setSessionExpiresAt(expiresAt)
         return { user, signedIn: true as const }
       } catch {
         return { user, signedIn: false as const }

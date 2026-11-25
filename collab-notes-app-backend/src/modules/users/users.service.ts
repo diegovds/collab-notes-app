@@ -1,5 +1,9 @@
 import type { FastifyInstance } from 'fastify'
 import { AppError } from '../../lib/app-error.js'
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_TTL_SECONDS,
+} from '../../lib/auth-cookies.js'
 import { hashPassword, verifyPassword } from '../../lib/hash.js'
 import { generateToken, hashToken } from '../../lib/token.js'
 import * as docManager from '../collab/doc-manager.js'
@@ -15,15 +19,17 @@ import type {
   UpdateUserInput,
 } from './users.schema.js'
 
-const ACCESS_TOKEN_TTL = '15m'
-const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 dias
-
 const INVALID_REFRESH_MESSAGE = 'Refresh token inválido ou expirado'
 
+/**
+ * Emite um par novo. Quem chama grava os dois em cookies (auth-cookies.ts);
+ * o corpo da resposta leva só `expiresAt`, a validade do token de acesso,
+ * para o front renovar antes de vencer (ele não lê os cookies).
+ */
 async function issueTokens(app: FastifyInstance, userId: string) {
   const token = app.jwt.sign(
     { sub: userId, typ: 'access' },
-    { expiresIn: ACCESS_TOKEN_TTL },
+    { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
   )
 
   // O refresh token não é JWT: é aleatório e só o hash vai para o banco
@@ -31,10 +37,11 @@ async function issueTokens(app: FastifyInstance, userId: string) {
   await repository.createRefreshToken({
     userId,
     tokenHash: hashToken(refreshToken),
-    expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+    expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000),
   })
 
-  return { token, refreshToken }
+  const expiresAt = new Date(Date.now() + ACCESS_TOKEN_TTL_SECONDS * 1000)
+  return { token, refreshToken, expiresAt }
 }
 
 export async function login(app: FastifyInstance, data: LoginInput) {
@@ -46,7 +53,12 @@ export async function login(app: FastifyInstance, data: LoginInput) {
 }
 
 /** Troca um refresh token por um par novo. O antigo deixa de valer (rotação). */
-export async function refresh(app: FastifyInstance, refreshToken: string) {
+export async function refresh(
+  app: FastifyInstance,
+  refreshToken: string | undefined,
+) {
+  // Sem o cookie (nunca entrou, ou já saiu): mesma resposta de token inválido
+  if (!refreshToken) throw new AppError(401, INVALID_REFRESH_MESSAGE)
   const tokenHash = hashToken(refreshToken)
   const consumed = await repository.consumeRefreshToken(tokenHash)
 
@@ -68,8 +80,9 @@ export function cleanupExpiredRefreshTokens() {
   return repository.deleteExpiredRefreshTokens()
 }
 
-/** Idempotente: token inexistente ou já revogado não gera erro. */
-export async function logout(refreshToken: string) {
+/** Idempotente: sem token, token inexistente ou já revogado não gera erro. */
+export async function logout(refreshToken: string | undefined) {
+  if (!refreshToken) return
   await repository.consumeRefreshToken(hashToken(refreshToken))
 }
 

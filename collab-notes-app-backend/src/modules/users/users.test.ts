@@ -37,32 +37,45 @@ async function login(email: string, password: string) {
   })
 }
 
+type InjectResponse = Awaited<ReturnType<typeof app.inject>>
+
+// Os tokens chegam em cookies httpOnly (cn_access e cn_refresh)
+function cookie(response: InjectResponse, name: string) {
+  return response.cookies.find((c) => c.name === name)
+}
+
+function tokensFrom(response: InjectResponse) {
+  return {
+    token: cookie(response, 'cn_access')?.value as string,
+    refreshToken: cookie(response, 'cn_refresh')?.value as string,
+  }
+}
+
 async function registerAndLogin() {
   const { response, email, password } = await register()
-  const loginResponse = await login(email, password)
-  const { token, refreshToken } = loginResponse.json()
+  const { token, refreshToken } = tokensFrom(await login(email, password))
   return {
     user: response.json(),
     email,
     password,
-    refreshToken: refreshToken as string,
+    refreshToken,
     headers: { authorization: `Bearer ${token}` },
   }
 }
 
-function refresh(refreshToken: string) {
+function refresh(refreshToken?: string) {
   return app.inject({
     method: 'POST',
     url: '/users/refresh',
-    payload: { refreshToken },
+    cookies: refreshToken ? { cn_refresh: refreshToken } : {},
   })
 }
 
-function logout(refreshToken: string) {
+function logout(refreshToken?: string) {
   return app.inject({
     method: 'POST',
     url: '/users/logout',
-    payload: { refreshToken },
+    cookies: refreshToken ? { cn_refresh: refreshToken } : {},
   })
 }
 
@@ -195,24 +208,57 @@ describe('POST /users', () => {
 })
 
 describe('POST /users/login', () => {
-  it('returns an access token and a refresh token for valid credentials', async () => {
+  it('sets both tokens as httpOnly cookies and never returns them in the body', async () => {
     const { email, password } = await register()
     const response = await login(email, password)
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({
-      token: expect.any(String),
-      refreshToken: expect.any(String),
+    // O corpo traz só quando o acesso vence: o JavaScript não vê token
+    expect(Object.keys(response.json())).toEqual(['expiresAt'])
+    expect(response.body).not.toContain(tokensFrom(response).token)
+
+    const access = cookie(response, 'cn_access')
+    expect(access).toMatchObject({
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      maxAge: 15 * 60,
+    })
+    const refreshCookie = cookie(response, 'cn_refresh')
+    expect(refreshCookie).toMatchObject({
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/users', // não vai para as outras rotas
+      maxAge: 30 * 24 * 60 * 60,
     })
   })
 
-  it('issues a 15-minute access token', async () => {
+  it('issues a 15-minute access token and reports when it expires', async () => {
     const { email, password } = await register()
-    const { token } = (await login(email, password)).json()
-    const payload = app.jwt.decode<{ iat: number; exp: number }>(token)
+    const response = await login(email, password)
+    const payload = app.jwt.decode<{ iat: number; exp: number }>(
+      tokensFrom(response).token,
+    )
 
     expect(payload).not.toBeNull()
     expect((payload?.exp ?? 0) - (payload?.iat ?? 0)).toBe(15 * 60)
+    const expiresAt = new Date(response.json().expiresAt).getTime()
+    expect(Math.abs(expiresAt - (payload?.exp ?? 0) * 1000)).toBeLessThan(2000)
+  })
+
+  it('authenticates later requests with the access cookie alone', async () => {
+    const { response: created, email, password } = await register()
+    const user = created.json()
+    const { token } = tokensFrom(await login(email, password))
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/users',
+      cookies: { cn_access: token },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().id).toBe(user.id)
   })
 
   it('stores only the hash of the refresh token', async () => {
@@ -382,9 +428,9 @@ describe('PATCH /users', () => {
 
   it('revokes every refresh token when the password changes', async () => {
     const { email, password, refreshToken, headers } = await registerAndLogin()
-    const otherDevice = (await login(email, password)).json().refreshToken
+    const otherDevice = tokensFrom(await login(email, password)).refreshToken
 
-    await app.inject({
+    const response = await app.inject({
       method: 'PATCH',
       url: '/users',
       headers,
@@ -393,6 +439,9 @@ describe('PATCH /users', () => {
 
     expect((await refresh(refreshToken)).statusCode).toBe(401)
     expect((await refresh(otherDevice)).statusCode).toBe(401)
+    // E apaga os cookies desta sessão
+    expect(cookie(response, 'cn_access')?.value).toBe('')
+    expect(cookie(response, 'cn_refresh')?.value).toBe('')
   })
 
   it('keeps refresh tokens when only the name changes', async () => {
@@ -410,12 +459,13 @@ describe('PATCH /users', () => {
 })
 
 describe('POST /users/refresh', () => {
-  it('exchanges a refresh token for a new working pair', async () => {
+  it('exchanges the refresh cookie for a new working pair', async () => {
     const { user, refreshToken } = await registerAndLogin()
     const response = await refresh(refreshToken)
 
     expect(response.statusCode).toBe(200)
-    const pair = response.json()
+    expect(Object.keys(response.json())).toEqual(['expiresAt'])
+    const pair = tokensFrom(response)
     expect(pair.refreshToken).not.toBe(refreshToken)
 
     const profile = await app.inject({
@@ -439,7 +489,7 @@ describe('POST /users/refresh', () => {
 
   it('revokes every session when a used refresh token is replayed', async () => {
     const { refreshToken: stolen } = await registerAndLogin()
-    const { refreshToken: legit } = (await refresh(stolen)).json()
+    const { refreshToken: legit } = tokensFrom(await refresh(stolen))
 
     // O atacante tenta usar o token antigo: todas as sessões caem
     expect((await refresh(stolen)).statusCode).toBe(401)
@@ -471,6 +521,33 @@ describe('POST /users/refresh', () => {
 
   it('rejects an unknown refresh token', async () => {
     expect((await refresh(generateToken())).statusCode).toBe(401)
+  })
+
+  it('rejects a request without the refresh cookie with 401', async () => {
+    const response = await refresh()
+
+    expect(response.statusCode).toBe(401)
+    expect(response.json()).toEqual({
+      message: 'Refresh token inválido ou expirado',
+    })
+  })
+
+  it('clears the cookies when the session cannot be renewed', async () => {
+    const response = await refresh(generateToken())
+
+    expect(cookie(response, 'cn_access')?.value).toBe('')
+    expect(cookie(response, 'cn_refresh')?.value).toBe('')
+  })
+
+  it('ignores a refresh token sent in the body', async () => {
+    const { refreshToken } = await registerAndLogin()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/refresh',
+      payload: { refreshToken },
+    })
+
+    expect(response.statusCode).toBe(401)
   })
 
   it('rejects an access token used as a refresh token', async () => {
@@ -516,16 +593,19 @@ describe('expired refresh token cleanup', () => {
 })
 
 describe('POST /users/logout', () => {
-  it('revokes the refresh token', async () => {
+  it('revokes the refresh token and clears both cookies', async () => {
     const { refreshToken } = await registerAndLogin()
 
-    expect((await logout(refreshToken)).statusCode).toBe(204)
+    const response = await logout(refreshToken)
+    expect(response.statusCode).toBe(204)
+    expect(cookie(response, 'cn_access')?.value).toBe('')
+    expect(cookie(response, 'cn_refresh')?.value).toBe('')
     expect((await refresh(refreshToken)).statusCode).toBe(401)
   })
 
   it('keeps the other sessions alive', async () => {
     const { email, password, refreshToken } = await registerAndLogin()
-    const otherDevice = (await login(email, password)).json().refreshToken
+    const otherDevice = tokensFrom(await login(email, password)).refreshToken
 
     await logout(refreshToken)
     expect((await refresh(otherDevice)).statusCode).toBe(200)
@@ -537,6 +617,7 @@ describe('POST /users/logout', () => {
     expect((await logout(refreshToken)).statusCode).toBe(204)
     expect((await logout(refreshToken)).statusCode).toBe(204)
     expect((await logout(generateToken())).statusCode).toBe(204)
+    expect((await logout()).statusCode).toBe(204) // sem cookie
   })
 })
 

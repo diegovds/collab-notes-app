@@ -4,8 +4,8 @@ import {
   getGetWorkspacesQueryKey,
   getWorkspaces,
 } from '@/api/generated/endpoints/workspaces/workspaces'
-import { setTokens } from '@/lib/auth-tokens'
 import { workspaceHome } from '@/lib/last-workspace'
+import { setSessionExpiresAt } from '@/lib/session'
 import type { SignInValues } from '../schemas'
 
 /**
@@ -17,7 +17,8 @@ export function useSignIn() {
 
   return useMutation({
     mutationFn: async (values: SignInValues) => {
-      setTokens(await postUsersLogin(values))
+      const { expiresAt } = await postUsersLogin(values)
+      setSessionExpiresAt(expiresAt)
       const workspaces = await queryClient.fetchQuery({
         queryKey: getGetWorkspacesQueryKey(),
         queryFn: () => getWorkspaces(),

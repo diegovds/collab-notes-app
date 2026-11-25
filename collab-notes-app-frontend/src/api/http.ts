@@ -1,15 +1,16 @@
 import {
-  clearTokens,
-  getAccessToken,
-  getRefreshToken,
-  setTokens,
-  type Tokens,
-} from '@/lib/auth-tokens'
+  clearSession,
+  getSessionExpiresAt,
+  setSessionExpiresAt,
+} from '@/lib/session'
 
 /**
  * Mutator do Orval: toda chamada gerada em src/api/generated passa por aqui.
- * Concentra a URL base, o header Authorization, a renovação do token e o
- * formato de erro da API ({ message }).
+ * Concentra a URL base, o envio dos cookies de sessão, a renovação do token
+ * e o formato de erro da API ({ message }).
+ *
+ * Os tokens são cookies httpOnly do back-end: este código não os lê nem os
+ * envia à mão; `credentials: 'include'` faz o navegador mandá-los.
  */
 
 export const API_URL =
@@ -27,14 +28,15 @@ export class ApiError extends Error {
   }
 }
 
-// Rotas em que um 401 significa credencial errada, não token expirado
-const NO_REFRESH = ['/users/login', '/users/refresh', '/users/logout']
+// Renova um pouco antes de vencer, para a requisição não chegar com o
+// token vencendo no caminho
+const RENEW_BEFORE_MS = 30_000
 
 /**
  * Por que não há sessão:
  * - expired: havia uma, mas não pôde ser renovada (refresh token vencido ou
  *   revogado). O login mostra "Sua sessão expirou" (tela 5g).
- * - missing: nunca houve (não há refresh token). O login abre sem aviso.
+ * - missing: nunca houve, ou a pessoa saiu. O login abre sem aviso.
  */
 export type SessionLossReason = 'expired' | 'missing'
 
@@ -45,10 +47,12 @@ export function setOnSessionLost(handler: (reason: SessionLossReason) => void) {
   onSessionLost = handler
 }
 
+// Rotas em que um 401 significa credencial errada, não sessão vencida
+const NO_REFRESH = ['/users/login', '/users/refresh', '/users/logout']
+
 /**
  * Rotas que não exigem sessão: nelas não há renovação nem redirecionamento
- * (criar conta com um refresh token velho no navegador não pode mandar a
- * pessoa ao login com "sessão expirada").
+ * (criar conta não pode mandar a pessoa ao login com "sessão expirada").
  */
 function isPublic(url: string, method = 'GET') {
   if (NO_REFRESH.some((path) => url.startsWith(path))) return true
@@ -57,7 +61,7 @@ function isPublic(url: string, method = 'GET') {
 }
 
 function loseSession(reason: SessionLossReason): never {
-  if (reason === 'expired') clearTokens()
+  clearSession()
   onSessionLost(reason)
   throw new ApiError(401, 'Sessão expirada')
 }
@@ -68,20 +72,24 @@ export async function http<T>(
 ): Promise<T> {
   const needsSession = !isPublic(url, options.method)
 
-  // O token de acesso só vive em memória: ao recarregar a página ele some.
-  // Renova antes de pedir, em vez de esperar um 401 (que apareceria como
-  // erro no DevTools e custaria uma ida e volta a mais).
-  // Sem nenhum token, nem pede: já se sabe que vai dar 401.
-  if (needsSession && !getAccessToken()) {
-    if (!getRefreshToken()) loseSession('missing')
-    if (!(await refreshSession())) loseSession('expired')
+  if (needsSession) {
+    const expiresAt = getSessionExpiresAt()
+    // Sem sessão nenhuma: nem pede, já se sabe que daria 401
+    if (expiresAt === null) loseSession('missing')
+    // Acesso vencido (ou quase): renova antes, em vez de esperar um 401
+    if (
+      Date.now() >= expiresAt - RENEW_BEFORE_MS &&
+      !(await refreshSession())
+    ) {
+      loseSession('expired')
+    }
   }
 
   const response = await send(url, options)
 
-  // 401 mesmo assim: o token venceu durante o uso, ou nunca houve sessão
+  // 401 mesmo assim (ex.: sessão revogada em outro dispositivo): tenta uma
+  // renovação; se não der, a sessão acabou
   if (response.status === 401 && needsSession) {
-    if (!getRefreshToken()) loseSession('missing')
     if (await refreshSession()) return parse<T>(await send(url, options))
     loseSession('expired')
   }
@@ -91,12 +99,14 @@ export async function http<T>(
 
 function send(url: string, options: RequestInit) {
   const headers = new Headers(options.headers)
-  const token = getAccessToken()
-  if (token) headers.set('Authorization', `Bearer ${token}`)
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  return fetch(`${API_URL}${url}`, { ...options, headers })
+  return fetch(`${API_URL}${url}`, {
+    ...options,
+    headers,
+    credentials: 'include', // envia e recebe os cookies de sessão
+  })
 }
 
 async function parse<T>(response: Response): Promise<T> {
@@ -117,33 +127,42 @@ async function parse<T>(response: Response): Promise<T> {
 let refreshing: Promise<boolean> | null = null
 
 /**
- * Renova a sessão uma vez só, mesmo com várias requisições falhando juntas.
+ * Renova a sessão uma vez só, mesmo com várias requisições pedindo juntas.
  *
  * O back-end faz rotação: cada refresh token vale uma vez, e reusar um já
- * usado REVOGA TODAS AS SESSÕES do usuário (detecção de roubo). Então:
+ * usado REVOGA TODAS AS SESSÕES do usuário (detecção de roubo). O cookie de
+ * refresh é o mesmo em todas as abas, então:
  * - na mesma aba, as requisições esperam a mesma promessa;
- * - entre abas (o refresh token é compartilhado pelo localStorage), um lock
- *   do navegador põe as renovações em fila. Cada uma lê o token só dentro do
- *   lock, então sempre usa o que a aba anterior acabou de gravar.
+ * - entre abas, um lock do navegador põe as renovações em fila, e quem chega
+ *   depois vê que outra aba já renovou (a validade gravada mudou) e não
+ *   renova de novo: o cookie novo já vale para todas.
  */
 function refreshSession() {
-  refreshing ??= withCrossTabLock(renewTokens).finally(() => {
+  const seenExpiresAt = getSessionExpiresAt()
+  refreshing ??= withCrossTabLock(() => renew(seenExpiresAt)).finally(() => {
     refreshing = null
   })
   return refreshing
 }
 
-async function renewTokens() {
-  const refreshToken = getRefreshToken() // lido dentro do lock
-  if (!refreshToken) return false
+async function renew(seenExpiresAt: number | null) {
+  const current = getSessionExpiresAt()
+  // Outra aba renovou enquanto esta esperava o lock
+  if (
+    current !== null &&
+    current !== seenExpiresAt &&
+    Date.now() < current - RENEW_BEFORE_MS
+  ) {
+    return true
+  }
 
   const response = await fetch(`${API_URL}/users/refresh`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
+    credentials: 'include',
   })
   if (!response.ok) return false
-  setTokens((await response.json()) as Tokens)
+  const { expiresAt } = (await response.json()) as { expiresAt: string }
+  setSessionExpiresAt(expiresAt)
   return true
 }
 

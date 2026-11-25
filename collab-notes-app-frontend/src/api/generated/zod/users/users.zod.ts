@@ -107,7 +107,7 @@ export const DeleteUsersBody = zod.object({
 export const DeleteUsersResponse = zod.literal(null).nullable().describe('Usuário deletado com sucesso')
 
 /**
- * Retorna um token de acesso (15 minutos) e um refresh token (30 dias).
+ * Grava dois cookies httpOnly: cn_access (token de acesso, 15 minutos) e cn_refresh (refresh token, 30 dias, só em /users). O corpo traz só quando o acesso vence.
  * @summary Autenticar usuário
  */
 export const postUsersLoginBodyEmailMax = 255;
@@ -124,39 +124,21 @@ export const PostUsersLoginBody = zod.object({
 })
 
 export const PostUsersLoginResponse = zod.object({
-  "token": zod.string().describe('Token de acesso (JWT, 15 minutos)'),
-  "refreshToken": zod.string().describe('Troca por um par novo em /users/refresh (30 dias, uso único)')
+  "expiresAt": zod.iso.datetime({"offset":true}).describe('Quando o token de acesso (cookie cn_access) vence. Renove antes em /users/refresh.')
 })
 
 /**
- * Troca o refresh token por um par novo. O refresh token enviado deixa de valer; reutilizá-lo derruba todas as sessões do usuário.
+ * Lê o refresh token do cookie cn_refresh e grava um par novo nos cookies. O refresh token usado deixa de valer; reutilizá-lo derruba todas as sessões do usuário. Falhando, apaga os cookies.
  * @summary Renovar o token de acesso
  */
-export const postUsersRefreshBodyRefreshTokenMin = 1;
-
-
-
-export const PostUsersRefreshBody = zod.object({
-  "refreshToken": zod.string().min(postUsersRefreshBodyRefreshTokenMin)
-})
-
 export const PostUsersRefreshResponse = zod.object({
-  "token": zod.string().describe('Token de acesso (JWT, 15 minutos)'),
-  "refreshToken": zod.string().describe('Troca por um par novo em /users/refresh (30 dias, uso único)')
+  "expiresAt": zod.iso.datetime({"offset":true}).describe('Quando o token de acesso (cookie cn_access) vence. Renove antes em /users/refresh.')
 })
 
 /**
- * Revoga o refresh token. O token de acesso atual continua válido até expirar (no máximo 15 minutos).
+ * Revoga o refresh token do cookie cn_refresh e apaga os dois cookies. Um token de acesso copiado antes continuaria válido até expirar (no máximo 15 minutos).
  * @summary Encerrar a sessão
  */
-export const postUsersLogoutBodyRefreshTokenMin = 1;
-
-
-
-export const PostUsersLogoutBody = zod.object({
-  "refreshToken": zod.string().min(postUsersLogoutBodyRefreshTokenMin)
-})
-
 export const PostUsersLogoutResponse = zod.literal(null).nullable().describe('Sessão encerrada')
 
 /**

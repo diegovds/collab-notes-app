@@ -8,8 +8,7 @@ import {
   deleteUserSchema,
   deletionCheckResponseSchema,
   loginSchema,
-  refreshTokenSchema,
-  tokenResponseSchema,
+  sessionResponseSchema,
   updateUserSchema,
   userResponseSchema,
 } from './users.schema.js'
@@ -65,9 +64,9 @@ export async function usersRoutes(instance: FastifyInstance) {
         security: [],
         summary: 'Autenticar usuário',
         description:
-          'Retorna um token de acesso (15 minutos) e um refresh token (30 dias).',
+          'Grava dois cookies httpOnly: cn_access (token de acesso, 15 minutos) e cn_refresh (refresh token, 30 dias, só em /users). O corpo traz só quando o acesso vence.',
         body: loginSchema,
-        response: { 200: tokenResponseSchema, 401: errorSchema },
+        response: { 200: sessionResponseSchema, 401: errorSchema },
       },
     },
     controller.login,
@@ -81,9 +80,8 @@ export async function usersRoutes(instance: FastifyInstance) {
         security: [],
         summary: 'Renovar o token de acesso',
         description:
-          'Troca o refresh token por um par novo. O refresh token enviado deixa de valer; reutilizá-lo derruba todas as sessões do usuário.',
-        body: refreshTokenSchema,
-        response: { 200: tokenResponseSchema, 401: errorSchema },
+          'Lê o refresh token do cookie cn_refresh e grava um par novo nos cookies. O refresh token usado deixa de valer; reutilizá-lo derruba todas as sessões do usuário. Falhando, apaga os cookies.',
+        response: { 200: sessionResponseSchema, 401: errorSchema },
       },
     },
     controller.refresh,
@@ -97,8 +95,7 @@ export async function usersRoutes(instance: FastifyInstance) {
         security: [],
         summary: 'Encerrar a sessão',
         description:
-          'Revoga o refresh token. O token de acesso atual continua válido até expirar (no máximo 15 minutos).',
-        body: refreshTokenSchema,
+          'Revoga o refresh token do cookie cn_refresh e apaga os dois cookies. Um token de acesso copiado antes continuaria válido até expirar (no máximo 15 minutos).',
         response: { 204: z.null().describe('Sessão encerrada') },
       },
     },

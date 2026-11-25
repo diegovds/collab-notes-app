@@ -38,7 +38,7 @@ export function AppShell({ sidebar, children }: AppShellProps) {
             'bg-side border-line flex min-h-0 flex-col',
             // Celular: gaveta por cima do conteúdo; fechada, sai da tela e
             // do Tab (invisible)
-            'fixed inset-y-0 left-0 z-30 w-[316px] max-w-[85vw] shadow-[12px_0_40px_rgba(0,0,0,.2)] transition-[translate,visibility] duration-200',
+            'fixed inset-y-0 left-0 z-30 w-79 max-w-[85vw] shadow-[12px_0_40px_rgba(0,0,0,.2)] transition-[translate,visibility] duration-200',
             drawer.open
               ? 'visible translate-x-0'
               : 'invisible -translate-x-full',

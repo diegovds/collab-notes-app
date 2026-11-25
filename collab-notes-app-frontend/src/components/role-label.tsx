@@ -35,7 +35,7 @@ export function RoleLabel({
 }) {
   return (
     <span
-      className={`text-fg3 font-mono text-[10.5px] tracking-[.05em] uppercase ${className}`}
+      className={`text-fg3 font-mono text-[10.5px] tracking-wider uppercase ${className}`}
     >
       {ROLE_LABELS[role]}
     </span>

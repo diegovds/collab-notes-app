@@ -85,7 +85,7 @@ export function PresenceCursor({ name, hue }: PresenceCursorProps) {
       className="relative mx-px inline-block h-[1.2em] w-0.5 bg-[oklch(0.56_0.16_var(--hue))] align-[-0.2em] dark:bg-[oklch(0.8_0.12_var(--hue))]"
     >
       <span
-        className={`${PERSON_BG} absolute bottom-full -left-px rounded-[4px_4px_4px_0] px-1.5 py-[3px] text-[11px] leading-none font-semibold whitespace-nowrap`}
+        className={`${PERSON_BG} absolute bottom-full -left-px rounded-[4px_4px_4px_0] px-1.5 py-0.75 text-[11px] leading-none font-semibold whitespace-nowrap`}
       >
         {name}
       </span>

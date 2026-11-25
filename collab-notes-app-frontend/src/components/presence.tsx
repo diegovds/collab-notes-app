@@ -75,17 +75,26 @@ export function AvatarOverflow({ count }: { count: number }) {
   )
 }
 
-type PresenceCursorProps = { name: string; hue: number }
+type PresenceCursorProps = {
+  name: string
+  hue: number
+  /** Rótulo abaixo da barra, quando em cima ele cobriria outro rótulo */
+  labelBelow?: boolean
+}
 
 /** Cursor de outra pessoa no texto: barra de 2px com o nome no rótulo. */
-export function PresenceCursor({ name, hue }: PresenceCursorProps) {
+export function PresenceCursor({
+  name,
+  hue,
+  labelBelow = false,
+}: PresenceCursorProps) {
   return (
     <span
       style={hueStyle(hue)}
       className="relative mx-px inline-block h-[1.2em] w-0.5 bg-[oklch(0.56_0.16_var(--hue))] align-[-0.2em] dark:bg-[oklch(0.8_0.12_var(--hue))]"
     >
       <span
-        className={`${PERSON_BG} absolute bottom-full -left-px rounded-[4px_4px_4px_0] px-1.5 py-0.75 text-[11px] leading-none font-semibold whitespace-nowrap`}
+        className={`${PERSON_BG} absolute -left-px ${labelBelow ? 'top-full rounded-[0_4px_4px_4px]' : 'bottom-full rounded-[4px_4px_4px_0]'} px-1.5 py-0.75 text-[11px] leading-none font-semibold whitespace-nowrap`}
       >
         {name}
       </span>

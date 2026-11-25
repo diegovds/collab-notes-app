@@ -1,56 +1,45 @@
 import Link from 'next/link'
 import { buttonClass } from '@/components/ui/button'
-import { EditorPreview } from './editor-preview'
+import { ProductShot } from './product-shot'
 
-/** Primeira dobra: o que é, para quem, as duas ações e o editor ao vivo. */
+/**
+ * Hero da landing (handoff 7a e 7c): rótulo em mono, título de 76px (40 no
+ * celular), o texto, as duas ações de 46px e a imagem do produto.
+ */
 export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="px-5 pt-14 pb-16 sm:px-8 sm:pt-20"
+      className="mx-auto flex w-full max-w-[1120px] flex-col gap-10 px-5 pt-7 pb-12 md:gap-16 md:px-8 md:pt-18 md:pb-24"
     >
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-12">
-        <div className="flex max-w-3xl flex-col items-center gap-5 text-center">
-          <a
-            href="#versoes"
-            className="border-line bg-surface text-fg2 hover:bg-hover inline-flex h-8 items-center gap-2 rounded-full border px-3 font-mono text-[10.5px] tracking-[0.05em] uppercase"
+      <div className="flex max-w-[760px] flex-col gap-5">
+        <span className="text-fg3 font-mono text-[11px] tracking-[.08em] uppercase">
+          Editor de documentos colaborativo
+        </span>
+        <h1
+          id="hero-title"
+          className="m-0 text-[40px] leading-[1.04] font-bold tracking-[-0.035em] text-balance sm:text-[56px] lg:text-[76px]"
+        >
+          Páginas que a equipe escreve junto, ao mesmo tempo.
+        </h1>
+        <p className="text-fg2 m-0 max-w-[600px] text-[16.5px] leading-[1.55] text-pretty md:text-[19px]">
+          Organize documentos em blocos numa árvore de páginas dentro de
+          workspaces. Cada pessoa vê os cursores das outras enquanto edita, e as
+          versões são gravadas sozinhas.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2.5">
+          <Link href="/sign-up" className={buttonClass({ size: 'xl' })}>
+            Criar conta
+          </Link>
+          <Link
+            href="/sign-in"
+            className={buttonClass({ variant: 'secondary', size: 'xl' })}
           >
-            <i className="bg-accent size-1.5 rounded-full" />
-            Versões automáticas das últimas 24 h
-          </a>
-          <h1
-            id="hero-title"
-            className="m-0 text-[38px] leading-[1.08] font-bold tracking-[-0.03em] sm:text-[56px]"
-          >
-            Editor de documentos em blocos para equipes
-          </h1>
-          <p className="text-fg2 m-0 max-w-xl text-[17px] leading-[1.6]">
-            Várias pessoas escrevem na mesma página ao mesmo tempo, e cada uma
-            vê o cursor das outras, com o nome. Tudo fica salvo sozinho.
-          </p>
-          <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Link
-              href="/sign-up"
-              className={buttonClass({ size: 'lg', className: 'px-6' })}
-            >
-              Criar conta
-            </Link>
-            <Link
-              href="/sign-in"
-              className={buttonClass({
-                variant: 'secondary',
-                size: 'lg',
-                className: 'px-6',
-              })}
-            >
-              Entrar
-            </Link>
-          </div>
-        </div>
-        <div className="bg-side border-line w-full rounded-2xl border p-2 sm:p-4">
-          <EditorPreview />
+            Já tenho conta
+          </Link>
         </div>
       </div>
+      <ProductShot />
     </section>
   )
 }

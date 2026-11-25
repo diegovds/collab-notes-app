@@ -38,9 +38,9 @@ Como usar:
   - Parâmetros de query também em inglês (`?redirect=`, não `?redirecionar=`).
   - Só os **textos visíveis** (títulos, rótulos, mensagens) ficam em português.
 - **Rotas por acesso (grupos do App Router, que não mudam a URL):**
-  - `src/app/(guest)/`: só para quem **não** entrou (`/sign-in`, `/sign-up`). O layout usa `GuestOnly`: com sessão, vai ao início do app (`workspaceHome`, o mesmo destino do login).
+  - `src/app/(guest)/`: só para quem **não** entrou (a landing `/`, `/sign-in` e `/sign-up`; a landing é só para visitantes, pelo handoff). O layout usa `GuestOnly`: com sessão, vai ao início do app (`workspaceHome`, o mesmo destino do login).
   - `src/app/(app)/`: exige sessão (`/welcome`, `/workspaces/...`, `/profile`). O layout usa `RequireSession`: sem sessão, vai a `/sign-in`.
-  - Fora dos grupos: rotas abertas a todos, com ou sem sessão (a landing `/` e o link público `/share/[token]`).
+  - Fora dos grupos: rotas abertas a todos, com ou sem sessão (o link público `/share/[token]`).
   - Toda rota nova entra num desses três lugares.
   - Os guards (`src/components/layout/route-guards.tsx`, lógica em `src/hooks/use-require-session.ts` e `use-guest-only.ts`) leem a marca de sessão do localStorage (`useHasSession`); o servidor do Next não vê a sessão. Eles **renderizam a tela enquanto não se sabe** (servidor e hidratação), para o Next ter a casca estática da navegação instantânea (`cacheComponents`); devolver `null` no servidor faz o Next acusar erro no console.
   - Reagem a login e logout em **outra aba** (evento `storage`). Na mesma aba não reagem: quem entra, sai ou perde a sessão já navega por conta própria, e o guard disputaria a navegação (por exemplo, tiraria o aviso de sessão expirada do `/sign-in?reason=expired`).

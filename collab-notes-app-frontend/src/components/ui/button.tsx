@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
-/** sm 32 (barra) · md 34 (modais) · lg 44 (formulários e celular) · xl 46 (landing) */
-type ButtonSize = 'sm' | 'md' | 'lg' | 'xl'
+/**
+ * sm 32 (barra) · md 34 (modais) · action 40 (telas de sistema e link
+ * inválido) · lg 44 (formulários e celular) · xl 46 (landing)
+ */
+type ButtonSize = 'sm' | 'md' | 'action' | 'lg' | 'xl'
 
 type ButtonStyle = {
   variant?: ButtonVariant
@@ -24,6 +27,7 @@ const VARIANTS = {
 const SIZES = {
   sm: 'h-8 rounded-[7px] px-3 text-[13px]',
   md: 'h-[34px] rounded-[7px] px-4 text-[13px]',
+  action: 'h-10 rounded-lg px-4.5 text-sm',
   lg: 'h-11 rounded-lg px-4 text-[14.5px]',
   xl: 'h-[46px] rounded-[9px] px-5.5 text-[15px]',
 } as const

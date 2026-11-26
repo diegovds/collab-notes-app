@@ -5,6 +5,9 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import type { ReactNode } from 'react'
 import { ApiError, setOnSessionLost } from '@/api/http'
 
+const isClientError = (error: unknown) =>
+  error instanceof ApiError && error.status < 500
+
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -14,8 +17,12 @@ function makeQueryClient() {
         staleTime: 30_000,
         // Erro 4xx (403, 404…) não melhora tentando de novo
         retry: (failureCount, error) =>
-          !(error instanceof ApiError && error.status < 500) &&
-          failureCount < 2,
+          !isClientError(error) && failureCount < 2,
+        // Falha do servidor ou sem conexão, mesmo depois das retentativas:
+        // a tela não tem o que mostrar, então vai para "Algo deu errado"
+        // (app/error.tsx, T17). Os 4xx ficam com cada tela (ex.: 404 vira
+        // "Não encontrado"; 401 já leva ao login pelo mutator)
+        throwOnError: (error) => !isClientError(error),
       },
     },
   })

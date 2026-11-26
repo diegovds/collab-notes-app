@@ -99,7 +99,8 @@ Como usar:
   - use os **hooks gerados pelo Orval**; nada de `fetch` solto em `useEffect` para dados da API;
   - as chaves de query são organizadas por recurso (workspaces, páginas, membros, versões, links);
   - **os eventos do WebSocket do workspace atualizam o cache do TanStack Query** (`setQueryData`), em vez de forçar uma busca nova;
-  - depois de uma mutação, atualize ou invalide as queries afetadas.
+  - depois de uma mutação, atualize ou invalide as queries afetadas;
+  - **erros (T17):** uma busca que falha por erro do servidor (5xx) ou sem conexão, depois das retentativas, vai para "Algo deu errado" (`app/error.tsx`, via `throwOnError` em `providers.tsx`); o "Tentar de novo" limpa o erro das buscas e renderiza a tela de novo. Os 4xx ficam com cada tela (ex.: recurso que não existe → `notFound()`, que mostra `app/not-found.tsx`). Mutações não vão para essa tela: o erro vira `toast` ou mensagem no formulário. As duas telas usam `SystemScreen` (`src/components/layout/`), que a T13 também usa.
 - **Formulários com React Hook Form + Zod**, ligados pelo `zodResolver` do `@hookform/resolvers`:
   - **Schema:** os **limites vêm do Zod gerado pelo Orval**, pelas constantes (`postUsersBodyNameMax`, `postUsersBodyPasswordMin`…) ou pelo próprio schema gerado. As **mensagens** são as do handoff, e regras que o Swagger não transmite, como os 72 bytes da senha, entram via `.refine()`. Os números nunca são reescritos à mão. Os schemas ficam em `src/features/<área>/schemas.ts` (exemplo: `features/auth/schemas.ts`).
   - **O React Hook Form administra todo o estado do formulário. Não use `useState` para nada que ele já guarda:**

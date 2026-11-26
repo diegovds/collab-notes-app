@@ -3,39 +3,33 @@
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
 import { pagePath } from '@/lib/routes'
 import type { PageTree as Tree, TreePage } from '../hooks/use-page-tree'
-import { useTreeExpansion } from '../hooks/use-tree-expansion'
+import type { PageTreeState } from '../hooks/use-page-tree-state'
 import { PageIcon } from './page-icon'
+import { PageRowMenu } from './page-row-menu'
+import { RenamePageField } from './rename-page-field'
 
 type PageTreeProps = {
   /** undefined na casca estática, antes de ler a URL */
   workspaceId?: string
   /** undefined enquanto carrega */
   tree?: Tree
-  /** A página aberta (pela URL), destacada e com os ancestrais expandidos */
-  activePageId?: string | null
   canEdit: boolean
-  onCreatePage: () => void
-  creating: boolean
+  /** Expansão, página aberta, renomear e criar (undefined na casca) */
+  state?: PageTreeState
 }
 
 /**
- * A árvore de páginas da barra lateral (T4, handoff 2a e 6f): o rótulo
+ * A árvore de páginas da barra lateral (T4, handoff 2a, 2b e 6f): o rótulo
  * PÁGINAS com o "+" (editor e owner) e as páginas, com ícone, título e o
  * chevron de quem tem subpáginas. Linhas de 30px com recuo de 18px por
- * nível; no celular, 44px (alvo de toque) e 20px.
+ * nível; no celular, 44px (alvo de toque) e 20px. Cada linha tem o "⋯" com
+ * as ações da página e, para editores, o "+" de nova subpágina.
  */
-export function PageTree({
-  workspaceId,
-  tree,
-  activePageId = null,
-  canEdit,
-  onCreatePage,
-  creating,
-}: PageTreeProps) {
-  const expansion = { ...useTreeExpansion(tree, activePageId), activePageId }
+export function PageTree({ workspaceId, tree, canEdit, state }: PageTreeProps) {
   const empty = tree?.roots.length === 0
 
   return (
@@ -47,13 +41,13 @@ export function PageTree({
         <span className="text-fg3 font-mono text-[10.5px] tracking-[.06em] uppercase">
           Páginas
         </span>
-        {canEdit && (
+        {canEdit && state && (
           <button
             type="button"
             title="Nova página"
             aria-label="Nova página"
-            onClick={onCreatePage}
-            disabled={creating}
+            onClick={() => state.createPage()}
+            disabled={state.creating}
             className="text-fg2 hover:bg-hover grid size-11 cursor-pointer place-items-center rounded-[5px] text-xl leading-none disabled:cursor-wait disabled:opacity-60 md:size-5.5 md:text-base"
           >
             +
@@ -62,7 +56,7 @@ export function PageTree({
       </div>
 
       <div className="text-fg2 min-h-0 flex-1 overflow-auto px-2 py-0.5 text-[15px] md:px-2.5 md:text-sm">
-        {!tree || !workspaceId ? (
+        {!tree || !workspaceId || !state ? (
           <TreeSkeleton />
         ) : empty ? (
           <div className="text-fg3 flex flex-col items-start gap-2 px-3 py-2 text-[13px] md:px-2.5">
@@ -70,8 +64,8 @@ export function PageTree({
             {canEdit && (
               <button
                 type="button"
-                onClick={onCreatePage}
-                disabled={creating}
+                onClick={() => state.createPage()}
+                disabled={state.creating}
                 className="text-accent cursor-pointer font-medium disabled:cursor-wait disabled:opacity-60"
               >
                 + Criar primeira página
@@ -84,7 +78,8 @@ export function PageTree({
             depth={0}
             tree={tree}
             workspaceId={workspaceId}
-            expansion={expansion}
+            canEdit={canEdit}
+            state={state}
           />
         )}
       </div>
@@ -97,41 +92,31 @@ type TreeLevelProps = {
   depth: number
   tree: Tree
   workspaceId: string
-  expansion: ReturnType<typeof useTreeExpansion> & {
-    activePageId: string | null
-  }
+  canEdit: boolean
+  state: PageTreeState
 }
 
-function TreeLevel({
-  pages,
-  depth,
-  tree,
-  workspaceId,
-  expansion,
-}: TreeLevelProps) {
+function TreeLevel({ pages, depth, tree, ...rest }: TreeLevelProps) {
   return (
     <ul className="flex flex-col gap-px">
       {pages.map((page) => {
         const children = tree.childrenOf(page.id)
-        const expanded = children.length > 0 && expansion.isExpanded(page.id)
+        const expanded = children.length > 0 && rest.state.isExpanded(page.id)
         return (
           <li key={page.id}>
             <TreeRow
               page={page}
               depth={depth}
-              workspaceId={workspaceId}
               hasChildren={children.length > 0}
               expanded={expanded}
-              active={page.id === expansion.activePageId}
-              onToggle={() => expansion.toggle(page.id)}
+              {...rest}
             />
             {expanded && (
               <TreeLevel
                 pages={children}
                 depth={depth + 1}
                 tree={tree}
-                workspaceId={workspaceId}
-                expansion={expansion}
+                {...rest}
               />
             )}
           </li>
@@ -147,8 +132,8 @@ type TreeRowProps = {
   workspaceId: string
   hasChildren: boolean
   expanded: boolean
-  active: boolean
-  onToggle: () => void
+  canEdit: boolean
+  state: PageTreeState
 }
 
 function TreeRow({
@@ -157,18 +142,23 @@ function TreeRow({
   workspaceId,
   hasChildren,
   expanded,
-  active,
-  onToggle,
+  canEdit,
+  state,
 }: TreeRowProps) {
   const drawer = useNavDrawer()
+  const menu = useAnchoredMenu()
+  const active = page.id === state.activePageId
+  const renaming = page.id === state.renamingId
 
   return (
     <div
       style={{ '--depth': depth } as CSSProperties}
       className={[
-        'flex h-11 items-center gap-1 rounded-md pr-2 md:h-7.5 md:gap-1.5',
+        'group flex h-11 items-center gap-1 rounded-md pr-1 md:h-7.5 md:gap-1.5 md:pr-1.5',
         'pl-[calc(4px+var(--depth)*20px)] md:pl-[calc(8px+var(--depth)*18px)]',
-        active ? 'bg-active text-fg font-medium' : 'hover:bg-hover',
+        active || menu.isOpen
+          ? 'bg-active text-fg font-medium'
+          : 'hover:bg-hover',
       ].join(' ')}
     >
       {hasChildren ? (
@@ -176,7 +166,7 @@ function TreeRow({
           type="button"
           aria-expanded={expanded}
           aria-label={`${expanded ? 'Recolher' : 'Expandir'} ${page.title}`}
-          onClick={onToggle}
+          onClick={() => state.toggle(page.id)}
           className="text-fg3 grid h-full w-7 shrink-0 cursor-pointer place-items-center md:w-3.5"
         >
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
@@ -193,15 +183,61 @@ function TreeRow({
       ) : (
         <span aria-hidden="true" className="w-7 shrink-0 md:w-3.5" />
       )}
-      <Link
-        href={pagePath(workspaceId, page.id)}
-        aria-current={active ? 'page' : undefined}
-        onClick={drawer.close}
-        className="flex h-full min-w-0 flex-1 items-center gap-2 md:gap-1.5"
-      >
-        <PageIcon icon={page.icon} />
-        <span className="truncate">{page.title}</span>
-      </Link>
+
+      {renaming ? (
+        <span className="flex min-w-0 flex-1 items-center gap-2 md:gap-1.5">
+          <PageIcon icon={page.icon} />
+          <RenamePageField page={page} onDone={state.stopRename} />
+        </span>
+      ) : (
+        <Link
+          href={pagePath(workspaceId, page.id)}
+          aria-current={active ? 'page' : undefined}
+          onClick={drawer.close}
+          className="flex h-full min-w-0 flex-1 items-center gap-2 md:gap-1.5"
+        >
+          <PageIcon icon={page.icon} />
+          <span className="truncate">{page.title}</span>
+        </Link>
+      )}
+
+      {!renaming && (
+        // No desktop as ações aparecem ao passar o mouse, no foco do teclado
+        // ou na linha aberta; no toque (celular), o "⋯" fica sempre à mostra
+        <span
+          className={`text-fg3 flex shrink-0 items-center gap-0.5 ${
+            active || menu.isOpen
+              ? ''
+              : 'md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100'
+          }`}
+        >
+          <button
+            ref={menu.triggerRef}
+            type="button"
+            aria-label={`Ações de ${page.title}`}
+            aria-haspopup="menu"
+            aria-expanded={menu.isOpen}
+            onClick={menu.toggle}
+            className="hover:bg-hover hover:text-fg grid size-10 cursor-pointer place-items-center rounded-sm text-lg leading-none md:size-5 md:text-sm"
+          >
+            ⋯
+          </button>
+          {canEdit && (
+            <button
+              type="button"
+              title="Nova subpágina"
+              aria-label={`Nova subpágina em ${page.title}`}
+              onClick={() => state.createPage(page.id)}
+              disabled={state.creating}
+              className="hover:bg-hover hover:text-fg hidden size-5 cursor-pointer place-items-center rounded-sm text-sm leading-none disabled:cursor-wait md:grid"
+            >
+              +
+            </button>
+          )}
+        </span>
+      )}
+
+      <PageRowMenu page={page} menu={menu} canEdit={canEdit} state={state} />
     </div>
   )
 }

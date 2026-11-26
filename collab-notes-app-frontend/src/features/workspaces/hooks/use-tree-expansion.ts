@@ -32,8 +32,15 @@ export function useTreeExpansion(
     })
   }, [])
 
+  const expand = useCallback((pageId: string) => {
+    setExpanded((previous) =>
+      previous.has(pageId) ? previous : new Set([...previous, pageId]),
+    )
+  }, [])
+
   return {
     isExpanded: (pageId: string) => expanded.has(pageId),
     toggle,
+    expand,
   }
 }

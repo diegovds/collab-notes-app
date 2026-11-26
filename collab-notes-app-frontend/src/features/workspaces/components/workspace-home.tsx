@@ -21,7 +21,7 @@ export function WorkspaceHome() {
   const { tree } = usePageTree(workspaceId)
   const { summary } = useMembersSummary(workspaceId)
   const createPage = useCreatePage(workspaceId)
-  const onCreatePage = () => createPage.mutate()
+  const onCreatePage = () => createPage.mutate(null)
 
   return (
     <HomeFrame workspaceName={workspace?.name}>

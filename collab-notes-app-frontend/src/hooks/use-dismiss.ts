@@ -1,19 +1,20 @@
 import { type RefObject, useEffect } from 'react'
 
+type Refs = RefObject<HTMLElement | null> | RefObject<HTMLElement | null>[]
+
 /**
- * Fecha um menu ou popover aberto com Esc ou com um clique fora dele
- * (`ref`). Só escuta enquanto está aberto.
+ * Fecha um menu ou popover aberto com Esc ou com um clique fora dele. Fora
+ * quer dizer fora de todos os `refs` (ex.: o menu, num portal, e o botão que
+ * o abre: clicar no botão não fecha e reabre). Só escuta enquanto aberto.
  */
-export function useDismiss(
-  ref: RefObject<HTMLElement | null>,
-  open: boolean,
-  onDismiss: () => void,
-) {
+export function useDismiss(refs: Refs, open: boolean, onDismiss: () => void) {
   useEffect(() => {
     if (!open) return
+    const list = Array.isArray(refs) ? refs : [refs]
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onDismiss()
+      const target = event.target as Node
+      if (!list.some((ref) => ref.current?.contains(target))) onDismiss()
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onDismiss()
@@ -25,5 +26,5 @@ export function useDismiss(
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [ref, open, onDismiss])
+  }, [refs, open, onDismiss])
 }

@@ -1,9 +1,9 @@
 'use client'
 
 import { notFound, usePathname } from 'next/navigation'
+import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
+import { usePageTree } from '@/hooks/use-page-tree'
 import { pageIdFromPath } from '@/lib/routes'
-import { useCurrentWorkspace } from '../hooks/use-current-workspace'
-import { usePageTree } from '../hooks/use-page-tree'
 import { usePageTreeState } from '../hooks/use-page-tree-state'
 import { AccountMenu } from './account-menu'
 import { PageTree } from './page-tree'

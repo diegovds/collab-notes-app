@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { PageIcon } from '@/components/page-icon'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { PageTree } from '@/hooks/use-page-tree'
 import { pagePath } from '@/lib/routes'
-import type { PageTree } from '../hooks/use-page-tree'
-import { PageIcon } from './page-icon'
 
 type HomePagesProps = {
   /** undefined na casca estática, antes de ler a URL */

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { PageTree } from './use-page-tree'
+import type { PageTree } from '@/hooks/use-page-tree'
 
 /**
  * Quais páginas da árvore estão expandidas. Ao abrir uma página

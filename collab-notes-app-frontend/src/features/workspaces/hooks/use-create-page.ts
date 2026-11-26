@@ -3,9 +3,9 @@ import {
   getGetWorkspacesWorkspaceIdPagesQueryKey,
   postWorkspacesWorkspaceIdPages,
 } from '@/api/generated/endpoints/pages/pages'
+import type { TreePage } from '@/hooks/use-page-tree'
 import { toast } from '@/hooks/use-toast'
 import { errorMessage } from '@/lib/error-message'
-import type { TreePage } from './use-page-tree'
 
 type Options = {
   /** Depois de criar (ex.: a árvore abre o título para renomear) */

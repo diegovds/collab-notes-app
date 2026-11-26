@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { type PageIconValues, pageIconSchema } from '../schemas'
+import { type PageIconValues, pageIconSchema } from '@/lib/page-schemas'
 import type { TreePage } from './use-page-tree'
 import { useUpdatePage } from './use-update-page'
 

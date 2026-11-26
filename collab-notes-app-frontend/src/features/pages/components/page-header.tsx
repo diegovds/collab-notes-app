@@ -1,0 +1,187 @@
+'use client'
+
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import type { GetPagesId200 } from '@/api/generated/model'
+import { PageIcon } from '@/components/page-icon'
+import { ActionMenu, ActionMenuItem } from '@/components/ui/action-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
+import { useCopyPageLink } from '@/hooks/use-copy-page-link'
+import { useNavDrawer } from '@/hooks/use-nav-drawer'
+import type { TreePage } from '@/hooks/use-page-tree'
+import { pagePath, trashPath } from '@/lib/routes'
+import type { ConnectionStatus as Status } from '../hooks/use-collab'
+import { ConnectionStatus } from './connection-status'
+
+type PageHeaderProps = {
+  /** undefined enquanto carrega */
+  page?: GetPagesId200
+  /** Da raiz até o pai (vazio na raiz ou com a árvore ainda carregando) */
+  ancestors: TreePage[]
+  status: Status
+}
+
+/**
+ * Topo da página (T6, handoff 1b e 6d).
+ * - Desktop, 52px: os ancestrais clicáveis, o estado da conexão e o "⋯".
+ *   Na lixeira, o caminho começa em "Lixeira".
+ * - Celular: ☰, o pai em mono acima do título e o "⋯"; embaixo, uma faixa
+ *   de 40px com a conexão.
+ * A presença (avatares) é do passo 5; Histórico, Compartilhar e Arquivar
+ * entram quando as telas deles existirem.
+ */
+export function PageHeader({ page, ancestors, status }: PageHeaderProps) {
+  const drawer = useNavDrawer()
+  const parent = page?.archivedAt ? 'Lixeira' : ancestors.at(-1)?.title
+
+  return (
+    <>
+      <header className="border-line flex h-13 shrink-0 items-center gap-0.5 border-b px-1 md:gap-4 md:pr-4 md:pl-6">
+        <button
+          type="button"
+          aria-label="Abrir menu"
+          aria-expanded={drawer.open}
+          onClick={drawer.show}
+          className="text-fg grid size-11 shrink-0 cursor-pointer place-items-center md:hidden"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M3 6h14M3 10h14M3 14h14"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+
+        {/* Celular: o pai em mono acima do título */}
+        <div className="flex min-w-0 flex-1 flex-col gap-px md:hidden">
+          {parent && (
+            <span className="text-fg3 truncate font-mono text-[10px] tracking-[.05em] uppercase">
+              {parent}
+            </span>
+          )}
+          <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold">
+            {page ? (
+              <>
+                <PageIcon icon={page.icon} />
+                <span className="truncate">{page.title}</span>
+              </>
+            ) : (
+              <Skeleton width="12ch" />
+            )}
+          </span>
+        </div>
+
+        {/* Desktop: o caminho inteiro */}
+        <nav
+          aria-label="Caminho da página"
+          className="text-fg2 hidden min-w-0 flex-1 md:block"
+        >
+          <ol className="flex min-w-0 items-center gap-2 text-sm">
+            {page ? (
+              <>
+                {page.archivedAt ? (
+                  <Crumb href={trashPath(page.workspaceId)}>Lixeira</Crumb>
+                ) : (
+                  ancestors.map((ancestor) => (
+                    <Crumb
+                      key={ancestor.id}
+                      href={pagePath(ancestor.workspaceId, ancestor.id)}
+                    >
+                      <PageIcon icon={ancestor.icon} />
+                      <span className="truncate">{ancestor.title}</span>
+                    </Crumb>
+                  ))
+                )}
+                <li
+                  aria-current="page"
+                  className="text-fg flex min-w-0 items-center gap-1.5 font-medium"
+                >
+                  <PageIcon icon={page.icon} />
+                  <span className="truncate">{page.title}</span>
+                </li>
+              </>
+            ) : (
+              <li>
+                <Skeleton width="18ch" />
+              </li>
+            )}
+          </ol>
+        </nav>
+
+        <span className="hidden md:flex">
+          <ConnectionStatus status={status} />
+        </span>
+        {page && <PageActions page={page} />}
+      </header>
+
+      {/* Celular: a faixa da conexão (a presença entra no passo 5) */}
+      <div className="border-line flex h-10 shrink-0 items-center justify-end border-b px-4 md:hidden">
+        <ConnectionStatus status={status} />
+      </div>
+    </>
+  )
+}
+
+function Crumb({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <>
+      <li className="flex min-w-0 shrink items-center">
+        <Link
+          href={href}
+          className="hover:text-fg flex min-w-0 items-center gap-1.5"
+        >
+          {children}
+        </Link>
+      </li>
+      <li aria-hidden="true" className="text-fg3">
+        /
+      </li>
+    </>
+  )
+}
+
+/** O "⋯" da página: por enquanto Copiar link (para qualquer membro). */
+function PageActions({ page }: { page: GetPagesId200 }) {
+  const menu = useAnchoredMenu()
+  const copyLink = useCopyPageLink()
+
+  return (
+    <>
+      <button
+        ref={menu.triggerRef}
+        type="button"
+        title="Mais ações"
+        aria-label="Mais ações"
+        aria-haspopup="menu"
+        aria-expanded={menu.isOpen}
+        onClick={menu.toggle}
+        className="text-fg2 hover:bg-hover grid size-11 shrink-0 cursor-pointer place-items-center rounded-[7px] text-xl leading-none md:size-8 md:text-base"
+      >
+        ⋯
+      </button>
+      <ActionMenu
+        position={menu.position}
+        menuRef={menu.menuRef}
+        onClose={menu.close}
+        title={
+          <span className="flex items-center gap-2">
+            <PageIcon icon={page.icon} />
+            {page.title}
+          </span>
+        }
+      >
+        <ActionMenuItem
+          onClick={() => {
+            menu.close()
+            copyLink(page.workspaceId, page.id)
+          }}
+        >
+          Copiar link
+        </ActionMenuItem>
+      </ActionMenu>
+    </>
+  )
+}

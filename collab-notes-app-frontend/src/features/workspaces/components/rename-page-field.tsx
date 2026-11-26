@@ -1,7 +1,7 @@
 'use client'
 
 import { patchPagesIdBodyTitleMax } from '@/api/generated/zod/pages/pages.zod'
-import type { TreePage } from '../hooks/use-page-tree'
+import type { TreePage } from '@/hooks/use-page-tree'
 import { useRenamePageForm } from '../hooks/use-rename-page-form'
 
 type RenamePageFieldProps = {

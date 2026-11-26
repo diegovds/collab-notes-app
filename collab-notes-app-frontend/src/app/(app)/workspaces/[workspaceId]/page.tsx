@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
+import { ClientOnly } from '@/components/client-only'
 import {
   WorkspaceHome,
   WorkspaceHomeSkeleton,
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function WorkspaceHomePage() {
   return (
-    <Suspense fallback={<WorkspaceHomeSkeleton />}>
+    <ClientOnly fallback={<WorkspaceHomeSkeleton />}>
       <WorkspaceHome />
-    </Suspense>
+    </ClientOnly>
   )
 }

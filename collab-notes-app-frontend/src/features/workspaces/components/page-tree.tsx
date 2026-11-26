@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
+import { PageIcon } from '@/components/page-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
+import type { PageTree as Tree, TreePage } from '@/hooks/use-page-tree'
 import { pagePath } from '@/lib/routes'
-import type { PageTree as Tree, TreePage } from '../hooks/use-page-tree'
 import type { PageTreeState } from '../hooks/use-page-tree-state'
-import { PageIcon } from './page-icon'
 import { PageRowMenu } from './page-row-menu'
 import { RenamePageField } from './rename-page-field'
 

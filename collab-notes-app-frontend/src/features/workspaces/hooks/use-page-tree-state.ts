@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import type { PageTree } from '@/hooks/use-page-tree'
 import { useCreatePage } from './use-create-page'
-import type { PageTree } from './use-page-tree'
 import { useTreeExpansion } from './use-tree-expansion'
 
 /**

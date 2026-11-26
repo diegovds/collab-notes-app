@@ -1,0 +1,25 @@
+/*
+ * Tema do handoff no editor (BlockNote): só fonte, tamanho e alinhamento;
+ * os blocos não são redesenhados.
+ *
+ * Fica fora de @layer de propósito: o CSS do BlockNote e do Mantine também
+ * fica, e CSS fora de camada sempre vence o de dentro (as classes do
+ * Tailwind ficam em @layer utilities e não conseguiriam sobrescrevê-lo).
+ */
+
+/* Sem o recuo de 54px: o texto alinha com o título; o "⋮⋮" de arrastar fica
+   na margem da coluna */
+.page-editor .bn-editor {
+  padding-inline: 0;
+}
+
+/* Texto 16/400/1.65 em Schibsted Grotesk (handoff, Tipografia) */
+.page-editor .bn-editor.bn-default-styles {
+  font-family: var(--font-schibsted-grotesk), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.page-editor .bn-inline-content {
+  line-height: 1.65;
+}

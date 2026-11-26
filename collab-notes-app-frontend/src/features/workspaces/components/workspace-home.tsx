@@ -1,12 +1,14 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { AreaHeader } from '@/components/layout/area-header'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
+import { usePageTree } from '@/hooks/use-page-tree'
+import { pagePath } from '@/lib/routes'
 import { useCreatePage } from '../hooks/use-create-page'
-import { useCurrentWorkspace } from '../hooks/use-current-workspace'
 import { useMembersSummary } from '../hooks/use-members-summary'
-import { usePageTree } from '../hooks/use-page-tree'
 import { HomeHeader } from './home-header'
 import { HomePages } from './home-pages'
 import { MembersSummary } from './members-summary'
@@ -20,7 +22,11 @@ export function WorkspaceHome() {
   const { workspaceId, workspace, canEdit } = useCurrentWorkspace()
   const { tree } = usePageTree(workspaceId)
   const { summary } = useMembersSummary(workspaceId)
-  const createPage = useCreatePage(workspaceId)
+  const router = useRouter()
+  // Criar pelo Início abre a página nova (T6)
+  const createPage = useCreatePage(workspaceId, {
+    onCreated: (page) => router.push(pagePath(workspaceId, page.id)),
+  })
   const onCreatePage = () => createPage.mutate(null)
 
   return (

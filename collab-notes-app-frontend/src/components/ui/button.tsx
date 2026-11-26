@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inverse'
 /**
  * sm 32 (barra) · md 34 (modais) · action 40 (telas de sistema e link
  * inválido) · lg 44 (formulários e celular) · xl 46 (landing)
@@ -22,6 +22,8 @@ const VARIANTS = {
   secondary: 'border border-line bg-surface text-fg font-medium',
   ghost: 'bg-transparent text-fg2 font-medium hover:bg-hover',
   danger: 'bg-danger text-surface font-semibold',
+  // Ação em faixa colorida (Restaurar na faixa da lixeira)
+  inverse: 'bg-fg text-bg font-semibold',
 } as const
 
 const SIZES = {

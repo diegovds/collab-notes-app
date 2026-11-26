@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type KeyboardEvent, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
+import type { TreePage } from '@/hooks/use-page-tree'
+import { useUpdatePage } from '@/hooks/use-update-page'
 import {
-  type RenamePageInput,
-  type RenamePageValues,
-  renamePageSchema,
-} from '../schemas'
-import type { TreePage } from './use-page-tree'
-import { useUpdatePage } from './use-update-page'
+  type PageTitleInput,
+  type PageTitleValues,
+  pageTitleSchema,
+} from '@/lib/page-schemas'
 
 type Options = {
   page: TreePage
@@ -25,8 +25,8 @@ export function useRenamePageForm({ page, onDone }: Options) {
   // Enter salva e fecha; o blur que vem depois não salva de novo
   const finished = useRef(false)
 
-  const form = useForm<RenamePageInput, unknown, RenamePageValues>({
-    resolver: zodResolver(renamePageSchema),
+  const form = useForm<PageTitleInput, unknown, PageTitleValues>({
+    resolver: zodResolver(pageTitleSchema),
     mode: 'onSubmit',
     defaultValues: { title: page.title },
   })

@@ -1,7 +1,7 @@
 'use client'
 
-import { usePageIconForm } from '../hooks/use-page-icon-form'
-import type { TreePage } from '../hooks/use-page-tree'
+import { usePageIconForm } from '@/hooks/use-page-icon-form'
+import type { TreePage } from '@/hooks/use-page-tree'
 
 // Emojis comuns em documentos de trabalho; qualquer outro pode ser colado
 // biome-ignore format: a grade, 8 por linha como na tela

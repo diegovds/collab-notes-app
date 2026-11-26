@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { IconPicker } from '@/components/icon-picker'
+import { PageIcon } from '@/components/page-icon'
 import { ActionMenu, ActionMenuItem } from '@/components/ui/action-menu'
 import type { useAnchoredMenu } from '@/hooks/use-anchored-menu'
-import { useCopyPageLink } from '../hooks/use-copy-page-link'
-import type { TreePage } from '../hooks/use-page-tree'
+import { useCopyPageLink } from '@/hooks/use-copy-page-link'
+import type { TreePage } from '@/hooks/use-page-tree'
+import { useUpdatePage } from '@/hooks/use-update-page'
 import type { PageTreeState } from '../hooks/use-page-tree-state'
-import { useUpdatePage } from '../hooks/use-update-page'
-import { IconPicker } from './icon-picker'
-import { PageIcon } from './page-icon'
 
 type PageRowMenuProps = {
   page: TreePage

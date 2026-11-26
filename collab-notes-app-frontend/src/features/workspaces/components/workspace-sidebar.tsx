@@ -1,6 +1,7 @@
 'use client'
 
 import { notFound, usePathname } from 'next/navigation'
+import { useClaimOfflinePages } from '@/hooks/use-claim-offline-pages'
 import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
 import { usePageTree } from '@/hooks/use-page-tree'
 import { pageIdFromPath } from '@/lib/routes'
@@ -21,6 +22,8 @@ export function WorkspaceSidebar() {
   const { tree } = usePageTree(workspaceId)
   // A URL só se lê aqui, dentro do Suspense; o skeleton não pode lê-la
   const pathname = usePathname()
+  // Dados offline de outra pessoa neste navegador saem logo na entrada
+  useClaimOfflinePages()
   const treeState = usePageTreeState(
     workspaceId,
     tree,

@@ -1,16 +1,20 @@
 'use client'
 
 import { AuthShell } from '@/components/layout/auth-shell'
+import { SignOutDialog } from '@/components/sign-out-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useClaimOfflinePages } from '@/hooks/use-claim-offline-pages'
 import { useCurrentUser } from '@/hooks/use-current-user'
-import { useSignOut } from '@/hooks/use-sign-out'
+import { useSignOutFlow } from '@/hooks/use-sign-out'
 import { useWelcomeGuard } from '../hooks/use-welcome-guard'
 import { CreateWorkspaceForm } from './create-workspace-form'
 
 /** T3: boas-vindas de quem ainda não tem workspace (handoff 5i e 6c). */
 export function WelcomeScreen() {
   const { user } = useCurrentUser()
-  const signOut = useSignOut()
+  const signOut = useSignOutFlow()
+  // Dados offline de outra pessoa neste navegador saem logo na entrada
+  useClaimOfflinePages()
   const { redirecting } = useWelcomeGuard()
 
   const firstName = user?.name.split(' ')[0]
@@ -31,7 +35,7 @@ export function WelcomeScreen() {
           <span className="hidden sm:inline">{email}</span>
           <button
             type="button"
-            onClick={() => signOut.mutate()}
+            onClick={signOut.request}
             disabled={signOut.isPending}
             className="text-fg cursor-pointer font-medium disabled:opacity-60"
           >
@@ -57,6 +61,11 @@ export function WelcomeScreen() {
           </div>
         </>
       )}
+      <SignOutDialog
+        open={signOut.confirming}
+        onCancel={signOut.cancel}
+        onConfirm={signOut.confirm}
+      />
     </AuthShell>
   )
 }

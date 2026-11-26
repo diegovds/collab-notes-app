@@ -7,9 +7,10 @@ import { presenceHue } from '@/components/presence'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
 import { usePageTree } from '@/hooks/use-page-tree'
-import { useCollab } from '../hooks/use-collab'
+import { type CollabLock, useCollab } from '../hooks/use-collab'
 import { usePage } from '../hooks/use-page'
 import { useRestorePage } from '../hooks/use-restore-page'
+import { AccessLostCard } from './access-lost-card'
 import { PageHeader } from './page-header'
 import { PageHeading } from './page-heading'
 import { ReadOnlyBanner } from './read-only-banner'
@@ -26,20 +27,23 @@ const PageEditor = dynamic(() => import('./page-editor'), {
  *
  * Quem edita: editor e owner, com a página fora da lixeira. O leitor e a
  * página na lixeira abrem o editor somente leitura, com a faixa do motivo.
+ * Se o acesso acabar com a página aberta (removido do workspace, workspace
+ * excluído), o editor trava e o cartão de perda de acesso cobre o conteúdo.
  */
 export function PageScreen() {
   const { pageId, page, missing } = usePage()
-  const { workspaceId, canEdit } = useCurrentWorkspace()
+  const { workspaceId, workspace, canEdit } = useCurrentWorkspace()
   const { tree } = usePageTree(workspaceId)
   const { user } = useCurrentUser()
-  const collab = useCollab(pageId)
+  const collab = useCollab(pageId, user?.id)
   const restore = useRestorePage(workspaceId, pageId)
 
   // Página que não existe, ou a que a pessoa não tem acesso (T17)
   if (missing) notFound()
 
   const trashed = page?.archivedAt ?? null
-  const editable = canEdit && !trashed
+  const lock = collab.lock
+  const editable = canEdit && !trashed && !lock
 
   return (
     <PageFrame
@@ -47,11 +51,14 @@ export function PageScreen() {
         <PageHeader
           page={page}
           ancestors={tree && page ? tree.ancestorsOf(page.id) : []}
-          status={collab.status}
+          status={lock ? null : collab.status}
         />
       }
+      lock={lock}
       banner={
-        !page ? null : trashed ? (
+        // Só com o papel conhecido: antes dele, canEdit é false e a faixa de
+        // leitor piscaria para quem edita
+        !page || !workspace || lock ? null : trashed ? (
           <ReadOnlyBanner
             reason="trashed"
             archivedAt={trashed}
@@ -63,7 +70,7 @@ export function PageScreen() {
         ) : null
       }
     >
-      {page && user && collab.session ? (
+      {page && workspace && user && collab.session ? (
         <>
           <PageHeading page={page} editable={editable} />
           <PageEditor
@@ -91,6 +98,7 @@ export function PageScreenSkeleton() {
     <PageFrame
       header={<PageHeader ancestors={[]} status="connecting" />}
       banner={null}
+      lock={null}
     >
       <PageBodySkeleton />
     </PageFrame>
@@ -100,19 +108,30 @@ export function PageScreenSkeleton() {
 type PageFrameProps = {
   header: ReactNode
   banner: ReactNode
+  lock: CollabLock | null
   children: ReactNode
 }
 
-/** A coluna de conteúdo: 720px, padding 56/48 (28/20 no celular). */
-function PageFrame({ header, banner, children }: PageFrameProps) {
+/**
+ * A coluna de conteúdo: 720px, padding 56/48 (28/20 no celular). Travada,
+ * fica com opacidade 0,28 e fora do alcance do mouse e do teclado (inert),
+ * com o cartão por cima.
+ */
+function PageFrame({ header, banner, lock, children }: PageFrameProps) {
   return (
     <>
       {header}
-      {banner}
-      <div className="min-h-0 flex-1 overflow-auto">
-        <article className="mx-auto box-content max-w-[720px] px-5 pt-7 pb-24 md:px-12 md:pt-14">
-          {children}
-        </article>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {banner}
+        <div
+          inert={lock !== null}
+          className={`min-h-0 flex-1 overflow-auto ${lock ? 'opacity-28' : ''}`}
+        >
+          <article className="mx-auto box-content max-w-[720px] px-5 pt-7 pb-24 md:px-12 md:pt-14">
+            {children}
+          </article>
+        </div>
+        {lock && <AccessLostCard lock={lock} />}
       </div>
     </>
   )

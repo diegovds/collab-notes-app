@@ -3,12 +3,13 @@
 import Link from 'next/link'
 import { useCallback, useRef, useState } from 'react'
 import { PresenceAvatar, presenceHue } from '@/components/presence'
+import { SignOutDialog } from '@/components/sign-out-dialog'
 import { Popover, popoverItemClass } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useDismiss } from '@/hooks/use-dismiss'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
-import { useSignOut } from '@/hooks/use-sign-out'
+import { useSignOutFlow } from '@/hooks/use-sign-out'
 import { PROFILE_PATH } from '@/lib/routes'
 
 /**
@@ -17,7 +18,7 @@ import { PROFILE_PATH } from '@/lib/routes'
  */
 export function AccountMenu() {
   const { user } = useCurrentUser()
-  const signOut = useSignOut()
+  const signOut = useSignOutFlow()
   const drawer = useNavDrawer()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -73,7 +74,10 @@ export function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            onClick={() => signOut.mutate()}
+            onClick={() => {
+              close()
+              signOut.request()
+            }}
             disabled={signOut.isPending}
             className={`${popoverItemClass} disabled:opacity-60`}
           >
@@ -81,6 +85,12 @@ export function AccountMenu() {
           </button>
         </Popover>
       )}
+
+      <SignOutDialog
+        open={signOut.confirming}
+        onCancel={signOut.cancel}
+        onConfirm={signOut.confirm}
+      />
     </div>
   )
 }

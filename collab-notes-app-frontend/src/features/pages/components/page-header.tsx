@@ -19,7 +19,8 @@ type PageHeaderProps = {
   page?: GetPagesId200
   /** Da raiz até o pai (vazio na raiz ou com a árvore ainda carregando) */
   ancestors: TreePage[]
-  status: Status
+  /** null com a página travada (perda de acesso): o estado some */
+  status: Status | null
 }
 
 /**
@@ -111,16 +112,24 @@ export function PageHeader({ page, ancestors, status }: PageHeaderProps) {
           </ol>
         </nav>
 
-        <span className="hidden md:flex">
-          <ConnectionStatus status={status} />
-        </span>
+        {status && (
+          <span className="hidden md:flex">
+            <ConnectionStatus status={status} />
+          </span>
+        )}
         {page && <PageActions page={page} />}
       </header>
 
       {/* Celular: a faixa da conexão (a presença entra no passo 5) */}
       <div className="border-line flex h-10 shrink-0 items-center justify-end border-b px-4 md:hidden">
-        <ConnectionStatus status={status} />
+        {status && <ConnectionStatus status={status} compact />}
       </div>
+      {status === 'offline' && (
+        <div className="bg-warn-soft text-warn shrink-0 px-4 py-2 text-[12.5px] md:hidden">
+          Pode continuar editando. As edições serão enviadas quando a conexão
+          voltar.
+        </div>
+      )}
     </>
   )
 }

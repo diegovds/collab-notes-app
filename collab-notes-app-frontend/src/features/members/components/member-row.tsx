@@ -56,6 +56,10 @@ export function MemberRow({
             )}
           </span>
           <span className="text-fg3 truncate text-[13px]">{member.email}</span>
+          {/* No celular não há coluna Desde (6n), mas o brief pede a data */}
+          <span className="text-fg3 text-[13px] md:hidden">
+            desde {memberSince(member.createdAt)}
+          </span>
         </div>
       </div>
 
@@ -131,6 +135,9 @@ export function MemberRowSkeleton() {
           </span>
           <span className="text-[13px]">
             <Skeleton width="18ch" />
+          </span>
+          <span className="text-[13px] md:hidden">
+            <Skeleton width="13ch" />
           </span>
         </div>
       </div>

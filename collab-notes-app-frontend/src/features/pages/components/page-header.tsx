@@ -12,7 +12,9 @@ import { useNavDrawer } from '@/hooks/use-nav-drawer'
 import type { TreePage } from '@/hooks/use-page-tree'
 import { pagePath, trashPath } from '@/lib/routes'
 import type { ConnectionStatus as Status } from '../hooks/use-collab'
+import type { Collaborator } from '../hooks/use-presence'
 import { ConnectionStatus } from './connection-status'
+import { PeopleOnPage } from './people-on-page'
 
 type PageHeaderProps = {
   /** undefined enquanto carrega */
@@ -21,6 +23,8 @@ type PageHeaderProps = {
   ancestors: TreePage[]
   /** null com a página travada (perda de acesso): o estado some */
   status: Status | null
+  /** Quem mais está na página (presença) */
+  people: Collaborator[]
 }
 
 /**
@@ -29,11 +33,18 @@ type PageHeaderProps = {
  *   Na lixeira, o caminho começa em "Lixeira".
  * - Celular: ☰, o pai em mono acima do título e o "⋯"; embaixo, uma faixa
  *   de 40px com a conexão.
- * A presença (avatares) é do passo 5; Histórico, Compartilhar e Arquivar
- * entram quando as telas deles existirem.
+ * Quem mais está na página aparece numa pilha de avatares (esmaecida sem
+ * conexão). Histórico, Compartilhar e Arquivar entram quando as telas deles
+ * existirem.
  */
-export function PageHeader({ page, ancestors, status }: PageHeaderProps) {
+export function PageHeader({
+  page,
+  ancestors,
+  status,
+  people,
+}: PageHeaderProps) {
   const drawer = useNavDrawer()
+  const dimmed = status === 'offline' || status === 'reconnecting'
   const parent = page?.archivedAt ? 'Lixeira' : ancestors.at(-1)?.title
 
   return (
@@ -117,11 +128,18 @@ export function PageHeader({ page, ancestors, status }: PageHeaderProps) {
             <ConnectionStatus status={status} />
           </span>
         )}
+        {status && (
+          <span className="hidden md:flex">
+            <PeopleOnPage people={people} dimmed={dimmed} size={28} />
+          </span>
+        )}
         {page && <PageActions page={page} />}
       </header>
 
-      {/* Celular: a faixa da conexão (a presença entra no passo 5) */}
-      <div className="border-line flex h-10 shrink-0 items-center justify-end border-b px-4 md:hidden">
+      {/* Celular: a faixa com a presença e a conexão */}
+      <div className="border-line flex h-10 shrink-0 items-center justify-between gap-2.5 border-b px-4 md:hidden">
+        {status && <PeopleOnPage people={people} dimmed={dimmed} size={24} />}
+        <span className="flex-1" />
         {status && <ConnectionStatus status={status} compact />}
       </div>
       {status === 'offline' && (

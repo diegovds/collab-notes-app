@@ -26,6 +26,16 @@
   --danger: oklch(0.53 0.17 25);
   --danger-soft: oklch(0.95 0.03 25);
   --code-bg: oklch(0.955 0.004 195);
+
+  /*
+   * Paleta de presença (handoff): a cor de cada pessoa é
+   * oklch(var(--presence-l) var(--presence-c) <matiz>), com o matiz tirado
+   * do id dela (presence.tsx). Assim a mesma pessoa troca de variante com o
+   * tema: 0.56/0.16 com texto branco no claro, 0.8/0.12 com texto escuro.
+   */
+  --presence-l: 0.56;
+  --presence-c: 0.16;
+  --presence-fg: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,6 +58,10 @@
     --danger: oklch(0.72 0.15 25);
     --danger-soft: oklch(0.29 0.05 25);
     --code-bg: oklch(0.17 0.006 195);
+
+    --presence-l: 0.8;
+    --presence-c: 0.12;
+    --presence-fg: oklch(0.18 0.01 195);
   }
 }
 

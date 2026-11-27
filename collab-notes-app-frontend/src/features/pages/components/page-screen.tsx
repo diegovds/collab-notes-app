@@ -9,6 +9,7 @@ import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
 import { usePageTree } from '@/hooks/use-page-tree'
 import { type CollabLock, useCollab } from '../hooks/use-collab'
 import { usePage } from '../hooks/use-page'
+import { usePresence } from '../hooks/use-presence'
 import { useRestorePage } from '../hooks/use-restore-page'
 import { AccessLostCard } from './access-lost-card'
 import { PageHeader } from './page-header'
@@ -36,6 +37,7 @@ export function PageScreen() {
   const { tree } = usePageTree(workspaceId)
   const { user } = useCurrentUser()
   const collab = useCollab(pageId, user?.id)
+  const people = usePresence(collab.session, user?.id)
   const restore = useRestorePage(workspaceId, pageId)
 
   // Página que não existe, ou a que a pessoa não tem acesso (T17)
@@ -52,6 +54,7 @@ export function PageScreen() {
           page={page}
           ancestors={tree && page ? tree.ancestorsOf(page.id) : []}
           status={lock ? null : collab.status}
+          people={people}
         />
       }
       lock={lock}
@@ -77,8 +80,9 @@ export function PageScreen() {
             session={collab.session}
             editable={editable}
             user={{
+              id: user.id,
               name: user.name,
-              color: `oklch(0.56 0.16 ${presenceHue(user.id)})`,
+              hue: presenceHue(user.id),
             }}
           />
         </>
@@ -96,7 +100,7 @@ export function PageScreen() {
 export function PageScreenSkeleton() {
   return (
     <PageFrame
-      header={<PageHeader ancestors={[]} status="connecting" />}
+      header={<PageHeader ancestors={[]} status="connecting" people={[]} />}
       banner={null}
       lock={null}
     >

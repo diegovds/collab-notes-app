@@ -3,8 +3,10 @@ import type { CSSProperties, ReactNode } from 'react'
 /**
  * Presença do handoff (README, "Paleta de presença"): 10 matizes, cada
  * pessoa numa cor; no claro oklch(0.56 0.16 H) com texto branco, no escuro
- * oklch(0.8 0.12 H) com texto escuro. A cor vem do id da pessoa
- * (`paleta[hash(id) % 10]`), então não muda entre visitas nem entre telas.
+ * oklch(0.8 0.12 H) com texto escuro (variáveis --presence-* em
+ * globals.css). A cor vem do id da pessoa (`paleta[hash(id) % 10]`), então
+ * não muda entre visitas nem entre telas. Com mais pessoas que cores, as
+ * cores se repetem: quem diferencia é o nome.
  */
 export const PRESENCE_HUES = [
   25, 60, 95, 135, 165, 200, 240, 275, 310, 345,
@@ -16,11 +18,19 @@ export function presenceHue(id: string) {
   return PRESENCE_HUES[Math.abs(hash) % PRESENCE_HUES.length]
 }
 
-const hueStyle = (hue: number) => ({ '--hue': hue }) as CSSProperties
+/** A cor da pessoa, já na variante do tema atual (CSS). */
+export const presenceColor = (hue: number) =>
+  `oklch(var(--presence-l) var(--presence-c) ${hue})`
 
-// Cor e texto da pessoa nos dois temas
-const PERSON_BG =
-  'bg-[oklch(0.56_0.16_var(--hue))] text-white dark:bg-[oklch(0.8_0.12_var(--hue))] dark:text-[oklch(0.18_0.01_195)]'
+/** O trecho que a pessoa selecionou: a cor dela a 24%. */
+export const presenceSelectionColor = (hue: number) =>
+  `color-mix(in oklch, ${presenceColor(hue)} 24%, transparent)`
+
+const personStyle = (hue: number) =>
+  ({ '--person': presenceColor(hue) }) as CSSProperties
+
+// Fundo na cor da pessoa e o texto que contrasta com ela nos dois temas
+const PERSON_BG = 'bg-(--person) text-(--presence-fg)'
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/)
@@ -32,7 +42,7 @@ export function initials(name: string) {
 type PresenceAvatarProps = {
   name: string
   hue: number
-  /** 28 na barra da página; 24 em listas */
+  /** 28 na barra da página; 24 em listas e no celular */
   size?: 24 | 28
   /** Anel na cor do fundo, para separar os avatares de uma pilha */
   ring?: boolean
@@ -48,7 +58,7 @@ export function PresenceAvatar({
   return (
     <span
       title={name}
-      style={hueStyle(hue)}
+      style={personStyle(hue)}
       className={`${PERSON_BG} ${ring ? 'ring-bg ring-2' : ''} grid shrink-0 place-items-center rounded-full font-semibold ${
         size === 28 ? 'size-7 text-[11px]' : 'size-6 text-[10px]'
       }`}
@@ -64,11 +74,19 @@ export function AvatarStack({ children }: { children: ReactNode }) {
 }
 
 /** O "+2" no fim de uma pilha: quantas pessoas não couberam. */
-export function AvatarOverflow({ count }: { count: number }) {
+export function AvatarOverflow({
+  count,
+  size = 28,
+}: {
+  count: number
+  size?: 24 | 28
+}) {
   return (
     <span
       title={`Mais ${count}`}
-      className="bg-hover text-fg2 ring-bg grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-2"
+      className={`bg-hover text-fg2 ring-bg grid shrink-0 place-items-center rounded-full font-semibold ring-2 ${
+        size === 28 ? 'size-7 text-[11px]' : 'size-6 text-[10px]'
+      }`}
     >
       +{count}
     </span>
@@ -90,8 +108,8 @@ export function PresenceCursor({
 }: PresenceCursorProps) {
   return (
     <span
-      style={hueStyle(hue)}
-      className="relative mx-px inline-block h-[1.2em] w-0.5 bg-[oklch(0.56_0.16_var(--hue))] align-[-0.2em] dark:bg-[oklch(0.8_0.12_var(--hue))]"
+      style={personStyle(hue)}
+      className="relative mx-px inline-block h-[1.2em] w-0.5 bg-(--person) align-[-0.2em]"
     >
       <span
         className={`${PERSON_BG} absolute -left-px ${labelBelow ? 'top-full rounded-[0_4px_4px_4px]' : 'bottom-full rounded-[4px_4px_4px_0]'} px-1.5 py-0.75 text-[11px] leading-none font-semibold whitespace-nowrap`}
@@ -107,10 +125,7 @@ type PresenceSelectionProps = { hue: number; children: ReactNode }
 /** Trecho selecionado por outra pessoa: a cor dela a 24%. */
 export function PresenceSelection({ hue, children }: PresenceSelectionProps) {
   return (
-    <span
-      style={hueStyle(hue)}
-      className="bg-[color-mix(in_oklch,oklch(0.56_0.16_var(--hue))_24%,transparent)] dark:bg-[color-mix(in_oklch,oklch(0.8_0.12_var(--hue))_24%,transparent)]"
-    >
+    <span style={{ backgroundColor: presenceSelectionColor(hue) }}>
       {children}
     </span>
   )

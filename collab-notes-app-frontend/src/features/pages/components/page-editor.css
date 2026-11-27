@@ -23,3 +23,36 @@
 .page-editor .bn-inline-content {
   line-height: 1.65;
 }
+
+/*
+ * Cursor de outra pessoa (handoff, "Cursor"): barra de 2px na cor dela e o
+ * nome num rótulo 600 11px, padding 3×6, raio 4 4 4 0. A cor vem em
+ * --cursor-color (renderCursor em page-editor.tsx), já na variante do tema.
+ */
+.page-editor .cn-cursor {
+  position: relative;
+  word-break: normal;
+  pointer-events: none;
+}
+
+.page-editor .cn-cursor__caret {
+  position: relative;
+  margin-inline: -1px;
+  border-left: 2px solid var(--cursor-color);
+}
+
+.page-editor .cn-cursor__label {
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  padding: 3px 6px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--cursor-color);
+  color: var(--presence-fg);
+  font:
+    600 11px / 1 var(--font-schibsted-grotesk),
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  user-select: none;
+}

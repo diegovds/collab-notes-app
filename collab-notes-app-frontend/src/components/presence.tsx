@@ -26,6 +26,15 @@ export const presenceColor = (hue: number) =>
 export const presenceSelectionColor = (hue: number) =>
   `color-mix(in oklch, ${presenceColor(hue)} 24%, transparent)`
 
+/** Avatar: 24 (listas, celular), 28 (barra da página), 32 (Membros). */
+export type AvatarSize = 24 | 28 | 32
+
+const AVATAR_SIZES: Record<AvatarSize, string> = {
+  24: 'size-6 text-[10px]',
+  28: 'size-7 text-[11px]',
+  32: 'size-8 text-xs',
+}
+
 const personStyle = (hue: number) =>
   ({ '--person': presenceColor(hue) }) as CSSProperties
 
@@ -42,8 +51,7 @@ export function initials(name: string) {
 type PresenceAvatarProps = {
   name: string
   hue: number
-  /** 28 na barra da página; 24 em listas e no celular */
-  size?: 24 | 28
+  size?: AvatarSize
   /** Anel na cor do fundo, para separar os avatares de uma pilha */
   ring?: boolean
 }
@@ -59,9 +67,7 @@ export function PresenceAvatar({
     <span
       title={name}
       style={personStyle(hue)}
-      className={`${PERSON_BG} ${ring ? 'ring-bg ring-2' : ''} grid shrink-0 place-items-center rounded-full font-semibold ${
-        size === 28 ? 'size-7 text-[11px]' : 'size-6 text-[10px]'
-      }`}
+      className={`${PERSON_BG} ${ring ? 'ring-bg ring-2' : ''} grid shrink-0 place-items-center rounded-full font-semibold ${AVATAR_SIZES[size]}`}
     >
       {initials(name)}
     </span>

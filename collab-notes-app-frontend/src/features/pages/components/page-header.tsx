@@ -3,13 +3,19 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { GetPagesId200 } from '@/api/generated/model'
+import { ArchivePageDialog } from '@/components/archive-page-dialog'
 import { PageIcon } from '@/components/page-icon'
-import { ActionMenu, ActionMenuItem } from '@/components/ui/action-menu'
+import {
+  ActionMenu,
+  ActionMenuDivider,
+  ActionMenuItem,
+} from '@/components/ui/action-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
+import { useArchivePage } from '@/hooks/use-archive-page'
 import { useCopyPageLink } from '@/hooks/use-copy-page-link'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
-import type { TreePage } from '@/hooks/use-page-tree'
+import { type TreePage, usePageTree } from '@/hooks/use-page-tree'
 import { pagePath, trashPath } from '@/lib/routes'
 import type { ConnectionStatus as Status } from '../hooks/use-collab'
 import type { Collaborator } from '../hooks/use-presence'
@@ -25,6 +31,8 @@ type PageHeaderProps = {
   status: Status | null
   /** Quem mais está na página (presença) */
   people: Collaborator[]
+  /** Editor ou owner (pode arquivar) */
+  canEdit?: boolean
 }
 
 /**
@@ -34,14 +42,14 @@ type PageHeaderProps = {
  * - Celular: ☰, o pai em mono acima do título e o "⋯"; embaixo, uma faixa
  *   de 40px com a conexão.
  * Quem mais está na página aparece numa pilha de avatares (esmaecida sem
- * conexão). Histórico, Compartilhar e Arquivar entram quando as telas deles
- * existirem.
+ * conexão). Histórico e Compartilhar entram quando as telas deles existirem.
  */
 export function PageHeader({
   page,
   ancestors,
   status,
   people,
+  canEdit = false,
 }: PageHeaderProps) {
   const drawer = useNavDrawer()
   const dimmed = status === 'offline' || status === 'reconnecting'
@@ -133,7 +141,9 @@ export function PageHeader({
             <PeopleOnPage people={people} dimmed={dimmed} size={28} />
           </span>
         )}
-        {page && <PageActions page={page} />}
+        {page && (
+          <PageActions page={page} canArchive={canEdit && !page.archivedAt} />
+        )}
       </header>
 
       {/* Celular: a faixa com a presença e a conexão */}
@@ -170,10 +180,21 @@ function Crumb({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-/** O "⋯" da página: por enquanto Copiar link (para qualquer membro). */
-function PageActions({ page }: { page: GetPagesId200 }) {
+/**
+ * O "⋯" da página: Copiar link (qualquer membro) e Arquivar (editor e owner,
+ * fora da lixeira; T8). Arquivar a página aberta sai dela.
+ */
+function PageActions({
+  page,
+  canArchive,
+}: {
+  page: GetPagesId200
+  canArchive: boolean
+}) {
   const menu = useAnchoredMenu()
   const copyLink = useCopyPageLink()
+  const { tree } = usePageTree(page.workspaceId)
+  const archive = useArchivePage(page.workspaceId, tree)
 
   return (
     <>
@@ -208,7 +229,22 @@ function PageActions({ page }: { page: GetPagesId200 }) {
         >
           Copiar link
         </ActionMenuItem>
+        {canArchive && (
+          <>
+            <ActionMenuDivider />
+            <ActionMenuItem
+              danger
+              onClick={() => {
+                menu.close()
+                archive.request(page)
+              }}
+            >
+              Arquivar
+            </ActionMenuItem>
+          </>
+        )}
       </ActionMenu>
+      <ArchivePageDialog archive={archive} />
     </>
   )
 }

@@ -3,7 +3,11 @@
 import { useState } from 'react'
 import { IconPicker } from '@/components/icon-picker'
 import { PageIcon } from '@/components/page-icon'
-import { ActionMenu, ActionMenuItem } from '@/components/ui/action-menu'
+import {
+  ActionMenu,
+  ActionMenuDivider,
+  ActionMenuItem,
+} from '@/components/ui/action-menu'
 import type { useAnchoredMenu } from '@/hooks/use-anchored-menu'
 import { useCopyPageLink } from '@/hooks/use-copy-page-link'
 import type { TreePage } from '@/hooks/use-page-tree'
@@ -19,7 +23,8 @@ type PageRowMenuProps = {
 
 /**
  * O "⋯" de uma página na árvore (handoff 2b): Nova subpágina, Renomear,
- * Trocar ícone e Remover ícone (editor e owner) e Copiar link (todos). Os
+ * Trocar ícone e Remover ícone (editor e owner), Copiar link (todos) e, depois
+ * de uma divisória, Arquivar (editor e owner, T8). Os
  * leitores só veem o Copiar link: as ações de edição somem (brief, T4).
  * "Trocar ícone" troca o menu pelo seletor de emoji, no mesmo lugar.
  */
@@ -83,7 +88,18 @@ export function PageRowMenu({ page, menu, canEdit, state }: PageRowMenuProps) {
           >
             Copiar link
           </ActionMenuItem>
-          {/* Mover para… (passo 8) e, depois de uma divisória, Arquivar (T8, passo 7) */}
+          {/* Mover para… entra no passo 8, antes da divisória */}
+          {canEdit && (
+            <>
+              <ActionMenuDivider />
+              <ActionMenuItem
+                danger
+                onClick={run(() => state.archive.request(page))}
+              >
+                Arquivar
+              </ActionMenuItem>
+            </>
+          )}
         </>
       )}
     </ActionMenu>

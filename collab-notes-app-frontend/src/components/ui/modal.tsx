@@ -56,7 +56,8 @@ export function Modal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className={`${WIDTHS[width]} bg-surface border-line text-fg m-auto max-h-[calc(100dvh-48px)] w-[calc(100%-48px)] overflow-auto rounded-[14px] border p-0 shadow-[0_24px_60px_rgba(0,0,0,.25)] backdrop:bg-[rgba(8,18,18,.4)]`}
+      // visible: um modal dentro da gaveta do celular não herda o invisible dela
+      className={`${WIDTHS[width]} bg-surface border-line text-fg visible m-auto max-h-[calc(100dvh-48px)] w-[calc(100%-48px)] overflow-auto rounded-[14px] border p-0 shadow-[0_24px_60px_rgba(0,0,0,.25)] backdrop:bg-[rgba(8,18,18,.4)]`}
     >
       {open && (
         <div className="flex flex-col gap-3.5 p-6">

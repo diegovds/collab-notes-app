@@ -7,10 +7,10 @@ import { presenceHue } from '@/components/presence'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
 import { usePageTree } from '@/hooks/use-page-tree'
+import { useRestorePage } from '@/hooks/use-restore-page'
 import { type CollabLock, useCollab } from '../hooks/use-collab'
 import { usePage } from '../hooks/use-page'
 import { usePresence } from '../hooks/use-presence'
-import { useRestorePage } from '../hooks/use-restore-page'
 import { AccessLostCard } from './access-lost-card'
 import { PageHeader } from './page-header'
 import { PageHeading } from './page-heading'
@@ -38,7 +38,7 @@ export function PageScreen() {
   const { user } = useCurrentUser()
   const collab = useCollab(pageId, user?.id)
   const people = usePresence(collab.session, user?.id)
-  const restore = useRestorePage(workspaceId, pageId)
+  const restore = useRestorePage(workspaceId)
 
   // Página que não existe, ou a que a pessoa não tem acesso (T17)
   if (missing) notFound()
@@ -55,6 +55,7 @@ export function PageScreen() {
           ancestors={tree && page ? tree.ancestorsOf(page.id) : []}
           status={lock ? null : collab.status}
           people={people}
+          canEdit={canEdit && !lock}
         />
       }
       lock={lock}
@@ -65,7 +66,7 @@ export function PageScreen() {
           <ReadOnlyBanner
             reason="trashed"
             archivedAt={trashed}
-            onRestore={canEdit ? () => restore.mutate() : undefined}
+            onRestore={canEdit ? () => restore.mutate(pageId) : undefined}
             restoring={restore.isPending}
           />
         ) : !canEdit ? (

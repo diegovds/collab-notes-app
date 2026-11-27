@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useArchivePage } from '@/hooks/use-archive-page'
 import type { PageTree } from '@/hooks/use-page-tree'
 import { useCreatePage } from './use-create-page'
 import { useTreeExpansion } from './use-tree-expansion'
@@ -26,8 +27,13 @@ export function usePageTreeState(
     },
   })
 
+  // Arquivar pelo "⋯" de uma linha: a confirmação fica na árvore, fora do
+  // menu (que fecha ao escolher)
+  const archive = useArchivePage(workspaceId, tree)
+
   return {
     activePageId,
+    archive,
     isExpanded: expansion.isExpanded,
     toggle: expansion.toggle,
     renamingId,

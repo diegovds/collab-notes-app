@@ -1,28 +1,29 @@
 type PageIconProps = {
   /** Emoji escolhido pela pessoa; sem ele, o ícone padrão (documento) */
   icon: string | null
-  /** sm: árvore (14px); lg: cartões do Início (28px) */
-  size?: 'sm' | 'lg'
+  /** sm: árvore (14px); md: Lixeira (20px); lg: cartões do Início (28px) */
+  size?: 'sm' | 'md' | 'lg'
 }
+
+const EMOJI = {
+  sm: 'w-4 shrink-0 text-center text-sm leading-none',
+  md: 'text-xl leading-7',
+  lg: 'text-[26px] leading-7',
+} as const
+
+const SVG = { sm: 14, md: 20, lg: 28 } as const
 
 /** Ícone de uma página: o emoji dela ou um retângulo contornado. */
 export function PageIcon({ icon, size = 'sm' }: PageIconProps) {
   if (icon) {
     return (
-      <span
-        aria-hidden="true"
-        className={
-          size === 'lg'
-            ? 'text-[26px] leading-7'
-            : 'w-4 shrink-0 text-center text-sm leading-none'
-        }
-      >
+      <span aria-hidden="true" className={EMOJI[size]}>
         {icon}
       </span>
     )
   }
 
-  const px = size === 'lg' ? 28 : 14
+  const px = SVG[size]
   return (
     <svg
       aria-hidden="true"
@@ -39,7 +40,7 @@ export function PageIcon({ icon, size = 'sm' }: PageIconProps) {
         rx="1.5"
         fill="none"
         stroke="currentColor"
-        strokeWidth={size === 'lg' ? 0.8 : 1.2}
+        strokeWidth={size === 'sm' ? 1.2 : 0.8}
       />
     </svg>
   )

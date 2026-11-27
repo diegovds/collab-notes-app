@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
+import { ArchivePageDialog } from '@/components/archive-page-dialog'
 import { PageIcon } from '@/components/page-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
@@ -83,6 +84,7 @@ export function PageTree({ workspaceId, tree, canEdit, state }: PageTreeProps) {
           />
         )}
       </div>
+      {state && <ArchivePageDialog archive={state.archive} />}
     </section>
   )
 }

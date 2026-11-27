@@ -16,15 +16,23 @@ import {
 
 /**
  * - connecting: abrindo pela primeira vez
+ * - saving: conectado, com edição feita aqui ainda saindo para o servidor
  * - synced: conectado e em dia
  * - offline: o navegador está sem rede (pode continuar editando)
  * - reconnecting: tem rede, mas a conexão caiu e está voltando
  */
 export type ConnectionStatus =
   | 'connecting'
+  | 'saving'
   | 'synced'
   | 'offline'
   | 'reconnecting'
+
+// "Salvando…" fica pelo menos isso depois da última edição: cada tecla sai na
+// hora, e sem um mínimo o aviso piscaria rápido demais para ser lido
+const SAVING_MIN_MS = 800
+// Ainda há bytes na fila do WebSocket: confere de novo depois disso
+const SAVING_RECHECK_MS = 200
 
 /**
  * Perda de acesso durante o uso (brief, seção 3.2): o editor trava.
@@ -66,6 +74,7 @@ export function useCollab(pageId: string, userId: string | undefined) {
   const queryClient = useQueryClient()
   const [session, setSession] = useState<CollabSession | null>(null)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const [saving, setSaving] = useState(false)
   const [lock, setLock] = useState<CollabLock | null>(null)
 
   // O papel ou o estado da página mudou no servidor: busca de novo
@@ -92,6 +101,7 @@ export function useCollab(pageId: string, userId: string | undefined) {
     let everSynced = false
     let retryMs = RETRY_MIN_MS
     let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let savingTimer: ReturnType<typeof setTimeout> | undefined
 
     const update = () => {
       if (disposed || locked) return
@@ -142,9 +152,26 @@ export function useCollab(pageId: string, userId: string | undefined) {
     // Edição feita aqui sem estar sincronizada: fica pendente até sincronizar
     // (sair da conta avisa antes de apagá-la). O que chega do servidor ou do
     // IndexedDB não conta
+    //
+    // Conectada, a edição sai na hora pelo WebSocket, e o servidor a grava ao
+    // receber: "Salvando…" dura enquanto ela ainda está na fila do WebSocket
+    // (e um mínimo, para dar tempo de ler)
+    const settleSaving = () => {
+      if ((provider.ws?.bufferedAmount ?? 0) > 0) {
+        savingTimer = setTimeout(settleSaving, SAVING_RECHECK_MS)
+        return
+      }
+      setSaving(false)
+    }
     doc.on('update', (_update, origin) => {
       if (origin === provider || origin === offline) return
-      if (!synced || !navigator.onLine) markPending(pageId)
+      if (!synced || !navigator.onLine) {
+        markPending(pageId)
+        return
+      }
+      setSaving(true)
+      clearTimeout(savingTimer)
+      savingTimer = setTimeout(settleSaving, SAVING_MIN_MS)
     })
     provider.on('status', ({ status }) => {
       if (status !== 'connected') synced = false
@@ -178,6 +205,8 @@ export function useCollab(pageId: string, userId: string | undefined) {
     return () => {
       disposed = true
       clearTimeout(retryTimer)
+      clearTimeout(savingTimer)
+      setSaving(false)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', update)
       provider.destroy()
@@ -186,5 +215,10 @@ export function useCollab(pageId: string, userId: string | undefined) {
     }
   }, [pageId, userId])
 
-  return { session, status, lock }
+  return {
+    session,
+    // Sem conexão, o estado dela vence (a edição fica pendente, não salvando)
+    status: status === 'synced' && saving ? ('saving' as const) : status,
+    lock,
+  }
 }

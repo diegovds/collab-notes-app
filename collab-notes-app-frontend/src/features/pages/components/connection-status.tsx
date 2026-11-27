@@ -10,6 +10,8 @@ type ConnectionStatusProps = {
  * O estado da conexão em tempo real (handoff, "Conexão"):
  * - Sincronizado: ponto --ok;
  * - Conectando…: anel --fg3;
+ * - Salvando…: anel --fg3 enquanto uma edição feita aqui sai para o
+ *   servidor (não está no handoff; pedido do usuário);
  * - Sem conexão: pílula --warn-soft, "edições serão enviadas quando voltar";
  * - Reconectando…: pílula --warn-soft com o anel aberto em --warn.
  * A edição nunca trava em nenhum deles.
@@ -42,6 +44,7 @@ export function ConnectionStatus({
 
 const LABELS: Record<Status, string> = {
   connecting: 'Conectando…',
+  saving: 'Salvando…',
   synced: 'Sincronizado',
   offline: 'Sem conexão',
   reconnecting: 'Reconectando…',
@@ -49,6 +52,8 @@ const LABELS: Record<Status, string> = {
 
 const DOT: Record<Status, string> = {
   connecting: 'border-fg3 border-[1.5px]',
+  // Fora do handoff (pedido do usuário): o anel neutro de "Conectando…"
+  saving: 'border-fg3 border-[1.5px]',
   synced: 'bg-ok',
   offline: 'bg-warn',
   reconnecting: 'border-warn border-[1.5px] border-r-transparent',

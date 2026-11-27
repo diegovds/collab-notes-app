@@ -78,7 +78,7 @@ export function PageHeader({
         {/* Celular: o pai em mono acima do título */}
         <div className="flex min-w-0 flex-1 flex-col gap-px md:hidden">
           {parent && (
-            <span className="text-fg3 truncate font-mono text-[10px] tracking-[.05em] uppercase">
+            <span className="text-fg3 truncate font-mono text-[10px] tracking-wider uppercase">
               {parent}
             </span>
           )}

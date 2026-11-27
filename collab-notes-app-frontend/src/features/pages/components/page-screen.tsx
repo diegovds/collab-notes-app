@@ -132,7 +132,7 @@ function PageFrame({ header, banner, lock, children }: PageFrameProps) {
           inert={lock !== null}
           className={`min-h-0 flex-1 overflow-auto ${lock ? 'opacity-28' : ''}`}
         >
-          <article className="mx-auto box-content max-w-[720px] px-5 pt-7 pb-24 md:px-12 md:pt-14">
+          <article className="mx-auto box-content max-w-180 px-5 pt-7 pb-24 md:px-12 md:pt-14">
             {children}
           </article>
         </div>

@@ -325,6 +325,17 @@ describe('GET /users', () => {
 
     expect(response.statusCode).toBe(401)
   })
+
+  it('rejects a still-valid access token whose user no longer exists', async () => {
+    // Ex.: o seed resetou o banco com a pessoa logada
+    const { user, headers } = await registerAndLogin()
+    await db.delete(users).where(eq(users.id, user.id))
+
+    for (const url of ['/users', '/workspaces']) {
+      const response = await app.inject({ method: 'GET', url, headers })
+      expect(response.statusCode, url).toBe(401)
+    }
+  })
 })
 
 describe('PATCH /users', () => {
@@ -679,8 +690,9 @@ describe('DELETE /users', () => {
     const response = await deleteAccount(headers)
 
     expect(response.statusCode).toBe(204)
+    // O token de acesso ainda é válido, mas o usuário não existe mais
     const profile = await app.inject({ method: 'GET', url: '/users', headers })
-    expect(profile.statusCode).toBe(404)
+    expect(profile.statusCode).toBe(401)
     expect(await workspaceExists(workspaceId)).toBe(false)
   })
 

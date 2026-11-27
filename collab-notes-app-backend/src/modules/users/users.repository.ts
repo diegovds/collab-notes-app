@@ -15,6 +15,15 @@ export async function findUserById(id: string) {
   return user ?? null
 }
 
+// Leve (só o id): roda em toda requisição autenticada
+export async function userExists(id: string) {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, id))
+  return Boolean(user)
+}
+
 export async function findUserByEmail(email: string) {
   const [user] = await db.select().from(users).where(eq(users.email, email))
   return user ?? null

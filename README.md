@@ -87,6 +87,32 @@ Os testes do back-end precisam do Docker aberto. No Windows, rode pelo PowerShel
 
 Os dois mecanismos passam pelos dois apps, por isso estão explicados aqui. Os READMEs do [front](collab-notes-app-frontend/README.md) e do [back-end](collab-notes-app-backend/README.md) ficam com os detalhes de cada lado.
 
+### Do cadastro à primeira tela
+
+Quem cria conta (`/sign-up`) não passa pela tela de login: o front faz as duas coisas em sequência.
+
+1. O formulário confere os campos no navegador, com os mesmos limites da API: nome de 2 a 120 caracteres, email válido e senha de 6 caracteres até 72 bytes (acentos e emojis ocupam mais de um).
+2. O front chama `POST /users`. A API recusa com 409 se o email já existe; senão, grava o email em minúsculas e a senha com hash bcrypt.
+3. Com a conta criada, o front chama `POST /users/login` com o mesmo email e senha, e segue o caminho do login abaixo a partir do passo 2.
+4. Se esse login automático falhar (a rede caiu entre as duas chamadas, por exemplo), a conta já existe. Tentar o cadastro de novo daria "Email já cadastrado", então o front leva a pessoa para `/sign-in` com o email preenchido.
+
+Quem já tem conta entra por `/sign-in`:
+
+1. O front chama `POST /users/login`. Email ou senha errados dão 401, com a mesma mensagem para os dois casos, para não revelar se o email existe.
+2. A API cria o token de acesso (JWT de 15 minutos) e um token de renovação aleatório (30 dias). Grava no banco só o hash da renovação, devolve os dois como cookies e responde `{ expiresAt }`.
+3. O front guarda o `expiresAt` no `localStorage`. A partir daí, as rotas protegidas sabem que há sessão.
+4. O front busca a lista de workspaces (`GET /workspaces`), que já fica no cache para a próxima tela.
+5. Escolhe o destino: o último workspace aberto neste navegador; se ele não existir mais, o primeiro da lista; sem nenhum, a tela de boas-vindas (`/welcome`).
+
+Na boas-vindas, a pessoa cria o primeiro workspace (`POST /workspaces`), vira owner dele e vai direto para lá.
+
+Ao abrir um workspace, mais quatro coisas acontecem:
+
+1. O id dele vira o "último workspace usado" no `localStorage`.
+2. O front confere de quem são as cópias offline de páginas guardadas no navegador. Se forem de outra pessoa que usou o mesmo navegador, são apagadas antes de qualquer página abrir.
+3. O front busca a árvore de páginas e, ao mesmo tempo, abre o canal de eventos do workspace, com um ticket próprio (veja [WebSockets](#websockets)).
+4. Quando o canal conecta, a árvore, a lixeira e os membros são buscados de novo. Assim, o que alguém mudou antes de o canal ficar pronto também aparece.
+
 ### Login e sessão
 
 A sessão é guardada em dois cookies `httpOnly`, gravados pela API no login:
@@ -146,7 +172,7 @@ No navegador, o documento também fica no IndexedDB. A pessoa continua escrevend
 
 O servidor publica cada evento depois que a mudança foi gravada, com o estado final do item (a página inteira, o membro inteiro). O front escreve o evento direto no cache do TanStack Query, sem buscar de novo, e destaca por alguns segundos o que outra pessoa mudou.
 
-O front abre o canal antes de buscar a árvore de páginas. Assim, nada do que acontecer entre a busca e a conexão se perde. Ao reconectar, ele busca a árvore, a lixeira e os membros de novo, para cobrir o tempo em que esteve desconectado.
+Toda vez que o canal conecta, na primeira vez e a cada reconexão, o front busca de novo a árvore, a lixeira e os membros. Isso cobre o que mudou enquanto o canal não estava aberto, seja antes da primeira conexão, seja durante uma queda.
 
 #### Quando o servidor fecha a conexão
 

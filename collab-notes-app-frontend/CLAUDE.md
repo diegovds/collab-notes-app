@@ -28,6 +28,7 @@ Como usar o brief:
 Como usar:
 - **Alta fidelidade:** recrie cores, tipografia, espaçamentos, textos e estados como estão, nos padrões deste projeto (Next, Tailwind, componentes reaproveitados). Os protótipos são **referência, não código para copiar**.
 - **Os blocos do editor não são redesenhados:** aplique só o tema do BlockNote (fontes, cores e rótulos dos cursores).
+- **Só os blocos que o produto suporta** (brief: texto, títulos, listas, checklists, citações e código): o esquema fica em `src/components/editor/schema.ts` (`EDITOR_SCHEMA`), usado pelo editor e pela prévia de versão. Imagem, vídeo, áudio, arquivo, tabela, lista recolhível e divisor ficam fora (não há upload nem design para eles); títulos só de 1 a 3, sem a versão recolhível. Bloco novo só entra no esquema se o produto passar a suportá-lo.
 - **Comportamento e regras vêm do brief; aparência vem do handoff.** Se os dois divergirem, por exemplo uma ação que o brief não prevê ou um texto diferente, avise e pergunte.
 - A pasta é material de referência: fica fora do lint (`biome.json`) e não deve ser importada pelo código.
 

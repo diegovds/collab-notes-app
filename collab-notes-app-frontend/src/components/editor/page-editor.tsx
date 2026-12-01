@@ -11,6 +11,7 @@ import { presenceColor, presenceSelectionColor } from '@/components/presence'
 import type { Collaborator } from '@/hooks/use-presence'
 import { useTheme } from '@/hooks/use-theme'
 import type { CollabSession } from '@/lib/collab'
+import { type AppEditor, EDITOR_SCHEMA } from './schema'
 
 // Fragmento do documento: o mesmo nome que o back-end usa (shared-doc.ts)
 export const FRAGMENT = 'document-store'
@@ -109,6 +110,7 @@ export default function PageEditor({
 
   const editor = useCreateBlockNote(
     withCollaboration({
+      schema: EDITOR_SCHEMA,
       dictionary: pt,
       collaboration: {
         fragment: session.doc.getXmlFragment(FRAGMENT),
@@ -161,9 +163,7 @@ export default function PageEditor({
  * tema escolhido no app (Sistema, Claro, Escuro), para os dois baterem.
  */
 export function ThemedBlockNoteView(props: {
-  // O editor do esquema padrão (o BlockNoteView é genérico e o
-  // ComponentProps perderia o esquema)
-  editor: ReturnType<typeof useCreateBlockNote>
+  editor: AppEditor
   editable: boolean
 }) {
   const { resolved } = useTheme()

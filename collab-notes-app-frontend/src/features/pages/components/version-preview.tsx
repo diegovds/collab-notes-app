@@ -9,6 +9,7 @@ import { useCreateBlockNote } from '@blocknote/react'
 import { useMemo } from 'react'
 import * as Y from 'yjs'
 import { FRAGMENT, ThemedBlockNoteView } from '@/components/editor/page-editor'
+import { EDITOR_SCHEMA } from '@/components/editor/schema'
 
 /** O estado vem em base64 (a API manda JSON). */
 function decode(base64: string) {
@@ -28,7 +29,7 @@ export default function VersionPreview({ state }: { state: string }) {
     const doc = new Y.Doc()
     Y.applyUpdate(doc, decode(state))
     // Um editor sem tela só para converter (mesmo esquema de blocos)
-    const converter = BlockNoteEditor.create()
+    const converter = BlockNoteEditor.create({ schema: EDITOR_SCHEMA })
     const result = yDocToBlocks(converter, doc, FRAGMENT)
     doc.destroy()
     return result
@@ -36,6 +37,7 @@ export default function VersionPreview({ state }: { state: string }) {
 
   const editor = useCreateBlockNote(
     {
+      schema: EDITOR_SCHEMA,
       dictionary: pt,
       initialContent: blocks.length > 0 ? blocks : undefined,
     },

@@ -12,6 +12,13 @@ Backend do editor colaborativo em blocos (estilo Notion simplificado): Fastify 5
 - Quando o usuário informar tabelas novas, siga a seção "Como Usar": schema Drizzle + módulo completo (5 arquivos, com checagem de papel) + registro em `src/routes/index.ts`.
 - **Todo módulo vem com testes** (decisão do projeto, não está no documento): além dos 5 arquivos, criar `<modulo>.test.ts` na pasta do módulo, testando via `app.inject()` com o banco do Testcontainers. Cobrir caminho feliz, validação (400), sem token (401), papel insuficiente (403), não membro / inexistente (404). Usar `users.test.ts` e `workspaces.test.ts` como referência. Nomes dos testes (`it(...)`) em **inglês**; as mensagens de erro da API continuam em português.
 
+## Skill necessária (não versionada)
+
+**Antes de mexer no banco, instale a skill `supabase-postgres-best-practices`.** As regras de banco abaixo foram revisadas com ela, e ela deve ser carregada antes de criar ou alterar tabelas, colunas, índices, constraints, migrations ou queries. As pastas de skills (`.agents/skills` e `.claude/skills`) ficam fora do Git (`.gitignore`), então um clone novo não traz a skill.
+
+- Instale na pasta do back-end: `npx skills add supabase/agent-skills` e escolha `supabase-postgres-best-practices`. A origem e o commit usados estão em `skills-lock.json`.
+- Sem a skill instalada, avise antes de mudar o banco, em vez de seguir sem ela. As regras principais continuam escritas na seção "Banco" abaixo.
+
 ## Comandos
 
 ```bash

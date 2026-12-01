@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Schibsted_Grotesk, Space_Mono } from 'next/font/google'
 import './globals.css'
 import { Providers } from './providers'
@@ -20,6 +20,14 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: 'Collab Notes',
   description: 'Editor de documentos colaborativo em blocos',
+}
+
+// O teclado do celular encolhe a página em vez de cobrir o texto (o
+// BlockNote pede isso para os menus e o cursor ficarem visíveis)
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  interactiveWidget: 'resizes-content',
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

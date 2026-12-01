@@ -80,6 +80,51 @@ npm run api:generate          # lê http://localhost:3333/docs/json
 
 Para ler o Swagger de outro endereço, use `ORVAL_INPUT=<url> npm run api:generate`.
 
+## Cache de dados (TanStack Query)
+
+Tudo o que vem da API fica no cache do TanStack Query, na memória da aba. São 11 chaves. Nove são as que o Orval gera, iguais ao caminho da rota; as outras duas foram escritas à mão.
+
+Um dado vale 30 segundos antes de ser buscado de novo (`src/app/providers.tsx`), a não ser onde a tabela diz outra coisa. Erros 4xx não são repetidos. Um 5xx ou a falta de conexão, depois das retentativas, leva à tela "Algo deu errado".
+
+### Conta e workspaces
+
+| Chave | O que guarda | Quem atualiza |
+|---|---|---|
+| `['/users']` | A pessoa logada | Salvar o Perfil grava a resposta direto |
+| `['/workspaces']` | Os workspaces e o papel da pessoa em cada um | Criar e renomear gravam direto. Os eventos ao vivo mudam nome e papel. É buscado de novo no login, ao mudar o próprio papel, ao sair, ao ser removido e ao excluir um workspace |
+| `['/users/deletion-check']` | O que acontece com cada workspace se a conta for excluída | Validade zero: busca sempre. Também é buscado de novo depois de um conflito (409 ou 400) |
+
+### Workspace aberto
+
+| Chave | O que guarda | Quem atualiza |
+|---|---|---|
+| `['/workspaces/:id/pages']` | A árvore de páginas | Criar, renomear, trocar ícone, mover e arquivar mudam o cache na hora. Também os eventos ao vivo. Restaurar e reconectar o canal buscam de novo |
+| `['/workspaces/:id/pages/archived']` | A lixeira | Eventos ao vivo. Arquivar, restaurar e reconectar buscam de novo |
+| `['/workspaces/:id/members']` | Os membros | Adicionar grava direto, mudar papel é otimista, remover tira da lista. Também os eventos ao vivo e a reconexão |
+
+### Página
+
+| Chave | O que guarda | Quem atualiza |
+|---|---|---|
+| `['/pages/:id']` | Título, ícone, pai e se está na lixeira | Renomear, trocar ícone e mover são otimistas. Também os eventos ao vivo. O editor busca de novo quando reconecta com 4401, porque o papel ou a lixeira podem ter mudado |
+| `['/pages/:id/share-links']` | Os links de compartilhamento | Validade zero, porque outra pessoa pode ter criado ou revogado um link. Criar põe o link no topo, revogar tira da lista |
+| `['/pages/:id/snapshots', { limit }]` | A lista do histórico, de 20 em 20 (`useInfiniteQuery`) | Só existe com o painel aberto. É buscada de novo quando uma versão some |
+| `['/pages/:id/snapshots/:snapshotId']` | O estado de uma versão, para a prévia | Validade infinita: uma versão antiga não muda. É a única busca com `AbortSignal`, então trocar de versão rápido cancela o download anterior |
+
+### Link público
+
+| Chave | O que guarda | Quem atualiza |
+|---|---|---|
+| `['share', token]` | Título, ícone e papel do link | Validade infinita. A chave é escrita à mão porque a chamada é um `POST` (o ticket), que o Orval não gera como consulta |
+
+### Como o cache se mantém em dia
+
+O canal de eventos do workspace (`src/hooks/use-workspace-events.ts`) escreve direto em cinco chaves (árvore, lixeira, membros, página e lista de workspaces) com `setQueryData`. Quando outra pessoa move uma página, a árvore muda sem nenhuma requisição nova.
+
+As mudanças otimistas (mover, renomear, trocar ícone, mudar papel, arquivar) cancelam a busca em andamento daquela chave, aplicam a mudança e desfazem se a API recusar. Listas usam `upsert` (`src/lib/upsert.ts`) e nunca `[...lista, item]`: o evento da própria ação pode chegar antes da resposta da API, e o item apareceria duas vezes.
+
+Sair, trocar a senha, excluir a conta e perder a sessão chamam `queryClient.clear()`, para nada da pessoa anterior ficar na memória. Quando a página aberta deixa de existir para a pessoa, o "Voltar" do cartão também tira a lista de workspaces do cache antes de navegar.
+
 ## Como o código está organizado
 
 ```

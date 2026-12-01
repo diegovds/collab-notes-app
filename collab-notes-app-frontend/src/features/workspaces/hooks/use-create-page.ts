@@ -6,6 +6,7 @@ import {
 import type { TreePage } from '@/hooks/use-page-tree'
 import { toast } from '@/hooks/use-toast'
 import { errorMessage } from '@/lib/error-message'
+import { upsert } from '@/lib/upsert'
 
 type Options = {
   /** Depois de criar (ex.: a árvore abre o título para renomear) */
@@ -39,7 +40,7 @@ export function useCreatePage(
     },
     onSuccess: (page) => {
       queryClient.setQueryData<TreePage[]>(queryKey, (pages) =>
-        pages ? [...pages, page] : pages,
+        upsert(pages, page, (item) => item.id),
       )
       onCreated?.(page)
     },

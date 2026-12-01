@@ -9,6 +9,7 @@ import { ApiError } from '@/api/http'
 import { ROLE_LABELS } from '@/components/role-label'
 import { toast } from '@/hooks/use-toast'
 import { errorMessage } from '@/lib/error-message'
+import { upsert } from '@/lib/upsert'
 import type { Member } from '../member-rules'
 import { type AddMemberValues, addMemberSchema } from '../schemas'
 
@@ -39,7 +40,7 @@ export function useAddMemberForm(workspaceId: string) {
       const member = await add.mutateAsync(values)
       queryClient.setQueryData<Member[]>(
         getGetWorkspacesWorkspaceIdMembersQueryKey(workspaceId),
-        (members) => members && [...members, member],
+        (members) => upsert(members, member, (item) => item.userId),
       )
       form.reset({ email: '', role: 'viewer' })
       toast.success(

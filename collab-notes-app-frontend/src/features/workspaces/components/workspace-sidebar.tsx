@@ -4,6 +4,7 @@ import { notFound, usePathname } from 'next/navigation'
 import { useClaimOfflinePages } from '@/hooks/use-claim-offline-pages'
 import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
 import { usePageTree } from '@/hooks/use-page-tree'
+import { useWorkspaceEvents } from '@/hooks/use-workspace-events'
 import { pageIdFromPath } from '@/lib/routes'
 import { usePageTreeState } from '../hooks/use-page-tree-state'
 import { AccountMenu } from './account-menu'
@@ -24,6 +25,8 @@ export function WorkspaceSidebar() {
   const pathname = usePathname()
   // Dados offline de outra pessoa neste navegador saem logo na entrada
   useClaimOfflinePages()
+  // O que outras pessoas mudam (árvore, lixeira, membros, nome) chega ao vivo
+  useWorkspaceEvents(workspaceId)
   const treeState = usePageTreeState(
     workspaceId,
     tree,

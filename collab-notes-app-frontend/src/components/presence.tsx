@@ -35,11 +35,12 @@ const AVATAR_SIZES: Record<AvatarSize, string> = {
   32: 'size-8 text-xs',
 }
 
-const personStyle = (hue: number) =>
+/** A cor da pessoa numa variável CSS (`--person`), para fundos e etiquetas. */
+export const personStyle = (hue: number) =>
   ({ '--person': presenceColor(hue) }) as CSSProperties
 
 // Fundo na cor da pessoa e o texto que contrasta com ela nos dois temas
-const PERSON_BG = 'bg-(--person) text-(--presence-fg)'
+export const PERSON_BG = 'bg-(--person) text-(--presence-fg)'
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/)

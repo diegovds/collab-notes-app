@@ -1,6 +1,12 @@
-import { PresenceAvatar, presenceHue } from '@/components/presence'
+import {
+  PERSON_BG,
+  PresenceAvatar,
+  personStyle,
+  presenceHue,
+} from '@/components/presence'
 import { ROLE_LABELS, type Role } from '@/components/role-label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { firstNameOf, useLiveChange } from '@/hooks/use-live-changes'
 import {
   LAST_OWNER_REASON,
   type Member,
@@ -36,9 +42,23 @@ export function MemberRow({
   onAction,
 }: MemberRowProps) {
   const { action } = rules
+  // Adicionada ou com o papel mudado por outro owner agora (3l): fundo a 8%
+  // da cor de quem mudou e a etiqueta, por alguns segundos
+  const live = useLiveChange(`member:${member.userId}`)
+  const liveHue = live && presenceHue(live.actorId)
 
   return (
-    <li className={ROW}>
+    <li
+      className={ROW}
+      style={
+        liveHue
+          ? {
+              ...personStyle(liveHue),
+              background: 'color-mix(in oklch, var(--person) 8%, transparent)',
+            }
+          : undefined
+      }
+    >
       <div className="flex min-w-0 items-center gap-3">
         <PresenceAvatar
           name={member.name}
@@ -52,6 +72,14 @@ export function MemberRow({
             {isMe && (
               <span className="text-fg3 shrink-0 font-mono text-[10px] font-normal uppercase">
                 você
+              </span>
+            )}
+            {live && (
+              <span
+                className={`${PERSON_BG} shrink-0 truncate rounded-full px-1.75 py-0.5 text-[11px] font-semibold`}
+              >
+                {firstNameOf(live.actorName)}{' '}
+                {live.kind === 'added' ? 'adicionou' : 'mudou o papel'} agora
               </span>
             )}
           </span>

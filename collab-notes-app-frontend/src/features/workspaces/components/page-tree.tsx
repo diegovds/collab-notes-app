@@ -5,8 +5,14 @@ import type { CSSProperties } from 'react'
 import { ArchivePageDialog } from '@/components/archive-page-dialog'
 import { MovePageDialog } from '@/components/move-page-dialog'
 import { PageIcon } from '@/components/page-icon'
+import { PERSON_BG, personStyle, presenceHue } from '@/components/presence'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
+import {
+  firstNameOf,
+  type LiveChange,
+  useLiveChange,
+} from '@/hooks/use-live-changes'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
 import type { PageTree as Tree, TreePage } from '@/hooks/use-page-tree'
 import { pagePath } from '@/lib/routes'
@@ -163,11 +169,31 @@ function TreeRow({
   const isSource = drag.draggingId === page.id
   const isInvalid = !isSource && drag.isInvalid(page.id)
   const dropSide = drag.over?.id === page.id ? drag.over.side : null
+  // Criada, alterada ou restaurada por outra pessoa agora (2e): fundo a 14%
+  // da cor dela e a etiqueta com o nome, por alguns segundos
+  const live = useLiveChange(`page:${page.id}`)
+  const liveHue = live && presenceHue(live.actorId)
+  const highlight =
+    live && !active && !menu.isOpen && !drag.draggingId && liveHue
 
   return (
     <div
       {...(canEdit && !renaming ? drag.rowProps(page) : {})}
-      style={{ '--depth': depth } as CSSProperties}
+      title={
+        live ? `${LIVE_VERB[live.kind]} por ${live.actorName} agora` : undefined
+      }
+      style={
+        {
+          '--depth': depth,
+          ...(liveHue ? personStyle(liveHue) : {}),
+          ...(highlight
+            ? {
+                background:
+                  'color-mix(in oklch, var(--person) 14%, transparent)',
+              }
+            : {}),
+        } as CSSProperties
+      }
       className={[
         'group flex h-11 items-center gap-1 rounded-md pr-1 md:h-7.5 md:gap-1.5 md:pr-1.5',
         'pl-[calc(4px+var(--depth)*20px)] md:pl-[calc(8px+var(--depth)*18px)]',
@@ -232,6 +258,14 @@ function TreeRow({
         </span>
       )}
 
+      {live && !drag.draggingId && (
+        <span
+          className={`${PERSON_BG} shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] leading-none font-semibold`}
+        >
+          {firstNameOf(live.actorName)}
+        </span>
+      )}
+
       {!renaming && (
         // No desktop as ações aparecem ao passar o mouse, no foco do teclado
         // ou na linha aberta; no toque (celular), o "⋯" fica sempre à mostra
@@ -274,6 +308,14 @@ function TreeRow({
       <PageRowMenu page={page} menu={menu} canEdit={canEdit} state={state} />
     </div>
   )
+}
+
+const LIVE_VERB: Record<LiveChange['kind'], string> = {
+  created: 'Criada',
+  updated: 'Alterada',
+  restored: 'Restaurada',
+  added: 'Adicionada',
+  role: 'Alterada',
 }
 
 // Linhas de mesmo tamanho das que vão chegar, com larguras variadas

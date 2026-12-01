@@ -115,21 +115,21 @@ Página nenhuma é apagada de verdade. "Excluir" manda a página para a lixeira 
 
 Um workspace nunca fica sem owner. Quem exclui a conta precisa escolher um novo owner em cada workspace onde é o único.
 
-## Autenticação
+## Autenticação e tempo real
 
-O login grava dois cookies `httpOnly`. O `cn_access` é um JWT de 15 minutos. O `cn_refresh` é um token opaco de 30 dias, e o banco guarda só o hash dele. O corpo da resposta traz só a validade do acesso, para o front renovar antes de vencer.
+Como os dois funcionam de ponta a ponta (cookies, renovação, tickets, códigos de fechamento) está no [README da raiz](../README.md#como-funcionam-o-login-e-o-tempo-real). Aqui fica onde cada parte mora no código:
 
-Cada refresh troca o par de tokens. Reusar um refresh token já usado derruba todas as sessões da pessoa. Trocar a senha também derruba todas, na hora, inclusive os WebSockets abertos.
+| Parte | Onde |
+|---|---|
+| Cookies de sessão (nomes, validade, `Secure` em produção) | `src/lib/auth-cookies.ts` |
+| Login, renovação com rotação, logout, troca de senha | `src/modules/users/users.service.ts` |
+| Conferência de cada requisição (assinatura, conta existe, token anterior à troca de senha) | `src/middlewares/authenticate.ts` |
+| Ticket e conexão do canal de edição | `src/modules/collab/collab.routes.ts` e `collab.service.ts` |
+| Documentos em memória, quem está conectado, desconectar alguém | `src/modules/collab/doc-manager.ts` e `shared-doc.ts` |
+| Gravação das edições e compactação em snapshots | `src/modules/collab/collab.persistence.ts` |
+| Canal de eventos (inscritos e publicação) | `src/modules/events/events.hub.ts` |
 
-Como a sessão vive em cookies, front e API precisam estar no mesmo site em produção (por exemplo `app.com` e `api.app.com`). Em domínios diferentes, os cookies viram de terceiros e o navegador bloqueia.
-
-## Tempo real
-
-O documento de cada página é um `Y.Doc` mantido em memória pelo servidor. O front pede um ticket de 60 segundos (`POST /collab/ticket`) e abre o WebSocket com ele. Edições de leitores são descartadas no servidor. O estado é gravado no Postgres e compactado em snapshots, que viram o histórico de versões.
-
-O canal de eventos (`/workspaces/:id/events`) avisa os outros membros quando alguém cria, move, arquiva ou restaura páginas, ou mexe nos membros e no workspace.
-
-Os documentos ficam na memória de um processo só, então a API roda numa instância única. Escalar para várias instâncias exigiria um backend compartilhado para o Yjs.
+Toda mudança nova na árvore de páginas, nos membros ou no workspace precisa publicar o seu evento com `events.publish`, depois de gravada. Sem isso, as outras pessoas só veem a mudança quando recarregam a página.
 
 ## Deploy
 

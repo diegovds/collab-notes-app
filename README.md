@@ -83,6 +83,81 @@ Os testes do back-end precisam do Docker aberto. No Windows, rode pelo PowerShel
 
 Às vezes o `next dev` fica com cache velho e não mostra o que você mudou. Pare e suba de novo.
 
+## Como funcionam o login e o tempo real
+
+Os dois mecanismos passam pelos dois apps, por isso estão explicados aqui. Os READMEs do [front](collab-notes-app-frontend/README.md) e do [back-end](collab-notes-app-backend/README.md) ficam com os detalhes de cada lado.
+
+### Login e sessão
+
+A sessão é guardada em dois cookies `httpOnly`, gravados pela API no login:
+
+| Cookie | O que é | Validade | Enviado para |
+|---|---|---|---|
+| `cn_access` | JWT de acesso | 15 minutos | toda a API |
+| `cn_refresh` | Token opaco de renovação (o banco guarda só o hash) | 30 dias | só as rotas `/users` |
+
+Os dois são `SameSite=Lax`, e em produção também `Secure`. Nenhum código JavaScript consegue ler esses cookies, nem o do próprio front. O navegador os envia sozinho em cada chamada, porque o cliente da API usa `credentials: 'include'`.
+
+O corpo da resposta do login traz só `{ expiresAt }`, a hora em que o acesso vence. O front guarda essa hora no `localStorage` e a usa para duas coisas: saber se há sessão (é isso que as rotas protegidas consultam) e renovar o acesso 30 segundos antes de vencer, sem esperar um 401.
+
+A renovação (`POST /users/refresh`) troca os dois tokens a cada uso, e o refresh antigo deixa de valer. Se um refresh já usado aparecer de novo, a API entende que ele foi copiado e derruba todas as sessões da pessoa. Por isso, abas do mesmo navegador renovam em fila (Web Locks API): a que chega depois vê que outra já renovou e não renova de novo.
+
+Se uma chamada leva 401 mesmo assim, o front tenta uma renovação. Se ela falhar, a sessão acabou, e a pessoa vai para o login com o motivo na URL:
+
+| Motivo | Aviso no login | Quando |
+|---|---|---|
+| `expired` | "Sua sessão expirou. Entre de novo." | O refresh venceu ou foi revogado |
+| `pwchanged` | "Senha alterada. Entre de novo." | A senha foi trocada, aqui, em outra aba ou em outro dispositivo |
+| `deleted` | "Sua conta foi excluída." | A conta foi excluída, aqui ou em outra aba |
+
+Trocar a senha encerra todas as sessões na hora. A API revoga os refresh tokens, recusa qualquer token de acesso emitido antes da troca (compara a hora de emissão do token com `users.password_changed_at`) e fecha os WebSockets abertos da pessoa. O 401 da renovação traz `reason: "password_changed"`, para o outro dispositivo saber por que caiu.
+
+Sair (`POST /users/logout`) revoga o refresh token, apaga os cookies, limpa o cache do front e apaga as cópias offline das páginas.
+
+Um detalhe que costuma confundir: o servidor do Next não sabe quem está logado. Os cookies pertencem à API, não ao front, então o Next nunca os recebe. É por isso que toda busca de dados acontece no navegador. Em produção, front e API precisam estar no mesmo site (por exemplo `app.com` e `api.app.com`). Em sites diferentes, os cookies viram de terceiros e o navegador os bloqueia.
+
+### WebSockets
+
+Há dois canais em tempo real:
+
+| Canal | Endereço | Para quê |
+|---|---|---|
+| Edição | `/collab/:pageId` | O conteúdo da página (Yjs), os cursores e quem está na página |
+| Eventos | `/workspaces/:id/events` | Avisos de mudanças no workspace: páginas criadas, movidas, arquivadas ou restauradas, membros e nome do workspace |
+
+O navegador não deixa mandar cabeçalhos ao abrir um WebSocket. Por isso, antes de conectar, o front pede um ticket pela API REST, que já está autenticada pelos cookies:
+
+1. O front chama `POST /collab/ticket` com o `pageId`, ou `POST /workspaces/:id/events/ticket`.
+2. A API confere o acesso e devolve um JWT de 60 segundos, com o papel da pessoa.
+3. O front conecta em `/collab/:pageId?ticket=...` (ou no canal de eventos).
+4. Ao conectar, o servidor confere tudo de novo no banco: se a página ainda existe, se a pessoa ainda é membro e qual o papel atual. Um ticket emitido antes de alguém ser removido não serve mais.
+
+Cada conexão usa um ticket novo, inclusive as reconexões. Sem rede, o front espera entre 1 e 30 segundos, aumentando a cada tentativa, e tenta de novo assim que o navegador avisa que a conexão voltou.
+
+Quem entra por link público usa o mesmo canal de edição. O ticket vem de `POST /share/:token/ticket`, que não exige login e devolve também o papel, o título e o ícone da página.
+
+#### O canal de edição
+
+O servidor mantém um documento Yjs em memória para cada página aberta. Cada edição recebida vira uma linha em `page_updates`. A cada 200 edições, e também quando o documento sai da memória, elas são compactadas num snapshot, que entra no histórico de versões. O documento sai da memória 30 segundos depois que a última pessoa deixa a página. Edições de leitores são descartadas no servidor, mesmo que alguém force o envio.
+
+No navegador, o documento também fica no IndexedDB. A pessoa continua escrevendo sem conexão, e o que ela escreveu é enviado quando a conexão volta. Os cursores e a lista de quem está na página usam o awareness do Yjs, que não é gravado em lugar nenhum.
+
+#### O canal de eventos
+
+O servidor publica cada evento depois que a mudança foi gravada, com o estado final do item (a página inteira, o membro inteiro). O front escreve o evento direto no cache do TanStack Query, sem buscar de novo, e destaca por alguns segundos o que outra pessoa mudou.
+
+O front abre o canal antes de buscar a árvore de páginas. Assim, nada do que acontecer entre a busca e a conexão se perde. Ao reconectar, ele busca a árvore, a lixeira e os membros de novo, para cobrir o tempo em que esteve desconectado.
+
+#### Quando o servidor fecha a conexão
+
+| Código | Significado | O que o front faz |
+|---|---|---|
+| `4401` | O ticket não vale mais: papel mudou, página foi para a lixeira ou voltou dela, senha trocada | Pede ticket novo e reconecta. Se a sessão também acabou, o pedido do ticket leva 401 e a pessoa vai para o login |
+| `4403` | Perdeu o acesso: removido do workspace, conta excluída, link revogado ou expirado | Não reconecta. A página trava com o aviso |
+| `4404` | A página ou o workspace foi apagado | Não reconecta. A página trava com o aviso |
+
+Os documentos ficam na memória de um processo só, por isso a API roda numa instância única. Para ter várias, as instâncias precisariam trocar as edições entre si, por exemplo com o Hocuspocus e a extensão de Redis dele.
+
 ## Lint e formatação
 
 Os dois apps usam [Biome](https://biomejs.dev) no lugar de ESLint e Prettier. A configuração fica no [`biome.json`](biome.json) da raiz, e cada app herda dela. Mudou uma regra de estilo? Mude na raiz.

@@ -142,17 +142,22 @@ Uma área não importa de outra: se duas precisam da mesma coisa, ela sobe para 
 
 ## Detalhes que não aparecem de cara
 
-### Sessão
+### Sessão e tempo real
 
-Os tokens são cookies `httpOnly` gravados pela API, e o JavaScript nunca os vê. O front guarda no `localStorage` só a hora em que o acesso vence, para saber se há sessão e renovar antes do prazo. Abas do mesmo navegador renovam em fila, porque reusar um refresh token derruba todas as sessões.
+Como o login e os WebSockets funcionam de ponta a ponta está no [README da raiz](../README.md#como-funcionam-o-login-e-o-tempo-real). No front, as peças são estas:
+
+| Parte | Onde |
+|---|---|
+| Chamadas à API, renovação antes de vencer, fila entre abas, fim da sessão | `src/api/http.ts` |
+| Hora em que o acesso vence e o motivo de uma sessão encerrada | `src/lib/session.ts` |
+| Rotas que exigem (ou proíbem) sessão | `src/hooks/use-require-session.ts` e `use-guest-only.ts` |
+| Canal de edição de quem tem conta (ticket, reconexão, IndexedDB, códigos de fechamento) | `src/features/pages/hooks/use-collab.ts` |
+| Canal de edição de quem entra por link (sem IndexedDB) | `src/features/share/hooks/use-shared-collab.ts` |
+| Canal de eventos e escrita no cache | `src/hooks/use-workspace-events.ts` |
 
 ### Editor
 
 O BlockNote edita um `Y.Doc` sincronizado com o servidor por WebSocket. As edições também ficam no IndexedDB, então dá para continuar escrevendo sem conexão e sincronizar depois. O editor aceita só os blocos que o produto suporta: texto, títulos de 1 a 3, listas, checklist, citação e código (`src/components/editor/schema.ts`).
-
-### Mudanças ao vivo
-
-Fora do editor, cada workspace aberto escuta um canal de eventos. Quando outra pessoa cria, move ou arquiva uma página, ou mexe nos membros, a tela se atualiza e destaca o que mudou por alguns segundos.
 
 ### Tema
 

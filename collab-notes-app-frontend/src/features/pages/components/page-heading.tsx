@@ -101,7 +101,7 @@ function TitleField({ page }: { page: GetPagesId200 }) {
   const { onBlur, onChange, ref, ...field } = register('title')
 
   // O campo cresce com o texto (o título quebra linha como um h1)
-  const fit = (element: HTMLTextAreaElement | null) => {
+  const fitHeight = (element: HTMLTextAreaElement | null) => {
     if (!element) return
     element.style.height = 'auto'
     element.style.height = `${element.scrollHeight}px`
@@ -114,7 +114,7 @@ function TitleField({ page }: { page: GetPagesId200 }) {
           {...field}
           ref={(element) => {
             ref(element)
-            fit(element)
+            fitHeight(element)
           }}
           rows={1}
           aria-label="Título da página"
@@ -125,7 +125,7 @@ function TitleField({ page }: { page: GetPagesId200 }) {
           onKeyDown={onKeyDown}
           onChange={(event) => {
             onChange(event)
-            fit(event.currentTarget)
+            fitHeight(event.currentTarget)
           }}
           onBlur={(event) => {
             onBlur(event)

@@ -89,9 +89,14 @@ Os dois apps usam [Biome](https://biomejs.dev) no lugar de ESLint e Prettier. A 
 
 ## CI
 
-O workflow em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda lint, typecheck e testes do back-end. Ele só dispara quando muda algo em `collab-notes-app-backend/`, no `biome.json` da raiz ou no próprio workflow. Um PR só de front não roda esse check. Se ele for marcado como obrigatório no GitHub, PRs só de front ficam travados esperando um check que nunca vai rodar.
+Cada app tem o seu workflow, e cada um só dispara quando muda algo na pasta dele, no `biome.json` da raiz ou no próprio workflow:
 
-O front ainda não tem CI. Antes de abrir um PR, rode `npm run lint` e `npm run build` na pasta dele.
+| Workflow | Roda |
+|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) (nome "CI") | lint, typecheck e testes do back-end |
+| [`frontend.yml`](.github/workflows/frontend.yml) (nome "Front-end") | lint, testes e build do front (o build confere os tipos) |
+
+Por causa desse filtro, um PR só de front não roda o check do back-end, e vice-versa. Se você marcar os checks como obrigatórios no GitHub, um PR que não mexe numa das pastas fica travado esperando um check que nunca vai rodar.
 
 ## Para quem usa agentes de IA
 

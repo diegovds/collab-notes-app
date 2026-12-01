@@ -1,0 +1,39 @@
+name: Front-end
+
+# Só roda quando algo do front muda. biome.json da raiz entra porque o front
+# herda dele (extends: "//"), e o próprio workflow para testar mudanças nele.
+# O build não precisa do back-end: o cliente da API (Orval) é versionado.
+on:
+  push:
+    branches: [main]
+    paths:
+      - collab-notes-app-frontend/**
+      - biome.json
+      - .github/workflows/frontend.yml
+  pull_request:
+    paths:
+      - collab-notes-app-frontend/**
+      - biome.json
+      - .github/workflows/frontend.yml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: collab-notes-app-frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: collab-notes-app-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # O build também confere os tipos. A URL da API entra no build, mas
+      # aqui ninguém usa o resultado: vale a de desenvolvimento
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3333

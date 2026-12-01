@@ -33,9 +33,25 @@ A API só aceita o endereço configurado no `WEB_URL` do back-end. Se você subi
 | `npm start` | Serve o build |
 | `npm run lint` | Biome |
 | `npm run format` | Biome corrigindo o que der |
+| `npm run test` | Testes de unidade (Vitest) |
+| `npm run test:watch` | Os mesmos testes, rodando de novo a cada mudança |
 | `npm run api:generate` | Regenera o cliente da API com o Orval |
 
-O front ainda não tem testes automatizados nem CI. Antes de abrir um PR, rode `npm run lint` e `npm run build`.
+Antes de abrir um PR, rode `lint`, `test` e `build`. O CI ([`frontend.yml`](../.github/workflows/frontend.yml)) roda os três quando algo muda nesta pasta.
+
+## Testes
+
+```bash
+npm test
+```
+
+São testes de unidade, com Vitest, para a lógica que não depende de tela: as regras de cada linha de Membros, o agrupamento da Lixeira, as posições ao mover páginas, a formatação de datas e tamanhos, as contas do calendário e os schemas dos formulários. Rodam no Node, sem navegador e sem a API, em menos de um segundo. Cada arquivo de teste fica ao lado do código que ele testa (`member-rules.test.ts` junto de `member-rules.ts`).
+
+O fuso fica fixo em `America/Sao_Paulo` dentro dos testes (`vitest.config.mts`), para as datas darem o mesmo resultado em qualquer máquina e no CI, que roda em UTC.
+
+No Windows, rode pelo PowerShell ou pelo CMD. No Git Bash, o Vitest falha antes de rodar qualquer teste, com "Cannot read properties of undefined (reading 'config')".
+
+Ainda não há testes de componentes nem de ponta a ponta.
 
 ## Telas
 

@@ -29,7 +29,8 @@ export function usePageTree(workspaceId: string) {
   return { pages, tree }
 }
 
-function buildTree(pages: TreePage[]): PageTree {
+/** A lista plana vira a árvore (exportada para os testes). */
+export function buildTree(pages: TreePage[]): PageTree {
   const byId = new Map(pages.map((page) => [page.id, page]))
   const byParent = new Map<string | null, TreePage[]>()
   for (const page of pages) {

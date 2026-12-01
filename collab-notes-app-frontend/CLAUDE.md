@@ -194,6 +194,7 @@ npm run dev      # servidor de desenvolvimento
 npm run build    # build de produção
 npm run lint     # Biome: lint, formato e ordem das classes do Tailwind
 npm run format   # biome check --write: formata, aplica as correções seguras, ordena imports e classes
+npm test         # Vitest: testes de unidade da lógica pura (rode pelo PowerShell; no Git Bash o Vitest falha)
 npm run api:generate  # Orval: regera src/api/generated a partir do Swagger (back-end rodando)
 ```
 
@@ -212,4 +213,12 @@ npm run api:generate  # Orval: regera src/api/generated a partir do Swagger (bac
 - **O Biome ignora `src/api/generated`.**
 - **Nomes dos tipos gerados:** seguem a rota (`GetWorkspaces200Item`, `PostUsersBody`), porque o back-end declara os schemas direto nas rotas.
 
-Antes de considerar uma tarefa concluída, rode `npm run lint` e `npm run build`.
+Antes de considerar uma tarefa concluída, rode `npm run lint`, `npm test` e `npm run build`.
+
+## Testes e CI
+
+- **Testes de unidade com Vitest** (`vitest.config.mts`), só para lógica pura: regras, formatação, schemas, datas. Rodam no Node, sem navegador nem API. O arquivo fica ao lado do código (`member-rules.test.ts` junto de `member-rules.ts`); nomes dos testes (`it(...)`) em **inglês**, como no back-end. Lógica nova com regra (cálculo, decisão, formatação) **sai do componente ou do hook para uma função pura e ganha teste**; foi assim com as contas do calendário (`lib/calendar.ts`) e o `buildTree` (exportado de `use-page-tree.ts`).
+- **Fuso fixo** em `America/Sao_Paulo` no `test.env`: o CI roda em UTC, e datas de calendário mudariam de dia.
+- **Windows:** rode pelo PowerShell ou CMD. No Git Bash o Vitest carrega o executor duas vezes (caminho `c:` × `C:`) e falha com "Cannot read properties of undefined (reading 'config')".
+- **Com o Vitest instalado, o Biome liga as regras de teste:** `noFocusedTests` acusa qualquer função chamada `fit`, `fdescribe` etc. (por isso o `fitHeight` do título da página).
+- **CI:** `.github/workflows/frontend.yml` (na raiz do repositório) roda `lint`, `test` e `build` com Node 26. Só dispara quando mudam `collab-notes-app-frontend/**`, o `biome.json` da raiz ou o próprio workflow; o build não precisa do back-end, porque o código do Orval é versionado.

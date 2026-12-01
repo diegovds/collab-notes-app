@@ -1,63 +1,31 @@
 'use client'
 
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import {
+  addMonths,
+  dayForKey,
+  dayKey,
+  dayLabel,
+  displayDateTime,
+  fromKey,
+  monthCells,
+  monthLabel,
+  pad,
+  splitValue,
+  startOfMonth,
+  toValue,
+} from '@/lib/calendar'
 import { FloatingPanel, useFloatingPanel } from './floating-panel'
 
 /*
  * O valor é o mesmo de um <input type="datetime-local">: "2026-12-20T18:00",
  * na hora local, ou "" sem data. Assim quem usa (schema, envio) não muda.
+ * As contas de data ficam em lib/calendar.ts.
  */
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
-const WEEKDAY_NAMES = [
-  'domingo',
-  'segunda',
-  'terça',
-  'quarta',
-  'quinta',
-  'sexta',
-  'sábado',
-]
 /** Hora ao escolher o dia sem hora ainda (a mesma do exemplo do brief) */
 const DEFAULT_TIME = '18:00'
-
-const pad = (n: number) => String(n).padStart(2, '0')
-const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const fromKey = (key: string) => {
-  const [y, m, d] = key.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-const addDays = (d: Date, n: number) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
-const addMonths = (d: Date, n: number) => {
-  // Mantém o dia, sem pular de mês (31 de jan + 1 mês = 28/29 de fev)
-  const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate()
-  return new Date(
-    d.getFullYear(),
-    d.getMonth() + n,
-    Math.min(d.getDate(), last),
-  )
-}
-const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
-
-const monthLabel = (d: Date) => {
-  const text = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-const dayLabel = (d: Date) =>
-  `${WEEKDAY_NAMES[d.getDay()]}, ${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}`
-const display = (value: string) =>
-  new Date(value).toLocaleString('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-
-function splitValue(value: string) {
-  const [date = '', time = ''] = value.split('T')
-  const [hour = '', minute = ''] = time.split(':')
-  return { date, hour, minute }
-}
 
 type DateTimePickerProps = {
   value: string
@@ -110,12 +78,8 @@ export function DateTimePicker({
   }, [panel.open])
 
   const commit = (nextDate: string, nextHour: string, nextMinute: string) => {
-    if (!nextDate) return
-    const h = Number(nextHour)
-    const m = Number(nextMinute)
-    if (!/^\d{1,2}$/.test(nextHour) || !/^\d{1,2}$/.test(nextMinute)) return
-    if (h > 23 || m > 59) return
-    onChange(`${nextDate}T${pad(h)}:${pad(m)}`)
+    const next = toValue(nextDate, nextHour, nextMinute)
+    if (next) onChange(next)
   }
 
   const pick = (key: string) => {
@@ -153,7 +117,7 @@ export function DateTimePicker({
       <button
         ref={panel.anchorRef}
         type="button"
-        aria-label={value ? `${label}: ${display(value)}` : label}
+        aria-label={value ? `${label}: ${displayDateTime(value)}` : label}
         aria-haspopup="dialog"
         aria-expanded={panel.open}
         aria-controls={panel.id}
@@ -164,7 +128,7 @@ export function DateTimePicker({
         className={`bg-bg flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 font-mono text-[13px] outline-none disabled:cursor-not-allowed md:h-8 md:rounded-[7px] md:px-2.5 md:text-[12.5px] ${value ? 'text-fg' : 'text-fg3'} ${invalid ? 'border-danger' : 'border-line focus-visible:border-accent'}`}
       >
         <CalendarIcon />
-        {value ? display(value) : placeholder}
+        {value ? displayDateTime(value) : placeholder}
       </button>
 
       <FloatingPanel
@@ -290,40 +254,6 @@ export function DateTimePicker({
       </FloatingPanel>
     </span>
   )
-}
-
-/** O dia para onde uma tecla leva o foco no calendário (null: não anda). */
-function dayForKey(key: string, current: Date) {
-  switch (key) {
-    case 'ArrowLeft':
-      return addDays(current, -1)
-    case 'ArrowRight':
-      return addDays(current, 1)
-    case 'ArrowUp':
-      return addDays(current, -7)
-    case 'ArrowDown':
-      return addDays(current, 7)
-    case 'PageUp':
-      return addMonths(current, -1)
-    case 'PageDown':
-      return addMonths(current, 1)
-    case 'Home':
-      return addDays(current, -current.getDay())
-    case 'End':
-      return addDays(current, 6 - current.getDay())
-    default:
-      return null
-  }
-}
-
-/** Os dias do mês na grade (domingo primeiro), com vãos antes do dia 1. */
-function monthCells(month: Date) {
-  const cells: (Date | null)[] = Array(month.getDay()).fill(null)
-  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-  for (let day = 1; day <= days; day++) {
-    cells.push(new Date(month.getFullYear(), month.getMonth(), day))
-  }
-  return cells
 }
 
 /** Hora ou minutos: dois dígitos, setas sobem e descem, completa com zero. */

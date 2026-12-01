@@ -13,12 +13,18 @@ export function useTreeExpansion(
 ) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
 
-  // Revela os ancestrais quando a página aberta muda (ou a árvore chega).
-  // Ajuste durante o render, sem efeito: é estado derivado de uma mudança
+  // Revela os ancestrais quando a página aberta muda, a árvore chega ou a
+  // página muda de lugar (movida). Ajuste durante o render, sem efeito: é
+  // estado derivado de uma mudança
+  const ancestors =
+    tree && activePageId ? tree.ancestorsOf(activePageId) : undefined
+  const revealKey =
+    activePageId && ancestors
+      ? `${activePageId}:${ancestors.map((page) => page.id).join('/')}`
+      : null
   const [revealed, setRevealed] = useState<string | null>(null)
-  if (tree && activePageId && activePageId !== revealed) {
-    setRevealed(activePageId)
-    const ancestors = tree.ancestorsOf(activePageId)
+  if (ancestors && revealKey !== revealed) {
+    setRevealed(revealKey)
     if (ancestors.some((page) => !expanded.has(page.id))) {
       setExpanded(new Set([...expanded, ...ancestors.map((page) => page.id)]))
     }

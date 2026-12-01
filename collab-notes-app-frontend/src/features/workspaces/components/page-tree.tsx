@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { ArchivePageDialog } from '@/components/archive-page-dialog'
+import { MovePageDialog } from '@/components/move-page-dialog'
 import { PageIcon } from '@/components/page-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
@@ -84,7 +85,12 @@ export function PageTree({ workspaceId, tree, canEdit, state }: PageTreeProps) {
           />
         )}
       </div>
-      {state && <ArchivePageDialog archive={state.archive} />}
+      {state && (
+        <>
+          <ArchivePageDialog archive={state.archive} />
+          <MovePageDialog move={state.move} tree={tree} />
+        </>
+      )}
     </section>
   )
 }
@@ -151,16 +157,31 @@ function TreeRow({
   const menu = useAnchoredMenu()
   const active = page.id === state.activePageId
   const renaming = page.id === state.renamingId
+  const { drag } = state
+  // Durante um arrasto (2d): a origem tracejada, as subpáginas dela
+  // inválidas e o destino marcado (dentro: caixa; antes/depois: uma linha)
+  const isSource = drag.draggingId === page.id
+  const isInvalid = !isSource && drag.isInvalid(page.id)
+  const dropSide = drag.over?.id === page.id ? drag.over.side : null
 
   return (
     <div
+      {...(canEdit && !renaming ? drag.rowProps(page) : {})}
       style={{ '--depth': depth } as CSSProperties}
       className={[
         'group flex h-11 items-center gap-1 rounded-md pr-1 md:h-7.5 md:gap-1.5 md:pr-1.5',
         'pl-[calc(4px+var(--depth)*20px)] md:pl-[calc(8px+var(--depth)*18px)]',
-        active || menu.isOpen
-          ? 'bg-active text-fg font-medium'
-          : 'hover:bg-hover',
+        isSource
+          ? 'outline-fg3 cursor-not-allowed opacity-45 outline-1 -outline-offset-1 outline-dashed'
+          : isInvalid
+            ? 'cursor-not-allowed opacity-40'
+            : dropSide === 'inside'
+              ? 'bg-accent-soft outline-accent text-fg outline-[1.5px] outline-offset-[-1.5px]'
+              : active || menu.isOpen
+                ? 'bg-active text-fg font-medium'
+                : 'hover:bg-hover',
+        dropSide === 'before' ? 'shadow-[inset_0_2px_0_var(--accent)]' : '',
+        dropSide === 'after' ? 'shadow-[inset_0_-2px_0_var(--accent)]' : '',
       ].join(' ')}
     >
       {hasChildren ? (
@@ -196,6 +217,8 @@ function TreeRow({
           href={pagePath(workspaceId, page.id)}
           aria-current={active ? 'page' : undefined}
           onClick={drawer.close}
+          // Quem arrasta é a linha, não o link (que arrastaria o endereço)
+          draggable={false}
           className="flex h-full min-w-0 flex-1 items-center gap-2 md:gap-1.5"
         >
           <PageIcon icon={page.icon} />
@@ -203,14 +226,23 @@ function TreeRow({
         </Link>
       )}
 
+      {isInvalid && (
+        <span className="shrink-0 font-mono text-[9.5px] uppercase">
+          inválido
+        </span>
+      )}
+
       {!renaming && (
         // No desktop as ações aparecem ao passar o mouse, no foco do teclado
         // ou na linha aberta; no toque (celular), o "⋯" fica sempre à mostra
         <span
           className={`text-fg3 flex shrink-0 items-center gap-0.5 ${
-            active || menu.isOpen
-              ? ''
-              : 'md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100'
+            // Arrastando, somem (sem sair do DOM: o arrasto não pode perder a linha)
+            drag.draggingId
+              ? 'invisible'
+              : active || menu.isOpen
+                ? ''
+                : 'md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100'
           }`}
         >
           <button

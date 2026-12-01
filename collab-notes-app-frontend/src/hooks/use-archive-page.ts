@@ -12,13 +12,6 @@ import { toast } from '@/hooks/use-toast'
 import { errorMessage } from '@/lib/error-message'
 import { pageIdFromPath, pagePath, workspacePath } from '@/lib/routes'
 
-/** Todas as subpáginas (em qualquer nível), na ordem da árvore. */
-function descendantsOf(tree: PageTree, pageId: string): TreePage[] {
-  return tree
-    .childrenOf(pageId)
-    .flatMap((child) => [child, ...descendantsOf(tree, child.id)])
-}
-
 function archivedMessage(page: TreePage, subpages: number) {
   if (subpages === 0) return `“${page.title}” foi para a lixeira`
   const count = subpages === 1 ? '1 subpágina' : `${subpages} subpáginas`
@@ -57,7 +50,7 @@ export function useArchivePage(
   const archive = useMutation({
     mutationFn: (page: TreePage) => deletePagesId(page.id),
     onSuccess: (_result, page) => {
-      const subpages = tree ? descendantsOf(tree, page.id) : []
+      const subpages = tree ? tree.descendantsOf(page.id) : []
       const ids = new Set([page.id, ...subpages.map((sub) => sub.id)])
 
       const openPageId = pageIdFromPath(pathname)
@@ -85,7 +78,7 @@ export function useArchivePage(
   return {
     target,
     /** As subpáginas que vão junto com a página da confirmação */
-    subpages: target && tree ? descendantsOf(tree, target.id) : [],
+    subpages: target && tree ? tree.descendantsOf(target.id) : [],
     request: setTarget,
     cancel: () => setTarget(null),
     confirm: () => {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { GetPagesId200 } from '@/api/generated/model'
 import { ArchivePageDialog } from '@/components/archive-page-dialog'
+import { MovePageDialog } from '@/components/move-page-dialog'
 import { PageIcon } from '@/components/page-icon'
 import {
   ActionMenu,
@@ -14,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAnchoredMenu } from '@/hooks/use-anchored-menu'
 import { useArchivePage } from '@/hooks/use-archive-page'
 import { useCopyPageLink } from '@/hooks/use-copy-page-link'
+import { useMovePageDialog } from '@/hooks/use-move-page'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
 import { type TreePage, usePageTree } from '@/hooks/use-page-tree'
 import { pagePath, trashPath } from '@/lib/routes'
@@ -142,7 +144,7 @@ export function PageHeader({
           </span>
         )}
         {page && (
-          <PageActions page={page} canArchive={canEdit && !page.archivedAt} />
+          <PageActions page={page} canEdit={canEdit && !page.archivedAt} />
         )}
       </header>
 
@@ -181,20 +183,22 @@ function Crumb({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * O "⋯" da página: Copiar link (qualquer membro) e Arquivar (editor e owner,
- * fora da lixeira; T8). Arquivar a página aberta sai dela.
+ * O "⋯" da página: Copiar link (qualquer membro), Mover para… e Arquivar
+ * (editor e owner, fora da lixeira; T4 e T8). Arquivar a página aberta sai
+ * dela; movê-la só troca o caminho no topo.
  */
 function PageActions({
   page,
-  canArchive,
+  canEdit,
 }: {
   page: GetPagesId200
-  canArchive: boolean
+  canEdit: boolean
 }) {
   const menu = useAnchoredMenu()
   const copyLink = useCopyPageLink()
   const { tree } = usePageTree(page.workspaceId)
   const archive = useArchivePage(page.workspaceId, tree)
+  const move = useMovePageDialog(page.workspaceId, tree)
 
   return (
     <>
@@ -229,8 +233,16 @@ function PageActions({
         >
           Copiar link
         </ActionMenuItem>
-        {canArchive && (
+        {canEdit && (
           <>
+            <ActionMenuItem
+              onClick={() => {
+                menu.close()
+                move.request(page)
+              }}
+            >
+              Mover para…
+            </ActionMenuItem>
             <ActionMenuDivider />
             <ActionMenuItem
               danger
@@ -244,6 +256,7 @@ function PageActions({
           </>
         )}
       </ActionMenu>
+      <MovePageDialog move={move} tree={tree} />
       <ArchivePageDialog archive={archive} />
     </>
   )

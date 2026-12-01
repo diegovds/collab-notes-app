@@ -23,8 +23,8 @@ type PageRowMenuProps = {
 
 /**
  * O "⋯" de uma página na árvore (handoff 2b): Nova subpágina, Renomear,
- * Trocar ícone e Remover ícone (editor e owner), Copiar link (todos) e, depois
- * de uma divisória, Arquivar (editor e owner, T8). Os
+ * Trocar ícone e Remover ícone (editor e owner), Copiar link (todos), Mover
+ * para… e, depois de uma divisória, Arquivar (editor e owner, T8). Os
  * leitores só veem o Copiar link: as ações de edição somem (brief, T4).
  * "Trocar ícone" troca o menu pelo seletor de emoji, no mesmo lugar.
  */
@@ -88,9 +88,11 @@ export function PageRowMenu({ page, menu, canEdit, state }: PageRowMenuProps) {
           >
             Copiar link
           </ActionMenuItem>
-          {/* Mover para… entra no passo 8, antes da divisória */}
           {canEdit && (
             <>
+              <ActionMenuItem onClick={run(() => state.move.request(page))}>
+                Mover para…
+              </ActionMenuItem>
               <ActionMenuDivider />
               <ActionMenuItem
                 danger

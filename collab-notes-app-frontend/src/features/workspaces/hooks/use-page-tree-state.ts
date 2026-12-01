@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useArchivePage } from '@/hooks/use-archive-page'
+import { useMovePageDialog } from '@/hooks/use-move-page'
 import type { PageTree } from '@/hooks/use-page-tree'
 import { useCreatePage } from './use-create-page'
+import { useTreeDrag } from './use-tree-drag'
 import { useTreeExpansion } from './use-tree-expansion'
 
 /**
@@ -30,10 +32,19 @@ export function usePageTreeState(
   // Arquivar pelo "⋯" de uma linha: a confirmação fica na árvore, fora do
   // menu (que fecha ao escolher)
   const archive = useArchivePage(workspaceId, tree)
+  // "Mover para…": o destino se expande para a página movida aparecer
+  const move = useMovePageDialog(workspaceId, tree, {
+    onMoved: (parentId) => parentId && expansion.expand(parentId),
+  })
+
+  // Arrastar para reordenar ou pôr dentro de outra (só desktop)
+  const drag = useTreeDrag(workspaceId, tree, { expand: expansion.expand })
 
   return {
     activePageId,
     archive,
+    move,
+    drag,
     isExpanded: expansion.isExpanded,
     toggle: expansion.toggle,
     renamingId,

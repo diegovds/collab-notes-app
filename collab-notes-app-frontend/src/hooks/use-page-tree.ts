@@ -10,6 +10,10 @@ export type PageTree = {
   childrenOf: (pageId: string) => TreePage[]
   /** Os ancestrais de uma página, da raiz até o pai */
   ancestorsOf: (pageId: string) => TreePage[]
+  /** Todas as subpáginas (em qualquer nível), na ordem da árvore */
+  descendantsOf: (pageId: string) => TreePage[]
+  /** Uma página pelo id (undefined se não está na árvore) */
+  get: (pageId: string) => TreePage | undefined
 }
 
 const NONE: TreePage[] = []
@@ -37,10 +41,21 @@ function buildTree(pages: TreePage[]): PageTree {
     siblings.push(page)
     byParent.set(parent, siblings)
   }
+  // A API já manda na ordem, mas uma mudança otimista (mover) troca a
+  // posição no cache: a ordem das irmãs vem sempre de `position` (estável)
+  for (const siblings of byParent.values()) {
+    siblings.sort((a, b) => a.position - b.position)
+  }
+
+  const childrenOf = (pageId: string) => byParent.get(pageId) ?? NONE
+  const descendantsOf = (pageId: string): TreePage[] =>
+    childrenOf(pageId).flatMap((child) => [child, ...descendantsOf(child.id)])
 
   return {
     roots: byParent.get(null) ?? NONE,
-    childrenOf: (pageId) => byParent.get(pageId) ?? NONE,
+    childrenOf,
+    descendantsOf,
+    get: (pageId) => byId.get(pageId),
     ancestorsOf: (pageId) => {
       const ancestors: TreePage[] = []
       let parentId = byId.get(pageId)?.parentId ?? null

@@ -8,6 +8,13 @@ type ModalProps = {
   title: string
   /** Larguras do handoff: 420 confirmações, 440 formulários, 460 Mover, 560 Compartilhar */
   width?: 420 | 440 | 460 | 560
+  /**
+   * Celular em tela cheia (Mover, Compartilhar e Histórico; handoff 6h–6j).
+   * Quem usa desenha o próprio cabeçalho e o rodapé com `header`.
+   */
+  fullScreenOnMobile?: boolean
+  /** Troca o título padrão; recebe o id que nomeia o modal (aria) */
+  header?: (titleId: string) => ReactNode
   children: ReactNode
 }
 
@@ -17,6 +24,9 @@ const WIDTHS = {
   460: 'max-w-[460px]',
   560: 'max-w-[560px]',
 } as const
+
+const FULL_SCREEN =
+  'max-md:m-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:border-0'
 
 /**
  * Modal centralizado do handoff (raio 14, padding 24, fundo da tela
@@ -29,6 +39,8 @@ export function Modal({
   onClose,
   title,
   width = 420,
+  fullScreenOnMobile = false,
+  header,
   children,
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -57,13 +69,22 @@ export function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
       // visible: um modal dentro da gaveta do celular não herda o invisible dela
-      className={`${WIDTHS[width]} bg-surface border-line text-fg visible m-auto max-h-[calc(100dvh-48px)] w-[calc(100%-48px)] overflow-auto rounded-[14px] border p-0 shadow-[0_24px_60px_rgba(0,0,0,.25)] backdrop:bg-[rgba(8,18,18,.4)]`}
+      className={`${WIDTHS[width]} ${fullScreenOnMobile ? FULL_SCREEN : ''} bg-surface border-line text-fg visible m-auto max-h-[calc(100dvh-48px)] w-[calc(100%-48px)] overflow-auto rounded-[14px] border p-0 shadow-[0_24px_60px_rgba(0,0,0,.25)] backdrop:bg-[rgba(8,18,18,.4)]`}
     >
       {open && (
-        <div className="flex flex-col gap-3.5 p-6">
-          <h2 id={titleId} className="m-0 text-[19px] leading-[1.3] font-[650]">
-            {title}
-          </h2>
+        <div
+          className={`flex flex-col gap-3.5 p-6 ${fullScreenOnMobile ? 'max-md:h-full max-md:gap-0 max-md:p-0' : ''}`}
+        >
+          {header ? (
+            header(titleId)
+          ) : (
+            <h2
+              id={titleId}
+              className="m-0 text-[19px] leading-[1.3] font-[650]"
+            >
+              {title}
+            </h2>
+          )}
           {children}
         </div>
       )}

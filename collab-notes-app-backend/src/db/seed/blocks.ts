@@ -10,7 +10,7 @@ import { EDITOR_FRAGMENT } from '../../modules/collab/shared-doc.js'
  *   blockGroup
  *     blockContainer { id }
  *       paragraph { backgroundColor, textColor, textAlignment } → texto
- *       heading { …, level, isToggleable }
+ *       heading { …, level } (o front não usa títulos recolhíveis)
  *       bulletListItem / numberedListItem { … }
  *       checkListItem { …, checked }
  *       quote { backgroundColor, textColor }
@@ -54,7 +54,7 @@ const TEXT_BLOCK = { ...COLORS, textAlignment: 'left' }
 function attributesOf(block: Block): Record<string, unknown> {
   switch (block.type) {
     case 'heading':
-      return { ...TEXT_BLOCK, level: block.level, isToggleable: false }
+      return { ...TEXT_BLOCK, level: block.level }
     case 'checkListItem':
       return { ...TEXT_BLOCK, checked: block.checked }
     case 'quote':

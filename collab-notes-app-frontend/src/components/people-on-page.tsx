@@ -3,7 +3,7 @@ import {
   AvatarStack,
   PresenceAvatar,
 } from '@/components/presence'
-import type { Collaborator } from '../hooks/use-presence'
+import type { Collaborator } from '@/hooks/use-presence'
 
 type PeopleOnPageProps = {
   people: Collaborator[]

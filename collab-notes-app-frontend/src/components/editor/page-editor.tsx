@@ -3,12 +3,13 @@
 import '@blocknote/mantine/style.css'
 import './page-editor.css'
 import { pt } from '@blocknote/core/locales'
-import { withCollaboration } from '@blocknote/core/yjs'
+import { withCollaboration, YCursorExtension } from '@blocknote/core/yjs'
 import { BlockNoteView, type Theme } from '@blocknote/mantine'
 import { useCreateBlockNote } from '@blocknote/react'
+import { useEffect, useState } from 'react'
 import { presenceColor, presenceSelectionColor } from '@/components/presence'
-import type { CollabSession } from '../hooks/use-collab'
-import type { Collaborator } from '../hooks/use-presence'
+import type { Collaborator } from '@/hooks/use-presence'
+import type { CollabSession } from '@/lib/collab'
 
 // Fragmento do documento: o mesmo nome que o back-end usa (shared-doc.ts)
 export const FRAGMENT = 'document-store'
@@ -44,26 +45,41 @@ export const EDITOR_THEME: Theme = {
 const selectionColor = (hue: number) =>
   `${presenceSelectionColor(hue)}; --yjs-alpha:`
 
+type CursorUser = { id?: unknown; name: string; hue?: unknown }
+
+/** Os cursores já desenhados, pelo id da pessoa (para trocar o nome). */
+type CursorRegistry = Map<string, HTMLElement>
+
+function paintCursor(base: HTMLElement, user: CursorUser) {
+  if (typeof user.hue === 'number') {
+    base.style.setProperty('--cursor-color', presenceColor(user.hue))
+  }
+  const label = base.querySelector('.cn-cursor__label')
+  if (label && label.textContent !== user.name) label.textContent = user.name
+}
+
 /**
  * O cursor de outra pessoa no texto (handoff, "Cursor"): barra de 2px na cor
  * dela, com o nome num rótulo 600 11px e raio 4 4 4 0. As classes ficam em
  * page-editor.css. A estrutura (espaços invisíveis em volta) é a do
  * BlockNote, para o cursor não quebrar a linha.
+ *
+ * O BlockNote guarda o elemento de cada cursor e não o refaz: o registro
+ * deixa o editor trocar o nome e a cor depois (o convidado que escolhe um
+ * apelido, T12).
  */
-function renderCursor(user: { name: string; hue?: unknown }) {
+const cursorRenderer = (registry: CursorRegistry) => (user: CursorUser) => {
   const base = document.createElement('span')
   base.className = 'cn-cursor'
-  if (typeof user.hue === 'number') {
-    base.style.setProperty('--cursor-color', presenceColor(user.hue))
-  }
   const caret = document.createElement('span')
   caret.className = 'cn-cursor__caret'
   caret.contentEditable = 'false'
   const label = document.createElement('span')
   label.className = 'cn-cursor__label'
-  label.textContent = user.name
   caret.append(label)
   base.append('⁠', caret, '⁠')
+  paintCursor(base, user)
+  if (typeof user.id === 'string') registry.set(user.id, base)
   return base
 }
 
@@ -86,6 +102,10 @@ export default function PageEditor({
   user,
   editable,
 }: PageEditorProps) {
+  // Um registro por editor (o editor só é recriado com outra sessão)
+  const [cursors] = useState<CursorRegistry>(() => new Map())
+  const [renderCursor] = useState(() => cursorRenderer(cursors))
+
   const editor = useCreateBlockNote(
     withCollaboration({
       dictionary: pt,
@@ -102,6 +122,34 @@ export default function PageEditor({
     }),
     [session],
   )
+
+  // O nome ou a cor mudaram depois de criado (o convidado escolheu um
+  // apelido, T12): anuncia de novo no awareness. O editor é de fora do
+  // React: efeito
+  const { id, name, hue } = user
+  useEffect(() => {
+    editor.getExtension(YCursorExtension)?.updateUser({
+      id,
+      name,
+      hue,
+      color: selectionColor(hue),
+    } as unknown as { name: string; color: string })
+  }, [editor, id, name, hue])
+
+  // Outra pessoa trocou o nome (ou a cor) no awareness: o cursor dela, já
+  // desenhado, acompanha. O awareness é de fora do React: efeito
+  useEffect(() => {
+    const { awareness } = session.provider
+    const repaint = () => {
+      for (const state of awareness.getStates().values()) {
+        const other = state.user as CursorUser | undefined
+        const base = typeof other?.id === 'string' && cursors.get(other.id)
+        if (base && other) paintCursor(base, other)
+      }
+    }
+    awareness.on('change', repaint)
+    return () => awareness.off('change', repaint)
+  }, [session, cursors])
 
   return (
     <BlockNoteView

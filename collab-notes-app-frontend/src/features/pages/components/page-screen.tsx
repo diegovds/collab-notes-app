@@ -7,10 +7,10 @@ import { presenceHue } from '@/components/presence'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
 import { usePageTree } from '@/hooks/use-page-tree'
+import { usePresence } from '@/hooks/use-presence'
 import { useRestorePage } from '@/hooks/use-restore-page'
 import { type CollabLock, useCollab } from '../hooks/use-collab'
 import { usePage } from '../hooks/use-page'
-import { usePresence } from '../hooks/use-presence'
 import { useVersionHistory } from '../hooks/use-version-history'
 import { AccessLostCard } from './access-lost-card'
 import { HistoryPanel } from './history-panel'
@@ -22,7 +22,7 @@ import { RestoreCopyDialog } from './restore-copy-dialog'
 import { ShareDialog } from './share-dialog'
 
 // O BlockNote mexe no DOM: só no navegador, com o skeleton do texto antes
-const PageEditor = dynamic(() => import('./page-editor'), {
+const PageEditor = dynamic(() => import('@/components/editor/page-editor'), {
   ssr: false,
   loading: () => <ContentSkeleton />,
 })

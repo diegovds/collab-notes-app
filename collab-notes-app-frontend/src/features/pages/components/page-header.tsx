@@ -4,8 +4,10 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { GetPagesId200 } from '@/api/generated/model'
 import { ArchivePageDialog } from '@/components/archive-page-dialog'
+import { ConnectionStatus } from '@/components/connection-status'
 import { MovePageDialog } from '@/components/move-page-dialog'
 import { PageIcon } from '@/components/page-icon'
+import { PeopleOnPage } from '@/components/people-on-page'
 import {
   ActionMenu,
   ActionMenuDivider,
@@ -18,11 +20,9 @@ import { useCopyPageLink } from '@/hooks/use-copy-page-link'
 import { useMovePageDialog } from '@/hooks/use-move-page'
 import { useNavDrawer } from '@/hooks/use-nav-drawer'
 import { type TreePage, usePageTree } from '@/hooks/use-page-tree'
+import type { Collaborator } from '@/hooks/use-presence'
+import type { ConnectionStatus as Status } from '@/lib/collab'
 import { pagePath, trashPath } from '@/lib/routes'
-import type { ConnectionStatus as Status } from '../hooks/use-collab'
-import type { Collaborator } from '../hooks/use-presence'
-import { ConnectionStatus } from './connection-status'
-import { PeopleOnPage } from './people-on-page'
 
 type PageHeaderProps = {
   /** undefined enquanto carrega */

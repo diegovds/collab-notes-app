@@ -1,9 +1,14 @@
-import type { ConnectionStatus as Status } from '../hooks/use-collab'
+import type { ConnectionStatus as Status } from '@/lib/collab'
 
 type ConnectionStatusProps = {
   status: Status
   /** Celular: "Sem conexão" curto (a explicação vem numa faixa abaixo) */
   compact?: boolean
+  /**
+   * No celular, só o ponto quando está tudo bem (página pública, 6m: o topo
+   * é apertado). Sem conexão ou reconectando, o texto aparece sempre.
+   */
+  dotOnlyOnPhone?: boolean
 }
 
 /**
@@ -19,8 +24,13 @@ type ConnectionStatusProps = {
 export function ConnectionStatus({
   status,
   compact = false,
+  dotOnlyOnPhone = false,
 }: ConnectionStatusProps) {
   const warn = status === 'offline' || status === 'reconnecting'
+  const label =
+    status === 'offline' && !compact
+      ? 'Sem conexão · edições serão enviadas quando voltar'
+      : LABELS[status]
 
   return (
     <span
@@ -35,9 +45,9 @@ export function ConnectionStatus({
         aria-hidden="true"
         className={`size-1.75 shrink-0 rounded-full ${DOT[status]}`}
       />
-      {status === 'offline' && !compact
-        ? 'Sem conexão · edições serão enviadas quando voltar'
-        : LABELS[status]}
+      <span className={dotOnlyOnPhone && !warn ? 'max-md:sr-only' : ''}>
+        {label}
+      </span>
     </span>
   )
 }

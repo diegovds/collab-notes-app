@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { CollabSession } from './use-collab'
+import type { CollabSession } from '@/lib/collab'
 
 /** Uma pessoa na página, como o editor dela anuncia (awareness do Yjs). */
 export type Collaborator = { id: string; name: string; hue: number }

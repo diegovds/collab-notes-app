@@ -43,7 +43,8 @@ export const personStyle = (hue: number) =>
 export const PERSON_BG = 'bg-(--person) text-(--presence-fg)'
 
 export function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
+  // Convidado com apelido (T12): "Ana · Convidado" → "A"
+  const parts = name.split(' · ')[0].trim().split(/\s+/)
   const first = parts[0]?.[0] ?? ''
   const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
   return (first + last).toUpperCase()

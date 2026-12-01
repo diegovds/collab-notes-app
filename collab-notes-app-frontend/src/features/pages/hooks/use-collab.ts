@@ -6,27 +6,20 @@ import * as Y from 'yjs'
 import { postCollabTicket } from '@/api/generated/endpoints/collab/collab'
 import { getGetPagesIdQueryKey } from '@/api/generated/endpoints/pages/pages'
 import { getGetWorkspacesQueryKey } from '@/api/generated/endpoints/workspaces/workspaces'
-import { API_URL, ApiError } from '@/api/http'
+import { ApiError } from '@/api/http'
+import {
+  COLLAB_URL,
+  type CollabSession,
+  type ConnectionStatus,
+  RETRY_MAX_MS,
+  RETRY_MIN_MS,
+} from '@/lib/collab'
 import {
   claimOfflinePages,
   clearPending,
   markPending,
   offlineDbName,
 } from '@/lib/offline-pages'
-
-/**
- * - connecting: abrindo pela primeira vez
- * - saving: conectado, com edição feita aqui ainda saindo para o servidor
- * - synced: conectado e em dia
- * - offline: o navegador está sem rede (pode continuar editando)
- * - reconnecting: tem rede, mas a conexão caiu e está voltando
- */
-export type ConnectionStatus =
-  | 'connecting'
-  | 'saving'
-  | 'synced'
-  | 'offline'
-  | 'reconnecting'
 
 // "Salvando…" fica pelo menos isso depois da última edição: cada tecla sai na
 // hora, e sem um mínimo o aviso piscaria rápido demais para ser lido
@@ -40,18 +33,6 @@ const SAVING_RECHECK_MS = 200
  * - deleted: o workspace foi excluído (4404)
  */
 export type CollabLock = 'noaccess' | 'deleted'
-
-export type CollabSession = {
-  doc: Y.Doc
-  provider: WebsocketProvider
-}
-
-// O WebSocket fica no mesmo servidor da API: http(s) vira ws(s)
-const COLLAB_URL = `${API_URL.replace(/^http/, 'ws')}/collab`
-
-// Espera entre tentativas de pedir o ticket sem rede ou com o servidor fora
-const RETRY_MIN_MS = 1000
-const RETRY_MAX_MS = 30_000
 
 /**
  * A conexão em tempo real do conteúdo de uma página (Yjs + y-websocket, em

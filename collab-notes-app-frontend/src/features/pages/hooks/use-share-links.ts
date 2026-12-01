@@ -104,6 +104,12 @@ export function useShareLinks(workspaceId: string, pageId: string) {
       setValue: form.setValue,
       role: form.watch('role'),
       expiry: form.watch('expiry'),
+      expiresAt: form.watch('expiresAt'),
+      // O calendário (DateTimePicker) não é um campo nativo: grava pelo form
+      setExpiresAt: (value: string) =>
+        form.setValue('expiresAt', value, {
+          shouldValidate: form.formState.isSubmitted,
+        }),
       error: form.formState.errors.expiresAt?.message,
       onSubmit,
       isSubmitting: form.formState.isSubmitting,

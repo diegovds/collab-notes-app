@@ -10,7 +10,7 @@ import { RoleSelect } from './role-select'
  * os erros (sem conta, já é membro) aparecem no lugar da orientação.
  */
 export function AddMemberForm({ workspaceId }: { workspaceId: string }) {
-  const { register, error, onSubmit, isSubmitting } =
+  const { register, role, setRole, error, onSubmit, isSubmitting } =
     useAddMemberForm(workspaceId)
   const titleId = useId()
   const messageId = useId()
@@ -49,7 +49,8 @@ export function AddMemberForm({ workspaceId }: { workspaceId: string }) {
             variant="form"
             aria-label="Papel"
             className="flex-1 md:flex-none"
-            {...register('role')}
+            value={role}
+            onChange={setRole}
           />
           <button
             type="submit"

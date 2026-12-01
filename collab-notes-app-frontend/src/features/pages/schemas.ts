@@ -12,7 +12,7 @@ export const shareLinkSchema = z
   .object({
     role: z.enum(['viewer', 'editor']),
     expiry: z.enum(['never', 'date']),
-    /** O valor do <input type="datetime-local"> ("2026-12-20T18:00") */
+    /** Data e hora locais do DateTimePicker ("2026-12-20T18:00") */
     expiresAt: z.string(),
   })
   .superRefine((values, ctx) => {

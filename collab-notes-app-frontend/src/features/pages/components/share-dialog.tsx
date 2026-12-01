@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { GetPagesId200 } from '@/api/generated/model'
 import { RoleBadge } from '@/components/role-label'
 import { Button } from '@/components/ui/button'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
 import { Modal } from '@/components/ui/modal'
 import { Segmented } from '@/components/ui/segmented'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -169,13 +170,12 @@ function NewLinkForm({ share }: { share: ShareLinks }) {
               ]}
             />
             {form.expiry === 'date' && (
-              <input
-                type="datetime-local"
+              <DateTimePicker
                 aria-label="Expira em"
-                aria-invalid={form.error ? true : undefined}
-                readOnly={form.isSubmitting}
-                {...form.register('expiresAt')}
-                className={`bg-bg text-fg h-8 rounded-[7px] border px-2.5 font-mono text-[12.5px] outline-none ${form.error ? 'border-danger' : 'border-line focus:border-accent'}`}
+                value={form.expiresAt}
+                onChange={form.setExpiresAt}
+                invalid={Boolean(form.error)}
+                disabled={form.isSubmitting}
               />
             )}
           </div>

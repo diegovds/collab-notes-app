@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import {
   getGetWorkspacesWorkspaceIdMembersQueryKey,
   postWorkspacesWorkspaceIdMembers,
@@ -56,8 +56,13 @@ export function useAddMemberForm(workspaceId: string) {
     }
   })
 
+  // O papel não é um campo nativo (Select): lido e gravado pelo form
+  const role = useWatch({ control: form.control, name: 'role' })
+
   return {
     register: form.register,
+    role,
+    setRole: (value: AddMemberValues['role']) => form.setValue('role', value),
     error: form.formState.errors.email?.message,
     onSubmit,
     isSubmitting: form.formState.isSubmitting,

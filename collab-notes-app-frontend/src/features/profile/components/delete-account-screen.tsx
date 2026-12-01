@@ -6,6 +6,7 @@ import { AreaHeader } from '@/components/layout/area-header'
 import { Monogram } from '@/components/monogram'
 import { ROLE_LABELS } from '@/components/role-label'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { nameList } from '@/lib/name-list'
 import { PROFILE_PATH } from '@/lib/routes'
@@ -247,41 +248,21 @@ function ChooseRow({
         )
       }
     >
-      <span className="relative inline-flex w-full md:w-auto md:min-w-50">
-        <select
-          aria-label={`Novo owner de ${item.name}`}
-          aria-invalid={invalid ? true : undefined}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className={`bg-bg h-11 w-full cursor-pointer appearance-none rounded-[7px] border pr-8 pl-3 text-[13px] font-medium md:h-9 ${value ? 'text-fg' : 'text-fg3'} ${invalid ? 'border-danger' : 'border-line'}`}
-        >
-          <option value="" disabled>
-            Escolher membro
-          </option>
-          {item.candidates.map((candidate) => (
-            <option key={candidate.userId} value={candidate.userId}>
-              {candidate.role
-                ? `${candidate.name} · ${ROLE_LABELS[candidate.role]}`
-                : candidate.name}
-            </option>
-          ))}
-        </select>
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 10 10"
-          aria-hidden="true"
-          className="text-fg pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-        >
-          <path
-            d="M2 3.5l3 3 3-3"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-          />
-        </svg>
-      </span>
+      <Select
+        aria-label={`Novo owner de ${item.name}`}
+        placeholder="Escolher membro"
+        invalid={invalid}
+        value={value}
+        onChange={onChange}
+        options={item.candidates.map((candidate) => ({
+          value: candidate.userId,
+          label: candidate.role
+            ? `${candidate.name} · ${ROLE_LABELS[candidate.role]}`
+            : candidate.name,
+        }))}
+        triggerClassName="bg-bg h-11 rounded-[7px] text-[13px] md:h-9"
+        className="w-full md:w-auto md:min-w-50"
+      />
     </Row>
   )
 }

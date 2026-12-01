@@ -99,7 +99,7 @@ export function MemberRow({
               variant="row"
               aria-label={`Papel de ${member.name}`}
               value={member.role}
-              onChange={(event) => onChangeRole(event.target.value as Role)}
+              onChange={onChangeRole}
             />
           )}
           {rules.role === 'locked' && (

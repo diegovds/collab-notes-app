@@ -38,6 +38,8 @@ type PageHeaderProps = {
   /** Abre o Histórico de versões (T10); undefined na casca estática */
   onOpenHistory?: () => void
   historyOpen?: boolean
+  /** Abre o Compartilhar (T11; editor e owner, fora da lixeira) */
+  onOpenShare?: () => void
 }
 
 /**
@@ -47,8 +49,8 @@ type PageHeaderProps = {
  * - Celular: ☰, o pai em mono acima do título e o "⋯"; embaixo, uma faixa
  *   de 40px com a conexão.
  * Quem mais está na página aparece numa pilha de avatares (esmaecida sem
- * conexão). O Histórico abre por um botão (no celular, pela folha do "⋯");
- * Compartilhar entra com a T11.
+ * conexão). Histórico e Compartilhar abrem por botões (no celular, pela
+ * folha do "⋯").
  */
 export function PageHeader({
   page,
@@ -58,6 +60,7 @@ export function PageHeader({
   canEdit = false,
   onOpenHistory,
   historyOpen = false,
+  onOpenShare,
 }: PageHeaderProps) {
   const drawer = useNavDrawer()
   const dimmed = status === 'offline' || status === 'reconnecting'
@@ -159,11 +162,21 @@ export function PageHeader({
             Histórico
           </button>
         )}
+        {page && onOpenShare && canEdit && !page.archivedAt && (
+          <button
+            type="button"
+            onClick={onOpenShare}
+            className="bg-accent text-accent-fg hidden h-8 shrink-0 cursor-pointer rounded-[7px] px-3.5 text-[13px] font-semibold md:block"
+          >
+            Compartilhar
+          </button>
+        )}
         {page && (
           <PageActions
             page={page}
             canEdit={canEdit && !page.archivedAt}
             onOpenHistory={onOpenHistory}
+            onOpenShare={onOpenShare}
           />
         )}
       </header>
@@ -211,10 +224,12 @@ function PageActions({
   page,
   canEdit,
   onOpenHistory,
+  onOpenShare,
 }: {
   page: GetPagesId200
   canEdit: boolean
   onOpenHistory?: () => void
+  onOpenShare?: () => void
 }) {
   const menu = useAnchoredMenu()
   const copyLink = useCopyPageLink()
@@ -257,6 +272,17 @@ function PageActions({
             }}
           >
             Histórico de versões
+          </ActionMenuItem>
+        )}
+        {onOpenShare && canEdit && (
+          <ActionMenuItem
+            className="md:hidden"
+            onClick={() => {
+              menu.close()
+              onOpenShare()
+            }}
+          >
+            Compartilhar
           </ActionMenuItem>
         )}
         <ActionMenuItem

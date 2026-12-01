@@ -15,10 +15,16 @@ const BADGE: Record<Role, string> = {
 }
 
 /** Papel num selo de caixa (raio 5, mono 9,5px), como na landing (7a). */
-export function RoleBadge({ value }: { value: Role }) {
+export function RoleBadge({
+  value,
+  className = '',
+}: {
+  value: Role
+  className?: string
+}) {
   return (
     <span
-      className={`${BADGE[value]} rounded-[5px] px-1.75 py-0.5 font-mono text-[9.5px] leading-[normal] uppercase`}
+      className={`${BADGE[value]} rounded-[5px] px-1.75 py-0.5 font-mono text-[9.5px] leading-[normal] uppercase ${className}`}
     >
       {ROLE_LABELS[value]}
     </span>

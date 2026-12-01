@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { notFound } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { presenceHue } from '@/components/presence'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useCurrentWorkspace } from '@/hooks/use-current-workspace'
@@ -19,6 +19,7 @@ import { PageHeading } from './page-heading'
 import { PreviewBar } from './preview-bar'
 import { ReadOnlyBanner } from './read-only-banner'
 import { RestoreCopyDialog } from './restore-copy-dialog'
+import { ShareDialog } from './share-dialog'
 
 // O BlockNote mexe no DOM: só no navegador, com o skeleton do texto antes
 const PageEditor = dynamic(() => import('./page-editor'), {
@@ -51,6 +52,8 @@ export function PageScreen() {
   const people = usePresence(collab.session, user?.id)
   const restore = useRestorePage(workspaceId)
   const history = useVersionHistory(workspaceId, pageId)
+  // O Compartilhar (T11) só existe aberto: fechar descarta o link criado
+  const [sharing, setSharing] = useState(false)
 
   // Página que não existe, ou a que a pessoa não tem acesso (T17)
   if (missing) notFound()
@@ -74,6 +77,7 @@ export function PageScreen() {
           canEdit={canEdit && !lock}
           onOpenHistory={history.show}
           historyOpen={history.open}
+          onOpenShare={() => setSharing(true)}
         />
       }
       lock={lock}
@@ -135,6 +139,9 @@ export function PageScreen() {
         <PageBodySkeleton />
       )}
 
+      {sharing && page && (
+        <ShareDialog page={page} onClose={() => setSharing(false)} />
+      )}
       {page && (
         <RestoreCopyDialog
           open={history.confirming}

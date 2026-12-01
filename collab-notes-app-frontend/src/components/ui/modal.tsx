@@ -50,7 +50,15 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // O navegador foca o primeiro elemento focável. Num campo, ótimo (dá
+      // para digitar direto); num link ou botão, o anel de foco aparece sem
+      // ninguém ter usado o teclado: o foco fica na própria janela
+      if (!document.activeElement?.matches('input, textarea, select')) {
+        dialog.focus()
+      }
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 
@@ -59,6 +67,8 @@ export function Modal({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      // Focável por código (ao abrir), fora da ordem do Tab
+      tabIndex={-1}
       // Esc: o navegador fecharia sozinho; quem manda é o estado do pai
       onCancel={(event) => {
         event.preventDefault()
@@ -69,7 +79,7 @@ export function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
       // visible: um modal dentro da gaveta do celular não herda o invisible dela
-      className={`${WIDTHS[width]} ${fullScreenOnMobile ? FULL_SCREEN : ''} bg-surface border-line text-fg visible m-auto max-h-[calc(100dvh-48px)] w-[calc(100%-48px)] overflow-auto rounded-[14px] border p-0 shadow-[0_24px_60px_rgba(0,0,0,.25)] backdrop:bg-[rgba(8,18,18,.4)]`}
+      className={`${WIDTHS[width]} ${fullScreenOnMobile ? FULL_SCREEN : ''} bg-surface border-line text-fg visible m-auto max-h-[calc(100dvh-48px)] w-[calc(100%-48px)] overflow-auto rounded-[14px] border p-0 shadow-[0_24px_60px_rgba(0,0,0,.25)] outline-none backdrop:bg-[rgba(8,18,18,.4)]`}
     >
       {open && (
         <div

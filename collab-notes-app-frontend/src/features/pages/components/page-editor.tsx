@@ -11,14 +11,14 @@ import type { CollabSession } from '../hooks/use-collab'
 import type { Collaborator } from '../hooks/use-presence'
 
 // Fragmento do documento: o mesmo nome que o back-end usa (shared-doc.ts)
-const FRAGMENT = 'document-store'
+export const FRAGMENT = 'document-store'
 
 /**
  * Tema do handoff aplicado ao BlockNote: só fontes e cores, sem redesenhar
  * os blocos. As cores são as variáveis do app, então o mesmo tema serve aos
  * dois esquemas (claro e escuro seguem o sistema, como o resto do app).
  */
-const THEME: Theme = {
+export const EDITOR_THEME: Theme = {
   fontFamily: 'var(--font-schibsted-grotesk), system-ui, sans-serif',
   borderRadius: 7,
   colors: {
@@ -107,7 +107,7 @@ export default function PageEditor({
     <BlockNoteView
       editor={editor}
       editable={editable}
-      theme={{ light: THEME, dark: THEME }}
+      theme={{ light: EDITOR_THEME, dark: EDITOR_THEME }}
       // Tema do handoff (fonte, tamanho, alinhamento): page-editor.css
       className="page-editor"
     />

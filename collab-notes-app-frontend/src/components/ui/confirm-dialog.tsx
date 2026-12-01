@@ -15,12 +15,14 @@ type ConfirmDialogProps = {
   onCancel: () => void
   /** Enquanto a ação roda: o botão trava e o Cancelar some do caminho */
   pending?: boolean
+  /** danger: o botão vermelho (padrão); primary: ação que não destrói nada */
+  tone?: 'danger' | 'primary'
 }
 
 /**
- * Confirmação destrutiva de 420px do handoff (remover membro, sair do
- * workspace, sair com edições pendentes, e depois arquivar, revogar link,
- * excluir…): título, texto, Cancelar e o botão vermelho.
+ * Confirmação de 420px do handoff (remover membro, sair do workspace,
+ * arquivar, sair com edições pendentes, restaurar uma versão como cópia…):
+ * título, texto, Cancelar e o botão de confirmar (vermelho, se destrói algo).
  */
 export function ConfirmDialog({
   open,
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   pending = false,
+  tone = 'danger',
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={onCancel} title={title}>
@@ -43,7 +46,7 @@ export function ConfirmDialog({
         >
           Cancelar
         </Button>
-        <Button variant="danger" onClick={onConfirm} disabled={pending}>
+        <Button variant={tone} onClick={onConfirm} disabled={pending}>
           {confirmLabel}
         </Button>
       </div>

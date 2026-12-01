@@ -24,11 +24,12 @@ export function refreshPages(queryClient: QueryClient, workspaceId: string) {
     queryClient.invalidateQueries({
       queryKey: getGetWorkspacesWorkspaceIdPagesArchivedQueryKey(workspaceId),
     }),
-    // GET /pages/:id de cada página (o metadado diz se está na lixeira)
+    // GET /pages/:id de cada página (o metadado diz se está na lixeira); não
+    // as versões (`/pages/:id/snapshots…`), que não mudam com isso
     queryClient.invalidateQueries({
       predicate: (query) =>
         typeof query.queryKey[0] === 'string' &&
-        query.queryKey[0].startsWith('/pages/'),
+        /^\/pages\/[^/]+$/.test(query.queryKey[0]),
     }),
   ])
 }

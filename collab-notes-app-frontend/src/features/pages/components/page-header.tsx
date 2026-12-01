@@ -35,6 +35,9 @@ type PageHeaderProps = {
   people: Collaborator[]
   /** Editor ou owner (pode arquivar) */
   canEdit?: boolean
+  /** Abre o Histórico de versões (T10); undefined na casca estática */
+  onOpenHistory?: () => void
+  historyOpen?: boolean
 }
 
 /**
@@ -44,7 +47,8 @@ type PageHeaderProps = {
  * - Celular: ☰, o pai em mono acima do título e o "⋯"; embaixo, uma faixa
  *   de 40px com a conexão.
  * Quem mais está na página aparece numa pilha de avatares (esmaecida sem
- * conexão). Histórico e Compartilhar entram quando as telas deles existirem.
+ * conexão). O Histórico abre por um botão (no celular, pela folha do "⋯");
+ * Compartilhar entra com a T11.
  */
 export function PageHeader({
   page,
@@ -52,6 +56,8 @@ export function PageHeader({
   status,
   people,
   canEdit = false,
+  onOpenHistory,
+  historyOpen = false,
 }: PageHeaderProps) {
   const drawer = useNavDrawer()
   const dimmed = status === 'offline' || status === 'reconnecting'
@@ -143,8 +149,22 @@ export function PageHeader({
             <PeopleOnPage people={people} dimmed={dimmed} size={28} />
           </span>
         )}
+        {page && onOpenHistory && (
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            aria-pressed={historyOpen}
+            className={`border-line text-fg hidden h-8 shrink-0 cursor-pointer rounded-[7px] border px-3 text-[13px] font-medium md:block ${historyOpen ? 'bg-active' : 'bg-surface hover:bg-hover'}`}
+          >
+            Histórico
+          </button>
+        )}
         {page && (
-          <PageActions page={page} canEdit={canEdit && !page.archivedAt} />
+          <PageActions
+            page={page}
+            canEdit={canEdit && !page.archivedAt}
+            onOpenHistory={onOpenHistory}
+          />
         )}
       </header>
 
@@ -190,9 +210,11 @@ function Crumb({ href, children }: { href: string; children: ReactNode }) {
 function PageActions({
   page,
   canEdit,
+  onOpenHistory,
 }: {
   page: GetPagesId200
   canEdit: boolean
+  onOpenHistory?: () => void
 }) {
   const menu = useAnchoredMenu()
   const copyLink = useCopyPageLink()
@@ -225,6 +247,18 @@ function PageActions({
           </span>
         }
       >
+        {onOpenHistory && (
+          // No celular o Histórico fica aqui (6g); no desktop, no botão do topo
+          <ActionMenuItem
+            className="md:hidden"
+            onClick={() => {
+              menu.close()
+              onOpenHistory()
+            }}
+          >
+            Histórico de versões
+          </ActionMenuItem>
+        )}
         <ActionMenuItem
           onClick={() => {
             menu.close()

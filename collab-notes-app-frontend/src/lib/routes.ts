@@ -18,6 +18,10 @@ export const trashPath = (workspaceId: string) =>
 export const settingsPath = (workspaceId: string) =>
   `/workspaces/${workspaceId}/settings`
 
+/** Login; com `reason`, o aviso de por que a pessoa chegou lá (useSignInParams) */
+export const signInPath = (reason?: string) =>
+  reason ? `/sign-in?reason=${reason}` : '/sign-in'
+
 export const PROFILE_PATH = '/profile'
 
 /** Excluir a conta (T16): a tela das escolhas de cada workspace (handoff 4g) */

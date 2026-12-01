@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import type { ReactNode } from 'react'
 import { ApiError, setOnSessionLost } from '@/api/http'
+import { signInPath } from '@/lib/routes'
 
 const isClientError = (error: unknown) =>
   error instanceof ApiError && error.status < 500
@@ -35,9 +36,7 @@ let browserQueryClient: QueryClient | undefined
 // propósito, para não sobrar nenhum dado da sessão anterior em memória.
 setOnSessionLost((reason) => {
   browserQueryClient?.clear()
-  window.location.assign(
-    reason === 'missing' ? '/sign-in' : `/sign-in?reason=${reason}`,
-  )
+  window.location.assign(signInPath(reason === 'missing' ? undefined : reason))
 })
 
 // Como na documentação do Next 16: um cliente novo por renderização no

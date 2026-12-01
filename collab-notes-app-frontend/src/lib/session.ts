@@ -12,6 +12,19 @@
 
 const KEY = 'collab-notes:session-expires-at'
 
+/**
+ * Por que a sessão foi encerrada de propósito neste navegador, para as
+ * OUTRAS abas mostrarem o mesmo aviso no login (elas só veem a marca de
+ * sessão sumir, ou levam um 401 sem cookie, e não teriam como saber):
+ * - pwchanged: trocou a senha;
+ * - deleted: excluiu a conta.
+ * Vale por pouco tempo: só serve para as abas abertas naquele momento.
+ */
+export type SessionEndReason = 'pwchanged' | 'deleted'
+
+const END_KEY = 'collab-notes:session-ended'
+const END_FRESH_MS = 30_000
+
 export function getSessionExpiresAt(): number | null {
   try {
     const value = localStorage.getItem(KEY)
@@ -23,14 +36,37 @@ export function getSessionExpiresAt(): number | null {
 
 export function setSessionExpiresAt(expiresAt: string) {
   try {
+    localStorage.removeItem(END_KEY) // entrou de novo: o motivo já passou
     localStorage.setItem(KEY, String(new Date(expiresAt).getTime()))
   } catch {}
 }
 
-export function clearSession() {
+/**
+ * Some a marca de sessão. Com `reason`, grava antes o motivo para as outras
+ * abas (o evento `storage` delas chega depois, já com o motivo lá).
+ */
+export function clearSession(reason?: SessionEndReason) {
   try {
+    if (reason) {
+      localStorage.setItem(END_KEY, JSON.stringify({ reason, at: Date.now() }))
+    }
     localStorage.removeItem(KEY)
   } catch {}
+}
+
+/** O motivo gravado por outra aba há pouco (ou por esta), se houver. */
+export function recentSessionEndReason(): SessionEndReason | null {
+  try {
+    const value = localStorage.getItem(END_KEY)
+    if (!value) return null
+    const { reason, at } = JSON.parse(value) as {
+      reason: SessionEndReason
+      at: number
+    }
+    return Date.now() - at < END_FRESH_MS ? reason : null
+  } catch {
+    return null
+  }
 }
 
 /**

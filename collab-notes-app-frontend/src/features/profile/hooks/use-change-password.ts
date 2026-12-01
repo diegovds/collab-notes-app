@@ -38,7 +38,7 @@ export function useChangePassword() {
       await change.mutateAsync(values)
       // O back-end já apagou os cookies e revogou as sessões. Os documentos
       // offline ficam: é a mesma pessoa, que entra de novo e sincroniza
-      endSession('/sign-in?reason=pwchanged', { clearOffline: false })
+      endSession({ reason: 'pwchanged', clearOffline: false })
     } catch (error) {
       setConfirming(false)
       if (error instanceof ApiError && error.status === 401) {

@@ -4,7 +4,8 @@ import { useCallback, useState } from 'react'
 import { postUsersLogout } from '@/api/generated/endpoints/users/users'
 import { sessionEndedOnPurpose } from '@/api/http'
 import { clearOfflinePages, hasPendingPages } from '@/lib/offline-pages'
-import { clearSession } from '@/lib/session'
+import { signInPath } from '@/lib/routes'
+import { clearSession, type SessionEndReason } from '@/lib/session'
 import { useCurrentUser } from './use-current-user'
 
 /**
@@ -19,13 +20,14 @@ export function useSignOut() {
 
   return useMutation({
     mutationFn: () => postUsersLogout().catch(() => null),
-    onSettled: () => endSession('/sign-in', { clearOffline: true }),
+    onSettled: () => endSession({ clearOffline: true }),
   })
 }
 
 /**
  * A sessão acabou neste navegador (o back-end já apagou os cookies): some a
- * marca de sessão e o cache, e vai para `to`. Sair e excluir a conta apagam
+ * marca de sessão e o cache, e vai ao login, com o aviso de `reason` (que
+ * as outras abas abertas também mostram). Sair e excluir a conta apagam
  * também as páginas guardadas para uso offline; trocar a senha não (é a
  * mesma pessoa, que entra de novo e sincroniza).
  */
@@ -34,12 +36,18 @@ export function useEndSession() {
   const router = useRouter()
 
   return useCallback(
-    (to: string, { clearOffline }: { clearOffline: boolean }) => {
-      // Buscas da tela que está saindo não redirecionam por cima de `to`
+    ({
+      reason,
+      clearOffline,
+    }: {
+      reason?: SessionEndReason
+      clearOffline: boolean
+    }) => {
+      // Buscas da tela que está saindo não redirecionam por cima do login
       sessionEndedOnPurpose()
-      clearSession()
+      clearSession(reason)
       queryClient.clear()
-      router.replace(to)
+      router.replace(signInPath(reason))
       // Depois de sair da página: um banco ainda aberto por ela é apagado
       // assim que a página fecha a conexão
       if (clearOffline) void clearOfflinePages()

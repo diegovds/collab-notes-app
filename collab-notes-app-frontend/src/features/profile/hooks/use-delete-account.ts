@@ -140,8 +140,7 @@ export function useDeleteAccount() {
           newOwnerId: picks[item.workspaceId],
         })),
       }),
-    onSuccess: () =>
-      endSession('/sign-in?reason=deleted', { clearOffline: true }),
+    onSuccess: () => endSession({ reason: 'deleted', clearOffline: true }),
     onError: async (error) => {
       if (
         !(error instanceof ApiError) ||

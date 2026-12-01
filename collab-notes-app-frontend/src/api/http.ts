@@ -1,6 +1,8 @@
 import {
   clearSession,
   getSessionExpiresAt,
+  recentSessionEndReason,
+  type SessionEndReason,
   setSessionExpiresAt,
 } from '@/lib/session'
 
@@ -39,9 +41,14 @@ const RENEW_BEFORE_MS = 30_000
  * - pwchanged: a senha foi trocada em outro dispositivo (o back-end revoga
  *   todas as sessões e diz o motivo no 401 do refresh). O login mostra
  *   "Senha alterada. Entre de novo."
+ * - deleted: a conta foi excluída em outra aba (ver abaixo).
  * - missing: nunca houve, ou a pessoa saiu. O login abre sem aviso.
+ *
+ * Se outra aba deste navegador acabou de encerrar a sessão com um motivo
+ * (trocar a senha, excluir a conta), vale o motivo dela: aqui só se vê o
+ * 401 sem cookie, que pareceria sessão vencida.
  */
-export type SessionLossReason = 'expired' | 'pwchanged' | 'missing'
+export type SessionLossReason = 'expired' | 'missing' | SessionEndReason
 
 let onSessionLost: (reason: SessionLossReason) => void = () => {}
 
@@ -76,7 +83,7 @@ export function sessionEndedOnPurpose() {
 
 function loseSession(reason: SessionLossReason): never {
   clearSession()
-  if (!endedOnPurpose) onSessionLost(reason)
+  if (!endedOnPurpose) onSessionLost(recentSessionEndReason() ?? reason)
   throw new ApiError(401, 'Sessão expirada')
 }
 

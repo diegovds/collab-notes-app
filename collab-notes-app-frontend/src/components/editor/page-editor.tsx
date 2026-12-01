@@ -5,10 +5,11 @@ import './page-editor.css'
 import { pt } from '@blocknote/core/locales'
 import { withCollaboration, YCursorExtension } from '@blocknote/core/yjs'
 import { BlockNoteView, type Theme } from '@blocknote/mantine'
-import { useCreateBlockNote } from '@blocknote/react'
+import { BlockNoteContext, useCreateBlockNote } from '@blocknote/react'
 import { useEffect, useState } from 'react'
 import { presenceColor, presenceSelectionColor } from '@/components/presence'
 import type { Collaborator } from '@/hooks/use-presence'
+import { useTheme } from '@/hooks/use-theme'
 import type { CollabSession } from '@/lib/collab'
 
 // Fragmento do documento: o mesmo nome que o back-end usa (shared-doc.ts)
@@ -17,7 +18,7 @@ export const FRAGMENT = 'document-store'
 /**
  * Tema do handoff aplicado ao BlockNote: só fontes e cores, sem redesenhar
  * os blocos. As cores são as variáveis do app, então o mesmo tema serve aos
- * dois esquemas (claro e escuro seguem o sistema, como o resto do app).
+ * dois esquemas.
  */
 export const EDITOR_THEME: Theme = {
   fontFamily: 'var(--font-schibsted-grotesk), system-ui, sans-serif',
@@ -151,13 +152,31 @@ export default function PageEditor({
     return () => awareness.off('change', repaint)
   }, [session, cursors])
 
+  return <ThemedBlockNoteView editor={editor} editable={editable} />
+}
+
+/**
+ * O BlockNoteView com o tema do app (editor e prévia de versão). O
+ * BlockNote escolhe o esquema dos menus pelo sistema; o contexto passa o
+ * tema escolhido no app (Sistema, Claro, Escuro), para os dois baterem.
+ */
+export function ThemedBlockNoteView(props: {
+  // O editor do esquema padrão (o BlockNoteView é genérico e o
+  // ComponentProps perderia o esquema)
+  editor: ReturnType<typeof useCreateBlockNote>
+  editable: boolean
+}) {
+  const { resolved } = useTheme()
   return (
-    <BlockNoteView
-      editor={editor}
-      editable={editable}
-      theme={{ light: EDITOR_THEME, dark: EDITOR_THEME }}
-      // Tema do handoff (fonte, tamanho, alinhamento): page-editor.css
-      className="page-editor"
-    />
+    <BlockNoteContext.Provider
+      value={{ colorSchemePreference: resolved ?? 'light' }}
+    >
+      <BlockNoteView
+        {...props}
+        theme={EDITOR_THEME}
+        // Tema do handoff (fonte, tamanho, alinhamento): page-editor.css
+        className="page-editor"
+      />
+    </BlockNoteContext.Provider>
   )
 }

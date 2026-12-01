@@ -5,11 +5,10 @@ import '@/components/editor/page-editor.css'
 import { BlockNoteEditor } from '@blocknote/core'
 import { pt } from '@blocknote/core/locales'
 import { yDocToBlocks } from '@blocknote/core/yjs'
-import { BlockNoteView } from '@blocknote/mantine'
 import { useCreateBlockNote } from '@blocknote/react'
 import { useMemo } from 'react'
 import * as Y from 'yjs'
-import { EDITOR_THEME, FRAGMENT } from '@/components/editor/page-editor'
+import { FRAGMENT, ThemedBlockNoteView } from '@/components/editor/page-editor'
 
 /** O estado vem em base64 (a API manda JSON). */
 function decode(base64: string) {
@@ -43,12 +42,5 @@ export default function VersionPreview({ state }: { state: string }) {
     [blocks],
   )
 
-  return (
-    <BlockNoteView
-      editor={editor}
-      editable={false}
-      theme={{ light: EDITOR_THEME, dark: EDITOR_THEME }}
-      className="page-editor"
-    />
-  )
+  return <ThemedBlockNoteView editor={editor} editable={false} />
 }

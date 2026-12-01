@@ -6,6 +6,7 @@ import type { GetUsers200 } from '@/api/generated/model'
 import { AreaHeader } from '@/components/layout/area-header'
 import { PresenceAvatar, presenceHue } from '@/components/presence'
 import { SignOutDialog } from '@/components/sign-out-dialog'
+import { ThemeSelect } from '@/components/theme-select'
 import { Button, buttonClass } from '@/components/ui/button'
 import { ConfirmDialog, ConfirmText } from '@/components/ui/confirm-dialog'
 import { PasswordField } from '@/components/ui/password-field'
@@ -18,8 +19,8 @@ import { useAccountForm } from '../hooks/use-account-form'
 import { useChangePassword } from '../hooks/use-change-password'
 
 /**
- * T16: o Perfil (handoff 4d–4f). Dados da conta, senha, sair deste
- * dispositivo e o caminho para excluir a conta.
+ * T16: o Perfil (handoff 4d–4f). Dados da conta, senha, tema (fora do
+ * handoff), sair deste dispositivo e o caminho para excluir a conta.
  */
 export function ProfileScreen() {
   const { user } = useCurrentUser()
@@ -29,18 +30,28 @@ export function ProfileScreen() {
     <ProfileFrame user={user}>
       <AccountCard user={user} />
       <PasswordCard />
+      <AppearanceCard />
       <SessionCard />
       <DeleteCard />
     </ProfileFrame>
   )
 }
 
+// Altura de cada cartão no desktop, para o skeleton não pular
+const CARD_HEIGHTS = [
+  ['account', 200],
+  ['password', 250],
+  ['appearance', 88],
+  ['session', 88],
+  ['delete', 88],
+] as const
+
 export function ProfileScreenSkeleton() {
   return (
     <ProfileFrame>
-      {[200, 250, 88, 88].map((height) => (
+      {CARD_HEIGHTS.map(([card, height]) => (
         <div
-          key={height}
+          key={card}
           style={{ height }}
           className="bg-surface border-line rounded-[10px] border"
         />
@@ -208,6 +219,21 @@ function PasswordCard() {
 }
 
 /** "Sessão": sai só deste dispositivo (com o aviso de edições pendentes). */
+/** Tema: Sistema (padrão), Claro ou Escuro. Vale para este navegador. */
+function AppearanceCard() {
+  return (
+    <section className="bg-surface border-line flex flex-col gap-4 rounded-[10px] border p-4 md:flex-row md:items-center md:gap-5 md:p-5">
+      <div className="flex flex-1 flex-col gap-1">
+        <h2 className="m-0 text-[15px] font-semibold">Aparência</h2>
+        <span className="text-fg2 text-[13.5px] leading-[1.55]">
+          Sistema segue o tema do dispositivo. Vale para este navegador.
+        </span>
+      </div>
+      <ThemeSelect />
+    </section>
+  )
+}
+
 function SessionCard() {
   const signOut = useSignOutFlow()
 

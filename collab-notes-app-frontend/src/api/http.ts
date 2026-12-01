@@ -60,9 +60,20 @@ function isPublic(url: string, method = 'GET') {
   return url.startsWith('/share/') // ticket de link público
 }
 
+// A sessão foi encerrada de propósito neste navegador (Sair, trocar a
+// senha, excluir a conta): quem encerrou já está navegando para onde deve
+// (às vezes com um aviso, como "?reason=deleted"). Buscas que ainda rodam
+// na tela que está saindo não podem redirecionar por cima disso
+let endedOnPurpose = false
+
+/** Chamado por quem encerra a sessão de propósito (useEndSession). */
+export function sessionEndedOnPurpose() {
+  endedOnPurpose = true
+}
+
 function loseSession(reason: SessionLossReason): never {
   clearSession()
-  onSessionLost(reason)
+  if (!endedOnPurpose) onSessionLost(reason)
   throw new ApiError(401, 'Sessão expirada')
 }
 
@@ -74,6 +85,8 @@ export async function http<T>(
 
   if (needsSession) {
     const expiresAt = getSessionExpiresAt()
+    // Entrou de novo: volta a valer o redirecionamento normal
+    if (expiresAt !== null) endedOnPurpose = false
     // Sem sessão nenhuma: nem pede, já se sabe que daria 401
     if (expiresAt === null) loseSession('missing')
     // Acesso vencido (ou quase): renova antes, em vez de esperar um 401

@@ -20,6 +20,9 @@ export const settingsPath = (workspaceId: string) =>
 
 export const PROFILE_PATH = '/profile'
 
+/** Excluir a conta (T16): a tela das escolhas de cada workspace (handoff 4g) */
+export const DELETE_ACCOUNT_PATH = '/profile/delete'
+
 /** A página aberta, pela URL (`.../pages/:pageId`); null fora de uma página. */
 export function pageIdFromPath(pathname: string) {
   return pathname.match(/\/pages\/([^/]+)/)?.[1] ?? null

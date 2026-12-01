@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useRef, useState } from 'react'
 import type { GetWorkspaces200Item } from '@/api/generated/model'
-import { initials } from '@/components/presence'
+import { Monogram } from '@/components/monogram'
 import { RoleLabel } from '@/components/role-label'
 import {
   Popover,
@@ -147,30 +147,5 @@ export function WorkspaceSwitcher({
         }}
       />
     </div>
-  )
-}
-
-type MonogramProps = {
-  name: string
-  /** O workspace atual: preenchido; os outros, contornados */
-  selected?: boolean
-  /** 30px no topo da barra (32 no celular); 28 na lista */
-  large?: boolean
-}
-
-function Monogram({ name, selected = false, large = false }: MonogramProps) {
-  return (
-    <span
-      aria-hidden="true"
-      className={[
-        'grid shrink-0 place-items-center font-bold',
-        large
-          ? 'size-8 rounded-lg text-xs md:size-7.5 md:text-[13px]'
-          : 'size-7 rounded-[7px] text-[11px]',
-        selected ? 'bg-fg text-bg' : 'border-line bg-side text-fg border',
-      ].join(' ')}
-    >
-      {initials(name)}
-    </span>
   )
 }

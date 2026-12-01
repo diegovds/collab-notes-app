@@ -4,10 +4,12 @@ import { useSearchParams } from 'next/navigation'
 const REASONS = {
   expired: 'Sua sessão expirou. Entre de novo.',
   pwchanged: 'Senha alterada. Entre de novo.',
+  // Depois de excluir a conta (T16): a confirmação de que deu certo
+  deleted: 'Sua conta foi excluída.',
 } as const
 
 /**
- * Lê da URL por que a pessoa chegou ao login (?reason=expired|pwchanged) e
+ * Lê da URL por que a pessoa chegou ao login (?reason=expired|pwchanged|deleted) e
  * o email já conhecido (?email=, vindo do atalho do cadastro).
  * Usa useSearchParams: quem renderiza precisa estar dentro de <Suspense>.
  */

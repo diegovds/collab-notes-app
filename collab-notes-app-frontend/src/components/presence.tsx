@@ -26,13 +26,14 @@ export const presenceColor = (hue: number) =>
 export const presenceSelectionColor = (hue: number) =>
   `color-mix(in oklch, ${presenceColor(hue)} 24%, transparent)`
 
-/** Avatar: 24 (listas, celular), 28 (barra da página), 32 (Membros). */
-export type AvatarSize = 24 | 28 | 32
+/** Avatar: 24 (listas, celular), 28 (barra da página), 32 (Membros), 56 (Perfil). */
+export type AvatarSize = 24 | 28 | 32 | 56
 
 const AVATAR_SIZES: Record<AvatarSize, string> = {
   24: 'size-6 text-[10px]',
   28: 'size-7 text-[11px]',
   32: 'size-8 text-xs',
+  56: 'size-14 text-xl',
 }
 
 /** A cor da pessoa numa variável CSS (`--person`), para fundos e etiquetas. */

@@ -1,6 +1,6 @@
 # Collab Notes: back-end
 
-API do Collab Notes. Cuida de contas, workspaces, membros, páginas, histórico de versões e links de compartilhamento, e mantém dois canais em WebSocket: o da edição colaborativa (Yjs) e o de eventos ao vivo de cada workspace.
+API do Collab Notes: contas, workspaces, membros, páginas, histórico de versões e links de compartilhamento. Também mantém dois canais em WebSocket, um para a edição colaborativa (Yjs) e outro para os eventos ao vivo de cada workspace.
 
 Stack: Fastify 5, TypeScript 7, Drizzle ORM 0.45, PostgreSQL 18, Yjs 13, Zod, Vitest com Testcontainers e Biome.
 
@@ -58,7 +58,7 @@ O schema fica em `src/db/schema/`. Para mudar o banco:
 2. Rode `npm run db:generate` e revise o SQL gerado em `migrations/`.
 3. Rode `npm run db:migrate`.
 
-Uma regra que pega muita gente: o Drizzle aplica todas as migrations pendentes numa única transação. Um `CREATE INDEX` comum dentro dela bloqueia as escritas na tabela enquanto o índice é criado. Por isso, índices novos em tabelas que já existem vão para `migrations/concurrent/`, como `CREATE INDEX CONCURRENTLY IF NOT EXISTS`. Constraints novas seguem o mesmo caminho: entram com `NOT VALID` na migration do Drizzle, e o `VALIDATE CONSTRAINT` vai para `concurrent/`. O `db:migrate` roda essa pasta depois das migrations normais, fora de transação. O passo a passo completo está no [`CLAUDE.md`](CLAUDE.md).
+O Drizzle aplica todas as migrations pendentes numa única transação, e um `CREATE INDEX` comum ali dentro bloqueia as escritas na tabela até o índice ficar pronto. Por isso, índice novo em tabela que já existe vai para `migrations/concurrent/`, como `CREATE INDEX CONCURRENTLY IF NOT EXISTS`. Com constraint nova é parecido: ela entra com `NOT VALID` na migration do Drizzle, e o `VALIDATE CONSTRAINT` vai para `concurrent/`. O `db:migrate` roda essa pasta depois das migrations normais, fora de transação. O passo a passo está no [`CLAUDE.md`](CLAUDE.md).
 
 ## Seed
 
@@ -107,12 +107,13 @@ test/               setup global dos testes (container do Postgres)
 
 Cada módulo comum tem cinco arquivos (`routes`, `controller`, `service`, `repository`, `schema`) e um de testes. O service confere o papel da pessoa no workspace. O repository não sabe nada de permissão.
 
-## Regras de negócio que vale conhecer
+## Regras de negócio
 
-- Tudo pertence a um workspace, não a uma pessoa. Os papéis são `owner`, `editor` e `viewer`. Quem não é membro recebe 404, não 403, para não revelar que o recurso existe.
-- Páginas nunca são apagadas de verdade. "Excluir" manda para a lixeira junto com as subpáginas, e dá para restaurar.
-- Restaurar uma versão antiga cria uma página nova, "título (restaurada)", e não mexe na original.
-- Um workspace nunca fica sem owner. Para excluir a conta, a pessoa escolhe quem vira owner onde ela é a única.
+Tudo pertence a um workspace, não a uma pessoa. Os papéis são `owner`, `editor` e `viewer`, e quem não é membro recebe 404, não 403, para a API não revelar que o recurso existe.
+
+Página nenhuma é apagada de verdade. "Excluir" manda a página para a lixeira junto com as subpáginas, e dá para restaurar. Já restaurar uma versão antiga cria uma página nova, "título (restaurada)", sem mexer na original.
+
+Um workspace nunca fica sem owner. Quem exclui a conta precisa escolher um novo owner em cada workspace onde é o único.
 
 ## Autenticação
 
@@ -132,7 +133,7 @@ Os documentos ficam na memória de um processo só, então a API roda numa inst�
 
 ## Deploy
 
-Há um `Dockerfile` pronto, que compila, aplica as migrations e sobe o servidor. Use um serviço com processo contínuo (Railway, Render, Fly.io). Serverless não serve, porque os WebSockets e os documentos em memória precisam de um processo que fique de pé.
+O `Dockerfile` compila o projeto e, ao iniciar, aplica as migrations antes de subir o servidor. Publique num serviço que mantenha o processo rodando, como Railway, Render ou Fly.io. Serverless não serve: os WebSockets e os documentos em memória precisam de um processo que não seja desligado entre uma requisição e outra.
 
 Em produção, defina `NODE_ENV=production`: os cookies passam a ser `Secure` e os logs saem em JSON.
 

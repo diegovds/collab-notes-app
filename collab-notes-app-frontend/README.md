@@ -54,7 +54,7 @@ O front ainda não tem testes automatizados nem CI. Antes de abrir um PR, rode `
 
 ## Cliente da API (Orval)
 
-Nada de `fetch` escrito à mão para a API. O Orval lê o Swagger do back-end e gera, em `src/api/generated/`, os hooks do TanStack Query, os tipos e os schemas Zod. Todas as chamadas passam por `src/api/http.ts`, que envia os cookies de sessão, renova o token antes de vencer e transforma erros em `ApiError`.
+As chamadas à API não são escritas à mão. O Orval lê o Swagger do back-end e gera, em `src/api/generated/`, os hooks do TanStack Query, os tipos e os schemas Zod. Tudo passa por `src/api/http.ts`, que envia os cookies de sessão, renova o token antes de vencer e transforma as respostas de erro em `ApiError`.
 
 O código gerado é versionado, então o build não depende da API no ar. Quando o back-end mudar uma rota:
 
@@ -77,19 +77,29 @@ src/
   api/          http.ts e o código gerado pelo Orval
 ```
 
-Uma área não importa de outra. Se duas áreas precisam da mesma coisa, ela sobe para `src/`. A lógica fica em hooks, e os componentes só desenham. Formulários usam React Hook Form com schemas Zod.
+Uma área não importa de outra: se duas precisam da mesma coisa, ela sobe para `src/`. A lógica fica em hooks, e os componentes só desenham a tela. Os formulários usam React Hook Form com schemas Zod.
 
-## O que tem de não óbvio aqui
+## Detalhes que não aparecem de cara
 
-**Sessão.** Os tokens são cookies `httpOnly` gravados pela API, e o JavaScript nunca os vê. O front guarda no `localStorage` só a hora em que o acesso vence, para renovar antes e para saber se há sessão. Abas do mesmo navegador renovam em fila, porque reusar um refresh token derruba todas as sessões.
+### Sessão
 
-**Editor.** O BlockNote edita um `Y.Doc` sincronizado com o servidor por WebSocket. As edições também ficam no IndexedDB, então dá para continuar escrevendo sem conexão e sincronizar depois. O editor aceita só os blocos que o produto suporta: texto, títulos de 1 a 3, listas, checklist, citação e código (`src/components/editor/schema.ts`).
+Os tokens são cookies `httpOnly` gravados pela API, e o JavaScript nunca os vê. O front guarda no `localStorage` só a hora em que o acesso vence, para saber se há sessão e renovar antes do prazo. Abas do mesmo navegador renovam em fila, porque reusar um refresh token derruba todas as sessões.
 
-**Tempo real fora do editor.** Cada workspace aberto escuta um canal de eventos. Quando outra pessoa cria, move ou arquiva uma página, ou muda um membro, a tela atualiza sozinha e marca o que mudou.
+### Editor
 
-**Tema.** Sistema, Claro ou Escuro, escolhido no Perfil. O tema vai para `<html data-theme>` por um script no `<head>` que roda antes da primeira pintura, para não piscar. As cores são variáveis CSS em `src/app/globals.css`. Use os tokens (`bg-surface`, `text-fg2`...), nunca cores fixas nem `@media (prefers-color-scheme)`.
+O BlockNote edita um `Y.Doc` sincronizado com o servidor por WebSocket. As edições também ficam no IndexedDB, então dá para continuar escrevendo sem conexão e sincronizar depois. O editor aceita só os blocos que o produto suporta: texto, títulos de 1 a 3, listas, checklist, citação e código (`src/components/editor/schema.ts`).
 
-**Controles.** Não há `<select>` nem campos de data nativos. O `Select` e o `DateTimePicker` de `src/components/ui/` usam a API `popover` do navegador, para abrir por cima de modais sem serem cortados. No celular, viram uma folha que sobe do rodapé.
+### Mudanças ao vivo
+
+Fora do editor, cada workspace aberto escuta um canal de eventos. Quando outra pessoa cria, move ou arquiva uma página, ou mexe nos membros, a tela se atualiza e destaca o que mudou por alguns segundos.
+
+### Tema
+
+A pessoa escolhe Sistema, Claro ou Escuro no Perfil. Um script no `<head>` grava o tema em `<html data-theme>` antes da primeira pintura, para a página não piscar no tema errado. As cores são variáveis CSS em `src/app/globals.css`: use os tokens (`bg-surface`, `text-fg2`...), nunca cores fixas nem `@media (prefers-color-scheme)`, que não enxerga a escolha.
+
+### Seletores e datas
+
+O app não usa `<select>` nem campos de data nativos. O `Select` e o `DateTimePicker` de `src/components/ui/` abrem com a API `popover` do navegador, que os coloca por cima de modais sem cortes. No celular, viram uma folha presa ao rodapé.
 
 ## Design
 
@@ -97,7 +107,7 @@ O visual vem do handoff em [`design_handoff_collab_notes/`](design_handoff_colla
 
 ## Next.js 16
 
-Esta versão do Next tem mudanças que quebram o que muita gente conhece das anteriores. Antes de mexer em rotas, cache ou layouts, consulte a documentação que vem com o pacote, em `node_modules/next/dist/docs/`. O [`AGENTS.md`](AGENTS.md) é recriado pelo próprio `next dev` com esse aviso.
+O Next 16 mudou APIs de rotas, cache e layouts em relação às versões anteriores, e exemplos antigos da internet podem não funcionar mais. Antes de mexer nessas partes, consulte a documentação que vem com o pacote, em `node_modules/next/dist/docs/`. O [`AGENTS.md`](AGENTS.md) traz esse aviso e é recriado pelo próprio `next dev`.
 
 ## Para quem usa agentes de IA
 

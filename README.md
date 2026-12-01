@@ -20,7 +20,7 @@ Os detalhes de cada uma estão no README da pasta. Este aqui cobre o que vale pa
 
 ## Depois de clonar
 
-Os dois apps têm dependências separadas e rodam em terminais separados. A ordem importa: o front depende da API no ar.
+Cada app tem as próprias dependências e roda no próprio terminal. Suba o back-end primeiro: sem a API, o front só mostra a landing.
 
 ### 1. Back-end
 
@@ -60,7 +60,7 @@ Se você rodou o seed, entre com `ana@example.com` e a senha `senha123`. A Ana �
 
 Sem o seed, crie uma conta pela tela de cadastro.
 
-Cuidado: o `npm run db:seed` apaga todos os dados do banco antes de gravar o cenário. Não rode num banco com dados que você queira manter.
+O `npm run db:seed` apaga todos os dados do banco antes de gravar o cenário. Não rode num banco com dados que você queira manter.
 
 ## Portas
 
@@ -75,10 +75,13 @@ A API só aceita requisições do endereço em `WEB_URL` (CORS). Se mudar a port
 
 ## Problemas comuns ao começar
 
-- **O login funciona, mas a tela seguinte volta para o login.** A sessão fica em cookies `httpOnly` gravados pela API. Confira se o front acessa a API por `localhost` (e não `127.0.0.1`) e se o `WEB_URL` bate com o endereço do front.
-- **A API não sobe e reclama do `JWT_SECRET_KEY`.** A chave precisa ter 32 caracteres ou mais.
-- **`npm test` do back-end falha antes de rodar qualquer teste.** O Docker precisa estar aberto. No Windows, rode pelo PowerShell ou pelo CMD: no Git Bash, o Vitest pode falhar com "failed to find the runner".
-- **Mudanças no front não aparecem.** Às vezes o `next dev` fica com cache velho. Pare e suba de novo.
+Se o login passa, mas a tela seguinte volta para o login, o problema costuma ser o cookie de sessão. A API grava a sessão em cookies `httpOnly`, e eles só chegam se o front abrir a API por `localhost` (não por `127.0.0.1`) e se o `WEB_URL` do back-end for o endereço do front.
+
+A API se recusa a subir com um `JWT_SECRET_KEY` de menos de 32 caracteres.
+
+Os testes do back-end precisam do Docker aberto. No Windows, rode pelo PowerShell ou pelo CMD: no Git Bash, o Vitest pode falhar com "failed to find the runner" antes de rodar qualquer teste.
+
+Às vezes o `next dev` fica com cache velho e não mostra o que você mudou. Pare e suba de novo.
 
 ## Lint e formatação
 

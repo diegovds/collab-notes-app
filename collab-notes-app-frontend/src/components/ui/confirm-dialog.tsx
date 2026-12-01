@@ -17,6 +17,10 @@ type ConfirmDialogProps = {
   pending?: boolean
   /** danger: o botão vermelho (padrão); primary: ação que não destrói nada */
   tone?: 'danger' | 'primary'
+  /** Confirmar travado (ex.: até digitar o nome do workspace, T15) */
+  confirmDisabled?: boolean
+  /** 420 (padrão) ou 440, a das confirmações com campo (T15) */
+  width?: 420 | 440
 }
 
 /**
@@ -33,9 +37,11 @@ export function ConfirmDialog({
   onCancel,
   pending = false,
   tone = 'danger',
+  confirmDisabled = false,
+  width = 420,
 }: ConfirmDialogProps) {
   return (
-    <Modal open={open} onClose={onCancel} title={title}>
+    <Modal open={open} onClose={onCancel} title={title} width={width}>
       {children}
       <div className="mt-1.5 flex justify-end gap-2">
         <Button
@@ -46,7 +52,12 @@ export function ConfirmDialog({
         >
           Cancelar
         </Button>
-        <Button variant={tone} onClick={onConfirm} disabled={pending}>
+        <Button
+          variant={tone}
+          onClick={onConfirm}
+          disabled={pending || confirmDisabled}
+          className="disabled:opacity-40"
+        >
           {confirmLabel}
         </Button>
       </div>

@@ -9,6 +9,7 @@ import type { GetWorkspaces200Item } from '@/api/generated/model'
 import { toast } from '@/hooks/use-toast'
 import { errorMessage } from '@/lib/error-message'
 import { workspaceHome } from '@/lib/last-workspace'
+import { markLeaving, unmarkLeaving } from '@/lib/leaving-workspace'
 import type { Member } from '../member-rules'
 
 /**
@@ -23,8 +24,14 @@ export function useRemoveMember(workspaceId: string, meId?: string) {
   const workspacesKey = getGetWorkspacesQueryKey()
 
   return useMutation({
-    mutationFn: (member: Member) =>
-      deleteWorkspacesWorkspaceIdMembersUserId(workspaceId, member.userId),
+    mutationFn: (member: Member) => {
+      // Sair do workspace: o canal de eventos fecha antes da resposta
+      if (member.userId === meId) markLeaving(workspaceId)
+      return deleteWorkspacesWorkspaceIdMembersUserId(
+        workspaceId,
+        member.userId,
+      )
+    },
     onSuccess: (_result, member) => {
       if (member.userId !== meId) {
         queryClient.setQueryData<Member[]>(membersKey, (members) =>
@@ -51,6 +58,9 @@ export function useRemoveMember(workspaceId: string, meId?: string) {
         left ? `Você saiu de ${left.name}` : 'Você saiu do workspace',
       )
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: (error) => {
+      unmarkLeaving(workspaceId)
+      toast.error(errorMessage(error))
+    },
   })
 }

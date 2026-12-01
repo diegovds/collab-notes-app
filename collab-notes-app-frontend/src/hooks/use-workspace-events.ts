@@ -22,6 +22,7 @@ import { API_URL, ApiError } from '@/api/http'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { type LiveChange, markLiveChange } from '@/hooks/use-live-changes'
 import type { TreePage } from '@/hooks/use-page-tree'
+import { isLeaving } from '@/lib/leaving-workspace'
 import { pageIdFromPath } from '@/lib/routes'
 import { upsert } from '@/lib/upsert'
 
@@ -193,6 +194,8 @@ export function useWorkspaceEvents(workspaceId: string) {
   // Saiu do workspace ou ele foi excluído
   const lost = useEffectEvent(() => {
     if (pageIdFromPath(pathname)) return // o collab mostra o cartão
+    // A própria pessoa está saindo ou excluindo: ela mesma navega
+    if (isLeaving(workspaceId)) return
     queryClient.invalidateQueries({ queryKey: workspacesKey })
   })
 

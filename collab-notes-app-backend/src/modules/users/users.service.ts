@@ -65,7 +65,14 @@ export async function refresh(
   if (!consumed) {
     // Token já usado aparecendo de novo: alguém copiou. Derruba todas as sessões.
     const reused = await repository.findRefreshToken(tokenHash)
-    if (reused) await repository.revokeAllRefreshTokens(reused.userId)
+    if (!reused) throw new AppError(401, INVALID_REFRESH_MESSAGE)
+
+    // Fora do documento: revogado pela troca de senha (em outro dispositivo)
+    // não é roubo. O motivo deixa o front avisar "Senha alterada" no login
+    if (await revokedByPasswordChange(reused)) {
+      throw new AppError(401, INVALID_REFRESH_MESSAGE, 'password_changed')
+    }
+    await repository.revokeAllRefreshTokens(reused.userId)
     throw new AppError(401, INVALID_REFRESH_MESSAGE)
   }
 
@@ -74,6 +81,16 @@ export async function refresh(
   }
 
   return issueTokens(app, consumed.userId)
+}
+
+// A troca de senha grava o mesmo instante nas duas colunas
+async function revokedByPasswordChange(token: {
+  userId: string
+  revokedAt: Date | null
+}) {
+  if (!token.revokedAt) return false
+  const state = await repository.findSessionState(token.userId)
+  return state?.passwordChangedAt?.getTime() === token.revokedAt.getTime()
 }
 
 export function cleanupExpiredRefreshTokens() {

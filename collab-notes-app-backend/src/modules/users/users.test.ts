@@ -501,6 +501,29 @@ describe('PATCH /users', () => {
     expect(me.statusCode).toBe(200)
   })
 
+  it('tells other devices that the session ended because the password changed', async () => {
+    const { email, password, refreshToken, headers } = await registerAndLogin()
+    const otherDevice = tokensFrom(await login(email, password)).refreshToken
+    // Rotacionado antes da troca: reusá-lo continua sendo reuso, sem motivo
+    const rotated = tokensFrom(await refresh(refreshToken)).refreshToken
+
+    await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { currentPassword: password, newPassword: 'nova-senha' },
+    })
+
+    const response = await refresh(otherDevice)
+    expect(response.statusCode).toBe(401)
+    expect(response.json()).toEqual({
+      message: 'Refresh token inválido ou expirado',
+      reason: 'password_changed',
+    })
+    expect(rotated).toBeTruthy()
+    expect((await refresh(refreshToken)).json().reason).toBeUndefined()
+  })
+
   it('keeps the access token valid when only the name changes', async () => {
     const { headers } = await registerAndLogin()
 

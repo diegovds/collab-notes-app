@@ -98,6 +98,7 @@ export * from './postUsersLogin401';
 export * from './postUsersLoginBody';
 export * from './postUsersRefresh200';
 export * from './postUsersRefresh401';
+export * from './postUsersRefresh401Reason';
 export * from './postWorkspaces201';
 export * from './postWorkspaces201Role';
 export * from './postWorkspacesBody';

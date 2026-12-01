@@ -16,6 +16,16 @@ import * as service from './users.service.js'
 
 const errorSchema = z.object({ message: z.string() })
 
+// O refresh pode dizer por que a sessão acabou
+const refreshErrorSchema = errorSchema.extend({
+  reason: z
+    .enum(['password_changed'])
+    .optional()
+    .describe(
+      'password_changed: a senha foi trocada (em qualquer dispositivo)',
+    ),
+})
+
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // 1 hora
 
 export async function usersRoutes(instance: FastifyInstance) {
@@ -81,7 +91,7 @@ export async function usersRoutes(instance: FastifyInstance) {
         summary: 'Renovar o token de acesso',
         description:
           'Lê o refresh token do cookie cn_refresh e grava um par novo nos cookies. O refresh token usado deixa de valer; reutilizá-lo derruba todas as sessões do usuário. Falhando, apaga os cookies.',
-        response: { 200: sessionResponseSchema, 401: errorSchema },
+        response: { 200: sessionResponseSchema, 401: refreshErrorSchema },
       },
     },
     controller.refresh,

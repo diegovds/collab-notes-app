@@ -53,7 +53,9 @@ export function updateUser(id: string, data: UserUpdate) {
     if (user && data.password) {
       await tx
         .update(refreshTokens)
-        .set({ revokedAt: new Date() })
+        // O mesmo instante de password_changed_at: é assim que o refresh
+        // sabe que o token caiu pela troca de senha (passwordChangedRevoked)
+        .set({ revokedAt: now })
         .where(
           and(eq(refreshTokens.userId, id), isNull(refreshTokens.revokedAt)),
         )

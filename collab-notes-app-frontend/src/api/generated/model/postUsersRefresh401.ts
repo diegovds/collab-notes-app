@@ -5,7 +5,10 @@
  * API do editor colaborativo em blocos
  * OpenAPI spec version: 0.0.1
  */
+import type { PostUsersRefresh401Reason } from './postUsersRefresh401Reason';
 
 export type PostUsersRefresh401 = {
   message: string;
+  /** password_changed: a senha foi trocada (em qualquer dispositivo) */
+  reason?: PostUsersRefresh401Reason;
 };

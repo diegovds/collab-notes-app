@@ -36,9 +36,12 @@ const RENEW_BEFORE_MS = 30_000
  * Por que não há sessão:
  * - expired: havia uma, mas não pôde ser renovada (refresh token vencido ou
  *   revogado). O login mostra "Sua sessão expirou" (tela 5g).
+ * - pwchanged: a senha foi trocada em outro dispositivo (o back-end revoga
+ *   todas as sessões e diz o motivo no 401 do refresh). O login mostra
+ *   "Senha alterada. Entre de novo."
  * - missing: nunca houve, ou a pessoa saiu. O login abre sem aviso.
  */
-export type SessionLossReason = 'expired' | 'missing'
+export type SessionLossReason = 'expired' | 'pwchanged' | 'missing'
 
 let onSessionLost: (reason: SessionLossReason) => void = () => {}
 
@@ -90,11 +93,9 @@ export async function http<T>(
     // Sem sessão nenhuma: nem pede, já se sabe que daria 401
     if (expiresAt === null) loseSession('missing')
     // Acesso vencido (ou quase): renova antes, em vez de esperar um 401
-    if (
-      Date.now() >= expiresAt - RENEW_BEFORE_MS &&
-      !(await refreshSession())
-    ) {
-      loseSession('expired')
+    if (Date.now() >= expiresAt - RENEW_BEFORE_MS) {
+      const renewed = await refreshSession()
+      if (renewed !== 'ok') loseSession(renewed)
     }
   }
 
@@ -103,8 +104,9 @@ export async function http<T>(
   // 401 mesmo assim (ex.: sessão revogada em outro dispositivo): tenta uma
   // renovação; se não der, a sessão acabou
   if (response.status === 401 && needsSession) {
-    if (await refreshSession()) return parse<T>(await send(url, options))
-    loseSession('expired')
+    const renewed = await refreshSession()
+    if (renewed === 'ok') return parse<T>(await send(url, options))
+    loseSession(renewed)
   }
 
   return parse<T>(response)
@@ -137,7 +139,10 @@ async function parse<T>(response: Response): Promise<T> {
   return body as T
 }
 
-let refreshing: Promise<boolean> | null = null
+/** Renovou, ou por que não deu */
+type RenewResult = 'ok' | 'expired' | 'pwchanged'
+
+let refreshing: Promise<RenewResult> | null = null
 
 /**
  * Renova a sessão uma vez só, mesmo com várias requisições pedindo juntas.
@@ -166,23 +171,28 @@ async function renew(seenExpiresAt: number | null) {
     current !== seenExpiresAt &&
     Date.now() < current - RENEW_BEFORE_MS
   ) {
-    return true
+    return 'ok'
   }
 
   const response = await fetch(`${API_URL}/users/refresh`, {
     method: 'POST',
     credentials: 'include',
   })
-  if (!response.ok) return false
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      reason?: string
+    } | null
+    return body?.reason === 'password_changed' ? 'pwchanged' : 'expired'
+  }
   const { expiresAt } = (await response.json()) as { expiresAt: string }
   setSessionExpiresAt(expiresAt)
-  return true
+  return 'ok'
 }
 
 async function withCrossTabLock(
-  task: () => Promise<boolean>,
-): Promise<boolean> {
+  task: () => Promise<RenewResult>,
+): Promise<RenewResult> {
   if (typeof navigator === 'undefined' || !navigator.locks) return task()
-  // A lib do TS tipa como Promise<Promise<boolean>>; o await achata
+  // A lib do TS tipa como Promise<Promise<RenewResult>>; o await achata
   return await navigator.locks.request('collab-notes:refresh', task)
 }

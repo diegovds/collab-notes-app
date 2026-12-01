@@ -36,7 +36,7 @@ let browserQueryClient: QueryClient | undefined
 setOnSessionLost((reason) => {
   browserQueryClient?.clear()
   window.location.assign(
-    reason === 'expired' ? '/sign-in?reason=expired' : '/sign-in',
+    reason === 'missing' ? '/sign-in' : `/sign-in?reason=${reason}`,
   )
 })
 

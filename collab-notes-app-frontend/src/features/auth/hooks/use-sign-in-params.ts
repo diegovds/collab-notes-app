@@ -3,6 +3,7 @@ import { useSearchParams } from 'next/navigation'
 // Motivos de chegar ao login (handoff: telas 5g e 5h)
 const REASONS = {
   expired: 'Sua sessão expirou. Entre de novo.',
+  // Trocou a senha aqui (T16) ou em outro dispositivo (o refresh avisa)
   pwchanged: 'Senha alterada. Entre de novo.',
   // Depois de excluir a conta (T16): a confirmação de que deu certo
   deleted: 'Sua conta foi excluída.',

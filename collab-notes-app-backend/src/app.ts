@@ -85,7 +85,10 @@ export function buildApp() {
     }
 
     if (error instanceof AppError) {
-      return reply.status(error.statusCode).send({ message: error.message })
+      const { message, reason } = error
+      return reply
+        .status(error.statusCode)
+        .send(reason ? { message, reason } : { message })
     }
 
     if (error.statusCode && error.statusCode < 500) {

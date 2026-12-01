@@ -41,10 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# skill design-taste-frontend: só local, fora do repositório
-# (auditoria do instalador: Gen "Critical Risk", Snyk "Med Risk")
-/.agents/skills/design-taste-frontend/
-/.claude/skills/design-taste-frontend
+# skills dos agentes: só locais, fora do repositório (sem barra no fim:
+# algumas são links simbólicos)
+/.agents/skills
+/.claude/skills
 
 # design-taste-frontend: histórico dos sorteios, gate e perfis do Chrome (local)
 /.taste-skill/

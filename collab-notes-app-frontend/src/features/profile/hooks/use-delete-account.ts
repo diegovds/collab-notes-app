@@ -1,13 +1,24 @@
-import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { getGetWorkspacesWorkspaceIdMembersQueryOptions } from '@/api/generated/endpoints/members/members'
+import {
+  getGetWorkspacesWorkspaceIdMembersQueryKey,
+  getGetWorkspacesWorkspaceIdMembersQueryOptions,
+} from '@/api/generated/endpoints/members/members'
 import {
   deleteUsers,
   getGetUsersDeletionCheckQueryKey,
   getUsersDeletionCheck,
 } from '@/api/generated/endpoints/users/users'
-import { useGetWorkspaces } from '@/api/generated/endpoints/workspaces/workspaces'
+import {
+  getGetWorkspacesQueryKey,
+  useGetWorkspaces,
+} from '@/api/generated/endpoints/workspaces/workspaces'
 import type {
   GetUsersDeletionCheck200,
   GetWorkspacesWorkspaceIdMembers200Item as Member,
@@ -51,6 +62,7 @@ export type JustLeave = { workspaceId: string; name: string; owners: string[] }
  * offline saem, e o login confirma que a conta foi excluída.
  */
 export function useDeleteAccount() {
+  const queryClient = useQueryClient()
   const endSession = useEndSession()
   const { user } = useCurrentUser()
   const { data: workspaces } = useGetWorkspaces()
@@ -141,6 +153,14 @@ export function useDeleteAccount() {
       // Alguém entrou, saiu ou mudou de papel enquanto ela decidia
       setConflict(error.message)
       before.current = data ?? null
+      // Tudo o que a tela mostra pode ter mudado: papéis dos candidatos,
+      // quem mais é owner e a própria lista de workspaces
+      queryClient.invalidateQueries({ queryKey: getGetWorkspacesQueryKey() })
+      for (const item of owned) {
+        queryClient.invalidateQueries({
+          queryKey: getGetWorkspacesWorkspaceIdMembersQueryKey(item.id),
+        })
+      }
       const fresh = (await check.refetch()).data
       if (!fresh) return
       const old = before.current
@@ -151,11 +171,13 @@ export function useDeleteAccount() {
           (o) => o.workspaceId === item.workspaceId,
         )
         const pick = picks[item.workspaceId]
-        const stillCandidate = item.candidates.some((c) => c.userId === pick)
-        if (pick && stillCandidate) nextPicks[item.workspaceId] = pick
+        const pickGone =
+          !!pick && !item.candidates.some((c) => c.userId === pick)
+        if (pick && !pickGone) nextPicks[item.workspaceId] = pick
+        // Novo na lista, a escolhida saiu ou os candidatos mudaram
         if (
           !previous ||
-          !stillCandidate ||
+          pickGone ||
           previous.candidates.length !== item.candidates.length
         ) {
           changed.add(item.workspaceId)

@@ -28,7 +28,7 @@ const INVALID_REFRESH_MESSAGE = 'Refresh token inválido ou expirado'
  */
 async function issueTokens(app: FastifyInstance, userId: string) {
   const token = app.jwt.sign(
-    { sub: userId, typ: 'access' },
+    { sub: userId, typ: 'access', iatMs: Date.now() },
     { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
   )
 
@@ -121,6 +121,14 @@ export async function updateUser(id: string, data: UpdateUserInput) {
 
   const user = await repository.updateUser(id, update)
   if (!user) throw new AppError(404, 'Usuário não encontrado')
+
+  // Trocar a senha encerra todas as sessões: os tokens antigos já não passam
+  // no authenticate, e os WebSockets abertos (editor e canal ao vivo) caem
+  // agora. 4401: o front tenta renovar, não consegue e vai para o login
+  if (update.password) {
+    await docManager.disconnectUser(id, null, 4401, 'password changed')
+    eventsHub.disconnectUser(id, null, 4401, 'password changed')
+  }
   return user
 }
 

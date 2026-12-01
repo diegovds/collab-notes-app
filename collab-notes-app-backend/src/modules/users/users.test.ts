@@ -467,6 +467,53 @@ describe('PATCH /users', () => {
 
     expect((await refresh(refreshToken)).statusCode).toBe(200)
   })
+
+  it('rejects access tokens issued before the password changed', async () => {
+    const { user, email, password, headers } = await registerAndLogin()
+    const otherDevice = tokensFrom(await login(email, password)).token
+    // Token sem iatMs (emitido antes desta regra): vale o iat, em segundos
+    const legacy = app.jwt.sign({ sub: user.id, typ: 'access' })
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { currentPassword: password, newPassword: 'nova-senha' },
+    })
+    expect(response.statusCode).toBe(200)
+
+    for (const token of [headers.authorization.slice(7), otherDevice, legacy]) {
+      const me = await app.inject({
+        method: 'GET',
+        url: '/users',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(me.statusCode).toBe(401)
+    }
+
+    // Um login novo, com a senha nova, funciona
+    const fresh = tokensFrom(await login(email, 'nova-senha')).token
+    const me = await app.inject({
+      method: 'GET',
+      url: '/users',
+      headers: { authorization: `Bearer ${fresh}` },
+    })
+    expect(me.statusCode).toBe(200)
+  })
+
+  it('keeps the access token valid when only the name changes', async () => {
+    const { headers } = await registerAndLogin()
+
+    await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers,
+      payload: { name: 'Ana Maria' },
+    })
+
+    const me = await app.inject({ method: 'GET', url: '/users', headers })
+    expect(me.statusCode).toBe(200)
+  })
 })
 
 describe('POST /users/refresh', () => {

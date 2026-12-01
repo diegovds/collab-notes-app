@@ -15,13 +15,14 @@ export async function findUserById(id: string) {
   return user ?? null
 }
 
-// Leve (só o id): roda em toda requisição autenticada
-export async function userExists(id: string) {
+// Leve (só o necessário): roda em toda requisição autenticada. Null: a
+// conta não existe mais
+export async function findSessionState(id: string) {
   const [user] = await db
-    .select({ id: users.id })
+    .select({ passwordChangedAt: users.passwordChangedAt })
     .from(users)
     .where(eq(users.id, id))
-  return Boolean(user)
+  return user ?? null
 }
 
 export async function findUserByEmail(email: string) {
@@ -37,9 +38,15 @@ export async function createUser(data: NewUser) {
 // Trocar a senha derruba todas as sessões na mesma transação
 export function updateUser(id: string, data: UserUpdate) {
   return db.transaction(async (tx) => {
+    const now = new Date()
     const [user] = await tx
       .update(users)
-      .set({ ...data, updatedAt: new Date() })
+      .set({
+        ...data,
+        updatedAt: now,
+        // Tokens de acesso emitidos antes disso deixam de valer (authenticate)
+        ...(data.password ? { passwordChangedAt: now } : {}),
+      })
       .where(eq(users.id, id))
       .returning()
 

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { RawData, WebSocket } from 'ws'
 import { buildApp } from '../../app.js'
@@ -10,6 +11,7 @@ import {
   workspaceMembers,
 } from '../../db/schema/index.js'
 import type { WorkspaceRole } from '../../lib/access.js'
+import { hashPassword } from '../../lib/hash.js'
 
 const app = buildApp()
 
@@ -465,5 +467,26 @@ describe('member and workspace events', () => {
     })
 
     expect(await closed).toBe(4403)
+  })
+
+  it('closes the channels with code 4401 when the password changes', async () => {
+    const { member, workspaceId } = await setup()
+    const { socket } = await listen(member.headers, workspaceId)
+    const closed = closeCode(socket)
+
+    // O createUser grava uma senha qualquer; aqui ela precisa conferir
+    await db
+      .update(users)
+      .set({ password: await hashPassword('123456') })
+      .where(eq(users.id, member.user.id))
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/users',
+      headers: member.headers,
+      payload: { currentPassword: '123456', newPassword: 'nova-senha' },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(await closed).toBe(4401)
   })
 })

@@ -14,6 +14,10 @@ export const users = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
+    // Fora do documento: tokens de acesso emitidos antes disso não valem
+    // (trocar a senha encerra todas as sessões, inclusive as abertas em
+    // outros dispositivos). Nulo: a senha nunca foi trocada
+    passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
   },
   // Fora do documento: o Zod já converte para minúsculas; a restrição garante
   // que nada grave "Ana@x.com" e "ana@x.com" como contas diferentes

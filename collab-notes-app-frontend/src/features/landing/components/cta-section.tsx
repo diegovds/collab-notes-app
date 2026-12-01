@@ -16,7 +16,8 @@ export function CtaSection() {
           Crie seu primeiro workspace.
         </h2>
         <p className="text-fg2 m-0 text-[15px] leading-[1.55]">
-          Você vira owner e adiciona as pessoas pelo email da conta delas.
+          Você vira owner e chama as pessoas pelo email que elas usam para
+          entrar.
         </p>
       </div>
       <Link

@@ -6,9 +6,9 @@ import { LandingFooter } from '@/features/landing/components/landing-footer'
 import { LandingHeader } from '@/features/landing/components/landing-header'
 
 export const metadata: Metadata = {
-  title: 'Collab Notes: páginas que a equipe escreve junto',
+  title: 'Collab Notes: páginas que a equipe escreve ao mesmo tempo',
   description:
-    'Organize documentos em blocos numa árvore de páginas dentro de workspaces. Cada pessoa vê os cursores das outras enquanto edita, e as versões são gravadas sozinhas.',
+    'Cada pessoa vê o cursor das outras enquanto edita, e as versões se gravam sozinhas. As páginas ficam numa árvore, separadas por workspace.',
 }
 
 // Landing (handoff 7a–7c). Só para visitantes: no grupo (guest), quem tem

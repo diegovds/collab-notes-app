@@ -20,12 +20,12 @@ export function Hero() {
           id="hero-title"
           className="m-0 text-[40px] leading-[1.04] font-bold tracking-[-0.035em] text-balance sm:text-[56px] lg:text-[76px]"
         >
-          Páginas que a equipe escreve junto, ao mesmo tempo.
+          Páginas que a equipe escreve ao mesmo tempo.
         </h1>
         <p className="text-fg2 m-0 max-w-150 text-[16.5px] leading-[1.55] text-pretty md:text-[19px]">
-          Organize documentos em blocos numa árvore de páginas dentro de
-          workspaces. Cada pessoa vê os cursores das outras enquanto edita, e as
-          versões são gravadas sozinhas.
+          Cada pessoa vê o cursor das outras enquanto edita, e as versões se
+          gravam sozinhas. As páginas ficam numa árvore, separadas por
+          workspace.
         </p>
         <div className="mt-2 flex flex-wrap gap-2.5">
           <Link href="/sign-up" className={buttonClass({ size: 'xl' })}>

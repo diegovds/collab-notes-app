@@ -38,7 +38,7 @@ const FEATURES = [
   },
   {
     title: 'Histórico e lixeira',
-    text: 'Versões gravadas automaticamente, para ver e restaurar como cópia. Páginas arquivadas vão para a lixeira e voltam quando você quiser.',
+    text: 'Versões gravadas automaticamente, para ver e restaurar como cópia. Páginas arquivadas vão para a lixeira, e dá para trazer de volta.',
     visual: (
       <Card className="flex-col justify-center gap-0.5 px-2.5 text-[13.5px]">
         <Version time="14:32" meta="12,4 KB" />

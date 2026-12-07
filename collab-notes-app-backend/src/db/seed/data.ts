@@ -115,7 +115,7 @@ const Q1_BLOCKS: Block[] = [
   ),
   h2('Entregas'),
   todo('Novo fluxo de boas-vindas', true),
-  todo('Mover páginas pela árvore, com “Mover para…” no toque', true),
+  todo('Mover páginas pela árvore, com "Mover para…" no toque', true),
   todo('Histórico de versões com prévia'),
   todo('Links de compartilhamento com validade'),
   h2('Riscos'),
@@ -187,10 +187,9 @@ export const WORKSPACES: WorkspaceSpec[] = [
         blocks: [
           p('Prioridades do ano, revisadas no começo de cada trimestre.'),
           h2('Temas'),
-          bullet('Ativação: novos workspaces produtivos no primeiro dia.'),
-          bullet('Colaboração: edição simultânea sem atrito.'),
+          bullet('Um workspace novo precisa ser útil já no primeiro dia.'),
           bullet(
-            'Confiança: histórico e lixeira para desfazer qualquer engano.',
+            'Ninguém pode perder texto: histórico automático e lixeira para desfazer enganos.',
           ),
         ],
         children: [
@@ -254,7 +253,9 @@ export const WORKSPACES: WorkspaceSpec[] = [
         icon: '🧪',
         createdBy: 'marina',
         blocks: [
-          p('Uma página por estudo, com objetivo, método e o que aprendemos.'),
+          p(
+            'Uma página por estudo: o que queríamos descobrir e o que aprendemos.',
+          ),
         ],
         children: [
           {
@@ -264,7 +265,7 @@ export const WORKSPACES: WorkspaceSpec[] = [
             blocks: [
               h2('O que ouvimos'),
               quote(
-                '“Eu só confio no editor se der para voltar atrás.” Cliente B2B, março.',
+                '"Eu só confio no editor se der para voltar atrás." Cliente B2B, março.',
               ),
               bullet('7 de 10 pessoas já perderam texto em outra ferramenta.'),
               bullet('Ninguém salva versão manualmente.'),
@@ -303,7 +304,7 @@ export const WORKSPACES: WorkspaceSpec[] = [
             createdBy: 'bruno',
             blocks: [
               h3('Foi bem'),
-              bullet('Entregas no prazo.'),
+              bullet('O novo fluxo de boas-vindas saiu na data combinada.'),
               h3('Melhorar'),
               bullet('Escrever as decisões no mesmo dia.'),
             ],
@@ -440,7 +441,9 @@ export const WORKSPACES: WorkspaceSpec[] = [
         icon: '👥',
         createdBy: 'ana',
         blocks: [
-          p('Três perfis principais: gestora, redator e leitor eventual.'),
+          p(
+            'A gestora organiza o workspace; o redator escreve quase todo dia. Quem só lê de vez em quando ainda não tem persona.',
+          ),
         ],
       },
     ],

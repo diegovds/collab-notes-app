@@ -188,7 +188,20 @@ Os documentos ficam na memória de um processo só, por isso a API roda numa ins
 
 ## Testes de ponta a ponta
 
-Os testes em [`e2e/`](e2e/) usam o Playwright para abrir o app num navegador e conferir os fluxos principais com o front, a API e o banco de verdade: cadastro e login, edição salva no servidor, duas pessoas editando a mesma página, link público e revogação, membros, lixeira, troca de senha encerrando outro dispositivo e tema.
+Os testes em [`e2e/`](e2e/) usam o Playwright para abrir o app num navegador e conferir os fluxos com o front, a API e o banco de verdade. São 29 testes, um arquivo por assunto:
+
+| Arquivo | O que confere |
+|---|---|
+| `auth` | Cadastro até o primeiro workspace, login com senha errada e certa, sair |
+| `page`, `offline` | Texto salvo no servidor, "Salvando…", edição sem conexão que sincroniza na volta, aviso ao sair com edições pendentes |
+| `collab`, `presence` | Duas pessoas na mesma página, cursores com nome, avatares de quem está na página e saída |
+| `live` | Árvore, membros e o próprio papel mudando ao vivo pelo que outra pessoa fez |
+| `tree`, `move` | Renomear, subpágina e ícone pela árvore; "Mover para…" com destinos proibidos; arrastar |
+| `history` | Lista do histórico, prévia, restaurar como cópia, versão que sumiu |
+| `share`, `public` | Links de leitor e editor, convidado com apelido, revogar, página na lixeira, link inválido |
+| `members`, `settings` | Adicionar e remover membro, renomear e excluir workspace, editor sem configurações |
+| `profile`, `password`, `theme` | Dados da conta, exclusão com novo owner, troca de senha derrubando outro dispositivo, tema |
+| `trash`, `pickers` | Arquivar e restaurar; seletor e calendário pelo teclado |
 
 ```bash
 cd e2e

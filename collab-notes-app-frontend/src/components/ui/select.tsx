@@ -47,11 +47,19 @@ export function Select<T extends string>({
   const [active, setActive] = useState(0)
   const selected = options[selectedIndex]
 
+  // Aberta pelo teclado: a opção ativa já foi posta na tecla (abaixo). O
+  // efeito de abrir roda depois, e não pode desfazer uma letra digitada no
+  // meio do caminho
+  const openedByKeyboard = useRef(false)
+
   // Abriu: a opção escolhida fica ativa e a lista recebe o foco (o
   // navegador não move o foco para um popover sozinho)
   useEffect(() => {
-    if (!panel.open) return
-    setActive(Math.max(selectedIndex, 0))
+    if (!panel.open) {
+      openedByKeyboard.current = false
+      return
+    }
+    if (!openedByKeyboard.current) setActive(Math.max(selectedIndex, 0))
     listRef.current?.focus()
   }, [panel.open, selectedIndex])
 
@@ -72,6 +80,8 @@ export function Select<T extends string>({
   const onTriggerKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
+      setActive(Math.max(selectedIndex, 0))
+      openedByKeyboard.current = true
       panel.show()
       // Já aberta (showPopover é síncrono): o foco vai na hora, para a
       // próxima tecla não se perder antes do efeito de abrir

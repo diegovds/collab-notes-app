@@ -1,6 +1,7 @@
 import {
   type APIRequestContext,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
   expect,
   type Page,
@@ -65,16 +66,49 @@ async function post<T>(api: APIRequestContext, url: string, data: unknown) {
 export const createWorkspace = (session: Session, name: string) =>
   post<{ id: string; name: string }>(session.api, '/workspaces', { name })
 
+export type PageRecord = {
+  id: string
+  title: string
+  parentId: string | null
+  icon: string | null
+  position: number
+  archivedAt: string | null
+}
+
 export const createPage = (
   session: Session,
   workspaceId: string,
   title: string,
   position = 0,
+  extra: { parentId?: string; icon?: string } = {},
 ) =>
-  post<{ id: string; title: string }>(
+  post<PageRecord>(session.api, `/workspaces/${workspaceId}/pages`, {
+    title,
+    position,
+    ...extra,
+  })
+
+export async function getPage(session: Session, pageId: string) {
+  const res = await session.api.get(`/pages/${pageId}`)
+  expect(res.ok(), `GET /pages/${pageId}`).toBe(true)
+  return (await res.json()) as PageRecord
+}
+
+export async function patch(session: Session, url: string, data: unknown) {
+  const res = await session.api.patch(url, { data })
+  expect(res.ok(), `PATCH ${url}: ${res.status()}`).toBe(true)
+  return res.json()
+}
+
+export const createShareLink = (
+  session: Session,
+  pageId: string,
+  role: 'viewer' | 'editor',
+) =>
+  post<{ id: string; token: string }>(
     session.api,
-    `/workspaces/${workspaceId}/pages`,
-    { title, position },
+    `/pages/${pageId}/share-links`,
+    { role },
   )
 
 export const addMember = (
@@ -95,12 +129,17 @@ export async function openAs(
   browser: Browser,
   session: Session,
   path: string,
-  options: BrowserContextOptions = {},
+  options: BrowserContextOptions & {
+    /** Prepara o navegador antes de abrir a página (ex.: bloquear rotas) */
+    before?: (context: BrowserContext) => Promise<void>
+  } = {},
 ): Promise<{ page: Page; close: () => Promise<void> }> {
+  const { before, ...contextOptions } = options
   const context = await browser.newContext({
-    ...options,
+    ...contextOptions,
     storageState: session.storageState,
   })
+  await before?.(context)
   await context.addInitScript(
     ({ key, expiresAt }) => {
       // Só na primeira carga: depois, o próprio app cuida da marca (e um

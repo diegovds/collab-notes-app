@@ -9,13 +9,19 @@ import * as syncProtocol from 'y-protocols/sync'
 import * as Y from 'yjs'
 import { buildApp } from '../../app.js'
 import { db } from '../../db/client.js'
-import { pages, users, workspaceMembers } from '../../db/schema/index.js'
+import {
+  pageSnapshots,
+  pages,
+  pageUpdates,
+  users,
+  workspaceMembers,
+} from '../../db/schema/index.js'
 import type { WorkspaceRole } from '../../lib/access.js'
 import { hashPassword } from '../../lib/hash.js'
-import { loadPage } from './collab.persistence.js'
+import { appendUpdate, loadPage } from './collab.persistence.js'
 import type { CollabRole } from './collab.service.js'
 import { acquire } from './doc-manager.js'
-import { EDITOR_FRAGMENT, scheduleAt } from './shared-doc.js'
+import { EDITOR_FRAGMENT, SharedDoc, scheduleAt } from './shared-doc.js'
 
 const app = buildApp()
 
@@ -636,6 +642,44 @@ describe('deleted pages', () => {
 
     expect(response.statusCode).toBe(200)
     expect(await closed).toBe(4401)
+  })
+})
+
+describe('unloading a page', () => {
+  const countSnapshots = async (pageId: string) =>
+    (
+      await db
+        .select({ id: pageSnapshots.id })
+        .from(pageSnapshots)
+        .where(eq(pageSnapshots.pageId, pageId))
+    ).length
+
+  it('does not create a version when nobody edited the page', async () => {
+    const { pageId } = await setup()
+    await appendUpdate(pageId, Y.encodeStateAsUpdate(paragraphDoc('Base')))
+    // Primeira abertura: a edição pendente vira versão
+    await (await SharedDoc.load(pageId, app.log)).destroy()
+    const before = await countSnapshots(pageId)
+
+    // Abrir só para ler e fechar não grava uma cópia da mesma versão
+    await (await SharedDoc.load(pageId, app.log)).destroy()
+
+    expect(await countSnapshots(pageId)).toBe(before)
+  })
+
+  it('creates a version when edits were still pending in the database', async () => {
+    const { pageId } = await setup()
+    await appendUpdate(pageId, Y.encodeStateAsUpdate(paragraphDoc('Rascunho')))
+    const before = await countSnapshots(pageId)
+
+    await (await SharedDoc.load(pageId, app.log)).destroy()
+
+    expect(await countSnapshots(pageId)).toBe(before + 1)
+    const pending = await db
+      .select({ id: pageUpdates.id })
+      .from(pageUpdates)
+      .where(eq(pageUpdates.pageId, pageId))
+    expect(pending).toHaveLength(0)
   })
 })
 

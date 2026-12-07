@@ -280,11 +280,18 @@ export class SharedDoc {
     })
   }
 
-  /** Salva tudo, gera um snapshot e libera a memória. */
+  /**
+   * Salva tudo, gera um snapshot e libera a memória. O snapshot só sai se o
+   * documento mudou desde o último: edições desta sessão ou pendentes no
+   * banco ao carregar (o contador soma as duas). Sem isso, só abrir uma
+   * página para ler criava uma versão igual à anterior no histórico.
+   */
   async destroy() {
     if (this.discarded) return
     await this.flush()
-    await this.enqueueTask(() => this.compactNow())
+    await this.enqueueTask(async () => {
+      if (this.updatesSinceSnapshot > 0) await this.compactNow()
+    })
     this.awareness.destroy()
     this.doc.destroy()
   }

@@ -166,7 +166,7 @@ Quem entra por link público usa o mesmo canal de edição. O ticket vem de `POS
 
 #### O canal de edição
 
-O servidor mantém um documento Yjs em memória para cada página aberta. Cada edição recebida vira uma linha em `page_updates`. A cada 200 edições, e também quando o documento sai da memória, elas são compactadas num snapshot, que entra no histórico de versões. O documento sai da memória 30 segundos depois que a última pessoa deixa a página. Edições de leitores são descartadas no servidor, mesmo que alguém force o envio.
+O servidor mantém um documento Yjs em memória para cada página aberta. Cada edição recebida vira uma linha em `page_updates`. A cada 200 edições, e também quando o documento sai da memória, elas são compactadas num snapshot, que entra no histórico de versões. Se ninguém editou desde o último snapshot, nada é gravado: abrir uma página só para ler não cria versão. O documento sai da memória 30 segundos depois que a última pessoa deixa a página. Edições de leitores são descartadas no servidor, mesmo que alguém force o envio.
 
 No navegador de quem tem conta, o documento também fica no IndexedDB. A pessoa continua escrevendo sem conexão, e o que ela escreveu é enviado quando a conexão volta. Quem entra por link público não guarda nada no navegador. Os cursores e a lista de quem está na página usam o awareness do Yjs, que não é gravado em lugar nenhum.
 

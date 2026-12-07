@@ -216,7 +216,8 @@ function routes({ workspaceId, pageId, shareToken }) {
   ]
 }
 
-// Composições de celular: até 3 telas lado a lado
+// Composições de celular: até 3 telas lado a lado. Toda tela capturada no
+// celular precisa estar num grupo: as soltas são apagadas no fim
 const MOBILE_GROUPS = [
   {
     name: '01-entrada',
@@ -237,6 +238,11 @@ const MOBILE_GROUPS = [
     name: '04-conta',
     role: 'user',
     screens: ['12-lixeira', '14-perfil', '15-excluir-conta'],
+  },
+  {
+    name: '05-mais',
+    role: 'user',
+    screens: ['06-boas-vindas', '13-configuracoes'],
   },
 ]
 

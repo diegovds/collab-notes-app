@@ -14,6 +14,16 @@ export const backendDir = path.resolve(
   '../../collab-notes-app-backend',
 )
 
+/**
+ * Roda um arquivo TypeScript do back-end com o tsx dele, pelo próprio Node
+ * (sem `npx` nem shell: assim os argumentos não passam por um shell, e o
+ * Node não avisa com o DEP0190). Devolve [comando, argumentos].
+ */
+export const tsx = (...args) => [
+  process.execPath,
+  [path.join(backendDir, 'node_modules/tsx/dist/cli.mjs'), ...args],
+]
+
 export const apiEnv = {
   ...process.env,
   NODE_ENV: 'test', // sem logs e cookies sem Secure (http://localhost)

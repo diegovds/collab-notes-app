@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { apiEnv, backendDir } from '../scripts/api-env.mjs'
+import { apiEnv, backendDir, tsx } from '../scripts/api-env.mjs'
 
 /*
  * Acesso direto ao banco dos E2E, só para o que a API não oferece (como
@@ -14,11 +14,11 @@ const helper = path.resolve(
 )
 
 function snapshots(...args: string[]): string[] {
-  const output = execFileSync('npx', ['tsx', helper, ...args], {
+  const [command, commandArgs] = tsx(helper, ...args)
+  const output = execFileSync(command, commandArgs, {
     cwd: backendDir,
     env: apiEnv,
     encoding: 'utf8',
-    shell: true,
   })
   return JSON.parse(output.trim().split('\n').at(-1) ?? '[]')
 }

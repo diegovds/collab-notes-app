@@ -7,7 +7,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import pg from 'pg'
-import { apiEnv, backendDir, DATABASE, POSTGRES_URL } from './api-env.mjs'
+import { apiEnv, backendDir, DATABASE, POSTGRES_URL, tsx } from './api-env.mjs'
 
 // 1. Banco do zero: nenhum dado de uma rodada vaza para a próxima
 const admin = new pg.Client({ connectionString: `${POSTGRES_URL}/postgres` })
@@ -17,20 +17,18 @@ await admin.query(`CREATE DATABASE "${DATABASE}"`)
 await admin.end()
 
 // 2. Migrations do back-end (as mesmas do deploy)
-const migrate = spawnSync('npx', ['tsx', 'src/scripts/migrate.ts'], {
+const migrate = spawnSync(...tsx('src/scripts/migrate.ts'), {
   cwd: backendDir,
   env: apiEnv,
   stdio: 'inherit',
-  shell: true,
 })
 if (migrate.status !== 0) process.exit(migrate.status ?? 1)
 
 // 3. A API; o Playwright encerra este processo (e ela junto) no fim
-const server = spawn('npx', ['tsx', 'src/server.ts'], {
+const server = spawn(...tsx('src/server.ts'), {
   cwd: backendDir,
   env: apiEnv,
   stdio: 'inherit',
-  shell: true,
 })
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => server.kill(signal))

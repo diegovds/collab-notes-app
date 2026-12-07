@@ -186,6 +186,20 @@ Toda vez que o canal conecta, na primeira vez e a cada reconexão, o front busca
 
 Os documentos ficam na memória de um processo só, por isso a API roda numa instância única. Para ter várias, as instâncias precisariam trocar as edições entre si, por exemplo com o Hocuspocus e a extensão de Redis dele.
 
+## Capturas de tela para portfólio
+
+O script em [`scripts/`](scripts/take-screenshots.js) abre as telas principais com o Playwright e salva as capturas em desktop e celular, no tema claro e no escuro. Para o celular, ele também monta composições com até três telas lado a lado. Ele precisa da API e do front rodando, com o seed aplicado:
+
+```bash
+cd scripts
+npm install
+npx playwright install chromium
+npm run take                 # claro e escuro
+THEMES=dark npm run take     # só um tema
+```
+
+As imagens vão para `scripts/portfolio-screenshots/<tema>/{desktop,mobile}/{public,user}/`, que fica fora do Git. Para capturar a página pública, o script cria um link de leitor no "Planejamento Q1" e o revoga no fim. Para outros endereços, use `API_URL` e `FRONTEND_URL`.
+
 ## Lint e formatação
 
 Os dois apps usam [Biome](https://biomejs.dev) no lugar de ESLint e Prettier. A configuração fica no [`biome.json`](biome.json) da raiz, e cada app herda dela. Mudou uma regra de estilo? Mude na raiz.

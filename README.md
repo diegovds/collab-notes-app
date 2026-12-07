@@ -198,7 +198,7 @@ npm run take                 # claro e escuro
 THEMES=dark npm run take     # só um tema
 ```
 
-As imagens vão para `scripts/portfolio-screenshots/<tema>/{desktop,mobile}/{public,user}/`, que fica fora do Git. Para capturar a página pública, o script cria um link de leitor no "Planejamento Q1" e o revoga no fim. Para outros endereços, use `API_URL` e `FRONTEND_URL`.
+As imagens vão para `scripts/portfolio-screenshots/<tema>/{desktop,mobile}/{public,user}/`, que fica fora do Git. Cada execução apaga antes todas as capturas dessa pasta, de todos os temas, inclusive quando só um tema é pedido. Para capturar a página pública, o script cria um link de leitor no "Planejamento Q1" e o revoga no fim. Para outros endereços, use `API_URL` e `FRONTEND_URL`.
 
 ## Lint e formatação
 

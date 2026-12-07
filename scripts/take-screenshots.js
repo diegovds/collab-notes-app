@@ -17,6 +17,8 @@
  * Saída:
  *   portfolio-screenshots/<tema>/desktop/{public,user}/*.png
  *   portfolio-screenshots/<tema>/mobile/{public,user}/*.png   (composições de até 3 telas)
+ * Cada execução apaga antes todas as capturas da pasta portfolio-screenshots,
+ * de todos os temas (mesmo com THEMES=dark, as do tema claro somem).
  *
  * Efeito no banco: cria um link de compartilhamento de leitor no
  * "Planejamento Q1" para capturar a página pública e o revoga no fim.
@@ -216,8 +218,9 @@ function routes({ workspaceId, pageId, shareToken }) {
   ]
 }
 
-// Composições de celular: até 3 telas lado a lado. Toda tela capturada no
-// celular precisa estar num grupo: as soltas são apagadas no fim
+// Composições de celular: até 3 telas lado a lado, agrupadas por assunto.
+// Toda tela capturada no celular precisa estar num grupo: as soltas são
+// apagadas no fim
 const MOBILE_GROUPS = [
   {
     name: '01-entrada',
@@ -230,19 +233,19 @@ const MOBILE_GROUPS = [
     screens: ['04-link-publico', '05-link-invalido'],
   },
   {
-    name: '03-workspace',
+    name: '03-comecar',
     role: 'user',
-    screens: ['07-workspace', '08-pagina', '11-membros'],
+    screens: ['06-boas-vindas', '07-workspace', '08-pagina'],
   },
   {
-    name: '04-conta',
+    name: '04-organizar',
     role: 'user',
-    screens: ['12-lixeira', '14-perfil', '15-excluir-conta'],
+    screens: ['11-membros', '12-lixeira', '13-configuracoes'],
   },
   {
-    name: '05-mais',
+    name: '05-conta',
     role: 'user',
-    screens: ['06-boas-vindas', '13-configuracoes'],
+    screens: ['14-perfil', '15-excluir-conta'],
   },
 ]
 
@@ -364,6 +367,11 @@ async function main() {
     console.error('Confira se a API e o front estão rodando e se o seed foi aplicado.')
     process.exit(1)
   }
+
+  // Começa do zero: apaga todas as capturas anteriores (de todos os temas),
+  // para não sobrar imagem de uma tela ou composição que mudou de nome.
+  // Só depois do login e dos dados: se a API não responder, nada é apagado
+  fs.rmSync(OUTPUT_DIR, { recursive: true, force: true })
 
   const list = routes({ workspaceId, pageId, shareToken: shareLink.token })
   const browser = await chromium.launch({ headless: true })

@@ -6,7 +6,7 @@ Stack: Next.js 16 (App Router, com `cacheComponents`), React 19, Tailwind CSS 4,
 
 ## Rodando depois de clonar
 
-Precisa de Node.js 24 ou mais novo e da [API](../collab-notes-app-backend/README.md) rodando. Sem ela, só a landing abre.
+Precisa de Node.js 24 ou mais novo e da [API](../collab-notes-app-backend/README.md) rodando. Sem ela, a landing e as telas de cadastro e login abrem, mas ninguém consegue entrar.
 
 ```bash
 npm install
@@ -91,7 +91,7 @@ Um dado vale 30 segundos antes de ser buscado de novo (`src/app/providers.tsx`),
 | Chave | O que guarda | Quem atualiza |
 |---|---|---|
 | `['/users']` | A pessoa logada | Salvar o Perfil grava a resposta direto |
-| `['/workspaces']` | Os workspaces e o papel da pessoa em cada um | Criar e renomear gravam direto. Os eventos ao vivo mudam nome e papel. É buscado de novo no login, ao mudar o próprio papel, ao sair, ao ser removido e ao excluir um workspace |
+| `['/workspaces']` | Os workspaces e o papel da pessoa em cada um | Criar e renomear gravam direto. Os eventos ao vivo mudam nome e papel. É buscado de novo no login, ao mudar o próprio papel, ao sair de um workspace, ao ser removido de um e ao excluir um |
 | `['/users/deletion-check']` | O que acontece com cada workspace se a conta for excluída | Validade zero: busca sempre. Também é buscado de novo depois de um conflito (409 ou 400) |
 
 ### Workspace aberto
@@ -108,7 +108,7 @@ Um dado vale 30 segundos antes de ser buscado de novo (`src/app/providers.tsx`),
 |---|---|---|
 | `['/pages/:id']` | Título, ícone, pai e se está na lixeira | Renomear, trocar ícone e mover são otimistas. Também os eventos ao vivo. O editor busca de novo quando reconecta com 4401, porque o papel ou a lixeira podem ter mudado |
 | `['/pages/:id/share-links']` | Os links de compartilhamento | Validade zero, porque outra pessoa pode ter criado ou revogado um link. Criar põe o link no topo, revogar tira da lista |
-| `['/pages/:id/snapshots', { limit }]` | A lista do histórico, de 20 em 20 (`useInfiniteQuery`) | Só existe com o painel aberto. É buscada de novo quando uma versão some |
+| `['/pages/:id/snapshots', 'infinite']` | A lista do histórico, de 20 em 20 (`useInfiniteQuery`) | Só existe com o painel aberto. É buscada de novo quando uma versão some |
 | `['/pages/:id/snapshots/:snapshotId']` | O estado de uma versão, para a prévia | Validade infinita: uma versão antiga não muda. É a única busca com `AbortSignal`, então trocar de versão rápido cancela o download anterior |
 
 ### Link público

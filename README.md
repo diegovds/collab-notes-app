@@ -20,7 +20,7 @@ Os detalhes de cada uma estão no README da pasta. Este aqui cobre o que vale pa
 
 ## Depois de clonar
 
-Cada app tem as próprias dependências e roda no próprio terminal. Suba o back-end primeiro: sem a API, o front só mostra a landing.
+Cada app tem as próprias dependências e roda no próprio terminal. Suba o back-end primeiro: sem a API, o front abre a landing e as telas de cadastro e login, mas ninguém consegue entrar.
 
 ### 1. Back-end
 
@@ -79,7 +79,7 @@ Se o login passa, mas a tela seguinte volta para o login, o problema costuma ser
 
 A API se recusa a subir com um `JWT_SECRET_KEY` de menos de 32 caracteres.
 
-Os testes do back-end precisam do Docker aberto. No Windows, rode pelo PowerShell ou pelo CMD: no Git Bash, o Vitest pode falhar com "failed to find the runner" antes de rodar qualquer teste.
+Os testes do back-end precisam do Docker aberto. No Windows, rode os testes dos dois apps pelo PowerShell ou pelo CMD. No Git Bash, o Vitest falha antes de rodar qualquer teste: no back-end com "failed to find the runner", no front com "Cannot read properties of undefined (reading 'config')".
 
 Às vezes o `next dev` fica com cache velho e não mostra o que você mudou. Pare e suba de novo.
 
@@ -140,7 +140,9 @@ Trocar a senha encerra todas as sessões na hora. A API revoga os refresh tokens
 
 Sair (`POST /users/logout`) revoga o refresh token, apaga os cookies, limpa o cache do front e apaga as cópias offline das páginas.
 
-Um detalhe que costuma confundir: o servidor do Next não sabe quem está logado. Os cookies pertencem à API, não ao front, então o Next nunca os recebe. É por isso que toda busca de dados acontece no navegador. Em produção, front e API precisam estar no mesmo site (por exemplo `app.com` e `api.app.com`). Em sites diferentes, os cookies viram de terceiros e o navegador os bloqueia.
+Um detalhe que costuma confundir: o servidor do Next não usa a sessão. Toda busca de dados acontece no navegador, e as rotas protegidas olham só o `localStorage`. Em produção, os cookies pertencem ao domínio da API (por exemplo `api.app.com`) e nem chegam ao front (`app.com`). Em desenvolvimento eles chegam, porque cookie não separa portas e `localhost:3000` e `localhost:3333` são o mesmo host para o navegador, mas o código do Next não os lê.
+
+Front e API precisam estar no mesmo site, como `app.com` e `api.app.com`. Em sites diferentes, os cookies viram de terceiros e o navegador os bloqueia.
 
 ### WebSockets
 
@@ -166,7 +168,7 @@ Quem entra por link público usa o mesmo canal de edição. O ticket vem de `POS
 
 O servidor mantém um documento Yjs em memória para cada página aberta. Cada edição recebida vira uma linha em `page_updates`. A cada 200 edições, e também quando o documento sai da memória, elas são compactadas num snapshot, que entra no histórico de versões. O documento sai da memória 30 segundos depois que a última pessoa deixa a página. Edições de leitores são descartadas no servidor, mesmo que alguém force o envio.
 
-No navegador, o documento também fica no IndexedDB. A pessoa continua escrevendo sem conexão, e o que ela escreveu é enviado quando a conexão volta. Os cursores e a lista de quem está na página usam o awareness do Yjs, que não é gravado em lugar nenhum.
+No navegador de quem tem conta, o documento também fica no IndexedDB. A pessoa continua escrevendo sem conexão, e o que ela escreveu é enviado quando a conexão volta. Quem entra por link público não guarda nada no navegador. Os cursores e a lista de quem está na página usam o awareness do Yjs, que não é gravado em lugar nenhum.
 
 #### O canal de eventos
 
@@ -179,8 +181,8 @@ Toda vez que o canal conecta, na primeira vez e a cada reconexão, o front busca
 | Código | Significado | O que o front faz |
 |---|---|---|
 | `4401` | O ticket não vale mais: papel mudou, página foi para a lixeira ou voltou dela, senha trocada | Pede ticket novo e reconecta. Se a sessão também acabou, o pedido do ticket leva 401 e a pessoa vai para o login |
-| `4403` | Perdeu o acesso: removido do workspace, conta excluída, link revogado ou expirado | Não reconecta. A página trava com o aviso |
-| `4404` | A página ou o workspace foi apagado | Não reconecta. A página trava com o aviso |
+| `4403` | Perdeu o acesso: removido do workspace, conta excluída, link revogado ou expirado | Não reconecta. Numa página aberta, ela trava com o aviso; fora dela, a tela do workspace mostra "não encontrado" |
+| `4404` | A página ou o workspace foi apagado | O mesmo do `4403` |
 
 Os documentos ficam na memória de um processo só, por isso a API roda numa instância única. Para ter várias, as instâncias precisariam trocar as edições entre si, por exemplo com o Hocuspocus e a extensão de Redis dele.
 

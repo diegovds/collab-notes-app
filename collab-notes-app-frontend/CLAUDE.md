@@ -118,8 +118,8 @@ Como usar:
   - **Arquivos gerados** ficam numa pasta própria (por exemplo, `src/api/generated/`). **Nunca são editados à mão**: quando o back-end mudar, gere de novo. O comando é um script do `package.json`, por exemplo `npm run api:generate`.
   - **Um único mutator** (função de requisição customizada do Orval) concentra:
     - a URL base;
-    - o header `Authorization`;
-    - a renovação automática do token: em resposta 401, chama `POST /users/refresh` **uma vez só, mesmo com várias requisições falhando juntas**, repete a requisição e, se falhar, vai para o login;
+    - o envio dos cookies de sessão (`credentials: 'include'`); nenhum token passa pelo código, nem no header `Authorization`;
+    - a renovação do acesso **antes** de vencer e, numa resposta 401, uma tentativa de `POST /users/refresh` (**uma vez só, mesmo com várias requisições falhando juntas**, e em fila entre abas), que repete a requisição; se a renovação falhar, vai para o login;
     - a leitura de `{ message }` nos erros.
   - **O que fica de fora:** o OpenAPI não descreve os **WebSockets**, que ficam ocultos no Swagger. A conexão (`y-websocket` e o canal de eventos) é escrita à mão, mas os tickets usam os hooks gerados.
 - **TanStack Query** para todo dado que vem do back-end (busca, cache, recarga e mutações):
@@ -174,7 +174,7 @@ Fica em [../collab-notes-app-backend](../collab-notes-app-backend). As regras e 
     - Use o `y-indexeddb` para que edições feitas offline sobrevivam ao fechamento da aba.
   - **Eventos do workspace:** `POST /workspaces/:workspaceId/events/ticket` → `/workspaces/:workspaceId/events?ticket=`.
     - Mudanças na árvore, nos membros e no nome do workspace.
-    - **Abra o canal antes de buscar a árvore.** Os eventos trazem o estado final, então um evento repetido não causa problema.
+    - A árvore e o canal começam juntos. **Toda vez que o canal conecta (na primeira vez e a cada reconexão), árvore, lixeira e membros são buscados de novo** (`resync` em `useWorkspaceEvents`). É isso que cumpre a regra do back-end de "abrir o canal antes de buscar a árvore": nada que mudou antes de o canal ficar pronto se perde. Os eventos trazem o estado final, então um evento repetido não causa problema.
 - **Códigos de fechamento dos WebSockets:**
 
 | Código | Significado | O que o front faz |

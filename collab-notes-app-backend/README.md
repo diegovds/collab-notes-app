@@ -111,9 +111,9 @@ Cada módulo comum tem cinco arquivos (`routes`, `controller`, `service`, `repos
 
 Tudo pertence a um workspace, não a uma pessoa. Os papéis são `owner`, `editor` e `viewer`, e quem não é membro recebe 404, não 403, para a API não revelar que o recurso existe.
 
-Página nenhuma é apagada de verdade. "Excluir" manda a página para a lixeira junto com as subpáginas, e dá para restaurar. Já restaurar uma versão antiga cria uma página nova, "título (restaurada)", sem mexer na original.
+Excluir uma página não a apaga: ela vai para a lixeira junto com as subpáginas, e dá para restaurar. As páginas só somem de verdade quando o workspace inteiro é excluído. Restaurar uma versão antiga cria uma página nova, "título (restaurada)", sem mexer na original.
 
-Um workspace nunca fica sem owner. Quem exclui a conta precisa escolher um novo owner em cada workspace onde é o único.
+Um workspace nunca fica sem owner. Quem exclui a conta precisa escolher um novo owner nos workspaces em que é o único owner e ainda há outros membros. Workspace em que a pessoa é a única integrante é excluído junto com a conta.
 
 ## Autenticação e tempo real
 
@@ -135,7 +135,7 @@ Toda mudança nova na árvore de páginas, nos membros ou no workspace precisa p
 
 O `Dockerfile` compila o projeto e, ao iniciar, aplica as migrations antes de subir o servidor. Publique num serviço que mantenha o processo rodando, como Railway, Render ou Fly.io. Serverless não serve: os WebSockets e os documentos em memória precisam de um processo que não seja desligado entre uma requisição e outra.
 
-Em produção, defina `NODE_ENV=production`: os cookies passam a ser `Secure` e os logs saem em JSON.
+O `Dockerfile` já define `NODE_ENV=production`, que deixa os cookies `Secure` e os logs em JSON. Se publicar sem o Docker, defina essa variável você mesmo.
 
 ## Skill para agentes
 

@@ -199,7 +199,9 @@ function routes({ workspaceId, pageId, shareToken }) {
       desktopOnly: true, // no celular, abre pelo menu ⋯
       ready: async (p) => {
         await synced(p)
-        await p.locator('main header button', { hasText: 'Compartilhar' }).click()
+        await p
+          .locator('main header button', { hasText: 'Compartilhar' })
+          .click()
         await p.locator('dialog[open]').waitFor()
       },
     },
@@ -278,7 +280,8 @@ async function composeMobile(browser, theme, group, tempDir) {
   const screenH = Math.round((screenW * 844) / 390)
   const gap = 36
   const padV = 44
-  const totalW = group.screens.length * screenW + (group.screens.length - 1) * gap
+  const totalW =
+    group.screens.length * screenW + (group.screens.length - 1) * gap
   const padH = Math.max(0, (1440 - totalW) / 2)
   const canvasH = Math.max(900, padV * 2 + screenH + 42)
   const dark = theme === 'dark'
@@ -310,7 +313,10 @@ async function composeMobile(browser, theme, group, tempDir) {
 }
 
 // ─── Captura de uma tela ──────────────────────────────────────────────────
-async function capture(browser, { route, mode, theme, session, workspaceId, out }) {
+async function capture(
+  browser,
+  { route, mode, theme, session, workspaceId, out },
+) {
   const viewport = VIEWPORTS[mode]
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -326,12 +332,19 @@ async function capture(browser, { route, mode, theme, session, workspaceId, out 
     ({ keys, theme, expiresAt, workspaceId }) => {
       localStorage.setItem(keys.theme, theme)
       if (expiresAt) {
-        localStorage.setItem(keys.session, String(new Date(expiresAt).getTime()))
+        localStorage.setItem(
+          keys.session,
+          String(new Date(expiresAt).getTime()),
+        )
         localStorage.setItem(keys.lastWorkspace, workspaceId)
       }
     },
     {
-      keys: { theme: THEME_KEY, session: SESSION_KEY, lastWorkspace: LAST_WORKSPACE_KEY },
+      keys: {
+        theme: THEME_KEY,
+        session: SESSION_KEY,
+        lastWorkspace: LAST_WORKSPACE_KEY,
+      },
       theme,
       expiresAt: session?.expiresAt,
       workspaceId,
@@ -344,13 +357,16 @@ async function capture(browser, { route, mode, theme, session, workspaceId, out 
     await route.ready(page)
     // Esconde o indicador do Next e o botão do React Query Devtools (dev)
     await page.addStyleTag({
-      content: 'nextjs-portal, .tsqd-parent-container { display: none !important; }',
+      content:
+        'nextjs-portal, .tsqd-parent-container { display: none !important; }',
     })
     await page.waitForTimeout(1200) // fontes, imagens e cursores assentam
     await page.screenshot({ path: out })
     return true
   } catch (error) {
-    await page.screenshot({ path: out.replace('.png', '_erro.png') }).catch(() => {})
+    await page
+      .screenshot({ path: out.replace('.png', '_erro.png') })
+      .catch(() => {})
     throw error
   } finally {
     await context.close()
@@ -448,7 +464,9 @@ async function main() {
     console.log(`  ok  ${WORKSPACE} / ${PAGE}\n`)
   } catch (error) {
     console.error(`\nErro: ${error.message}`)
-    console.error('Confira se a API e o front estão rodando e se o seed foi aplicado.')
+    console.error(
+      'Confira se a API e o front estão rodando e se o seed foi aplicado.',
+    )
     process.exit(1)
   }
 
@@ -498,10 +516,14 @@ async function main() {
               out: path.join(dir, `${route.name}.png`),
             })
             ok++
-            console.log(`  ok    [${mode.padEnd(7)}] ${route.role.padEnd(6)} ${route.name}`)
+            console.log(
+              `  ok    [${mode.padEnd(7)}] ${route.role.padEnd(6)} ${route.name}`,
+            )
           } catch (error) {
             failed++
-            console.error(`  erro  [${mode.padEnd(7)}] ${route.name}: ${error.message.split('\n')[0]}`)
+            console.error(
+              `  erro  [${mode.padEnd(7)}] ${route.name}: ${error.message.split('\n')[0]}`,
+            )
           }
         }
       }
@@ -510,27 +532,38 @@ async function main() {
       for (const group of MOBILE_GROUPS) {
         const screens = group.screens
           .map((name) => list.find((r) => r.name === name))
-          .filter((r) => r && fs.existsSync(path.join(tempDir, `${r.name}.png`)))
+          .filter(
+            (r) => r && fs.existsSync(path.join(tempDir, `${r.name}.png`)),
+          )
         if (screens.length === 0) {
           console.log(`  aviso ${group.name}: nenhuma tela disponível`)
           continue
         }
         await composeMobile(browser, theme, { ...group, screens }, tempDir)
-        console.log(`  ok    ${group.role.padEnd(6)} ${group.name} (${screens.length} telas)`)
+        console.log(
+          `  ok    ${group.role.padEnd(6)} ${group.name} (${screens.length} telas)`,
+        )
       }
       fs.rmSync(tempDir, { recursive: true, force: true })
     }
   } finally {
     await browser.close()
     // Revoga o link criado para a captura e encerra as sessões
-    if (shareLink) await ana.api.delete(`/share-links/${shareLink.id}`).catch(() => {})
-    for (const session of [ana, carlos, ...collaborators.map((c) => c.session)]) {
+    if (shareLink)
+      await ana.api.delete(`/share-links/${shareLink.id}`).catch(() => {})
+    for (const session of [
+      ana,
+      carlos,
+      ...collaborators.map((c) => c.session),
+    ]) {
       await session?.api.post('/users/logout').catch(() => {})
       await session?.api.dispose()
     }
   }
 
-  console.log(`\n${failed === 0 ? 'Concluído' : 'Concluído com erros'}: ${ok} capturas, ${failed} erro(s)`)
+  console.log(
+    `\n${failed === 0 ? 'Concluído' : 'Concluído com erros'}: ${ok} capturas, ${failed} erro(s)`,
+  )
   console.log(`${OUTPUT_DIR}\n`)
   process.exit(failed > 0 ? 1 : 0)
 }

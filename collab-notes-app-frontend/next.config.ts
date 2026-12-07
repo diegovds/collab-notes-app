@@ -1,7 +1,9 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Os testes E2E (../e2e) buildam com outra API embutida: numa pasta própria,
+  // para não sobrescrever o .next do build normal
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   experimental: {
     agentFeedback: true,
   },

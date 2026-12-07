@@ -51,7 +51,7 @@ O fuso fica fixo em `America/Sao_Paulo` dentro dos testes (`vitest.config.mts`),
 
 No Windows, rode pelo PowerShell ou pelo CMD. No Git Bash, o Vitest falha antes de rodar qualquer teste, com "Cannot read properties of undefined (reading 'config')".
 
-Ainda não há testes de componentes nem de ponta a ponta.
+Os testes de ponta a ponta, que abrem o app num navegador com a API e o banco de verdade, ficam em [`e2e/`](../e2e/), na raiz do repositório (veja o [README da raiz](../README.md#testes-de-ponta-a-ponta)). Ainda não há testes de componentes.
 
 ## Telas
 

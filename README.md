@@ -186,6 +186,24 @@ Toda vez que o canal conecta, na primeira vez e a cada reconexão, o front busca
 
 Os documentos ficam na memória de um processo só, por isso a API roda numa instância única. Para ter várias, as instâncias precisariam trocar as edições entre si, por exemplo com o Hocuspocus e a extensão de Redis dele.
 
+## Testes de ponta a ponta
+
+Os testes em [`e2e/`](e2e/) usam o Playwright para abrir o app num navegador e conferir os fluxos principais com o front, a API e o banco de verdade: cadastro e login, edição salva no servidor, duas pessoas editando a mesma página, link público e revogação, membros, lixeira, troca de senha encerrando outro dispositivo e tema.
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npx playwright test          # ou: npm run test:ui, para ver passo a passo
+```
+
+Precisa só do Postgres do `docker compose` no ar. O próprio Playwright sobe o resto:
+
+- a API na porta 3334, num banco só dos testes (`collab-notes-e2e`), recriado com as migrations a cada rodada;
+- o front buildado na porta 3100, na pasta `.next-e2e`, sem mexer no `.next` normal.
+
+O seu banco de dev e os servidores de 3000 e 3333 não são tocados. Cada teste cria as próprias contas pela API, então eles não dependem do seed e rodam em paralelo. Se já houver algo rodando em 3334 e 3100, ele é reaproveitado (mais rápido, mas o banco não é recriado). No Windows, rode pelo PowerShell ou pelo CMD.
+
 ## Capturas de tela para portfólio
 
 O script em [`scripts/`](scripts/take-screenshots.js) abre as telas principais com o Playwright e salva as capturas em desktop e celular, no tema claro e no escuro. Para o celular, ele também monta composições com até três telas lado a lado. Ele precisa da API e do front rodando, com o seed aplicado:
@@ -212,6 +230,7 @@ Cada app tem o seu workflow, e cada um só dispara quando muda algo na pasta del
 |---|---|
 | [`ci.yml`](.github/workflows/ci.yml) (nome "CI") | lint, typecheck e testes do back-end |
 | [`frontend.yml`](.github/workflows/frontend.yml) (nome "Front-end") | lint, testes e build do front (o build confere os tipos) |
+| [`e2e.yml`](.github/workflows/e2e.yml) (nome "E2E") | os testes de ponta a ponta, com um Postgres do próprio CI. Roda quando muda o front, o back-end ou a pasta `e2e/` |
 
 Por causa desse filtro, um PR só de front não roda o check do back-end, e vice-versa. Se você marcar os checks como obrigatórios no GitHub, um PR que não mexe numa das pastas fica travado esperando um check que nunca vai rodar.
 

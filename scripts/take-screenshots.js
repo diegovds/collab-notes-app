@@ -42,6 +42,20 @@ const OUTPUT_DIR = path.join(
 const PASSWORD = 'senha123'
 const ANA = 'ana@example.com' // owner, editora e leitora: vê todas as telas
 const CARLOS = 'carlos@example.com' // sem workspace: tela de boas-vindas
+// Editores do Produto Atlas: ficam na mesma página que a Ana, com o cursor
+// num trecho do texto, para as capturas mostrarem a edição simultânea
+const COLLABORATORS = [
+  {
+    email: 'marina@example.com',
+    // Seleciona o trecho, como no hero da landing
+    select: { text: 'Objetivo do trimestre', from: 'de 9 para 4 minutos' },
+  },
+  {
+    email: 'rafael@example.com',
+    // Cursor no fim da linha
+    select: { text: 'Histórico de versões com prévia', atEnd: true },
+  },
+]
 const WORKSPACE = 'Produto Atlas'
 const PAGE = 'Planejamento Q1' // tem 30 versões no histórico
 
@@ -94,6 +108,15 @@ const synced = (page) =>
     .first()
     .waitFor({ state: 'attached' })
 
+// Sincronizado e com o cursor de cada colaborador já desenhado no texto
+const withCollaborators = async (page) => {
+  await synced(page)
+  await page
+    .locator('.cn-cursor')
+    .nth(COLLABORATORS.length - 1)
+    .waitFor({ state: 'attached' })
+}
+
 function routes({ workspaceId, pageId, shareToken }) {
   const ws = `/workspaces/${workspaceId}`
   return [
@@ -124,7 +147,7 @@ function routes({ workspaceId, pageId, shareToken }) {
       label: 'Link público',
       role: 'public',
       path: `/share/${shareToken}`,
-      ready: synced,
+      ready: withCollaborators,
     },
     {
       name: '05-link-invalido',
@@ -154,7 +177,7 @@ function routes({ workspaceId, pageId, shareToken }) {
       label: 'Página',
       role: 'user',
       path: `${ws}/pages/${pageId}`,
-      ready: synced,
+      ready: withCollaborators,
     },
     {
       name: '09-historico',
@@ -163,7 +186,7 @@ function routes({ workspaceId, pageId, shareToken }) {
       path: `${ws}/pages/${pageId}`,
       desktopOnly: true, // no celular, o histórico abre pelo menu ⋯
       ready: async (p) => {
-        await synced(p)
+        await withCollaborators(p)
         await p.locator('main header button', { hasText: 'Histórico' }).click()
         await p.locator('aside li, aside [aria-pressed]').first().waitFor()
       },
@@ -334,6 +357,60 @@ async function capture(browser, { route, mode, theme, session, workspaceId, out 
   }
 }
 
+// ─── Colaboradores ────────────────────────────────────────────────────────
+/**
+ * Abre a página com cada colaborador e põe o cursor dele num trecho do
+ * texto. As abas ficam abertas durante todas as capturas: assim a Ana vê os
+ * avatares no topo e os cursores com nome. Ninguém digita, então o
+ * documento e o histórico não mudam.
+ */
+async function openCollaborators(browser, collaborators, url) {
+  const contexts = []
+  for (const { session, select } of collaborators) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      locale: 'pt-BR',
+      storageState: session.storageState,
+    })
+    contexts.push(context)
+    await context.addInitScript(
+      ({ key, expiresAt }) =>
+        localStorage.setItem(key, String(new Date(expiresAt).getTime())),
+      { key: SESSION_KEY, expiresAt: session.expiresAt },
+    )
+    const page = await context.newPage()
+    await page.goto(url, { timeout: 45_000 })
+    await synced(page)
+    // A seleção vira o cursor no awareness do Yjs (o editor precisa do foco)
+    await page.evaluate(({ text, from, atEnd }) => {
+      const block = [...document.querySelectorAll('.bn-inline-content')].find(
+        (el) => el.textContent.includes(text),
+      )
+      if (!block) throw new Error(`Trecho não encontrado: ${text}`)
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode()
+      while (node && from && !node.textContent.includes(from)) {
+        node = walker.nextNode()
+      }
+      if (!node) throw new Error(`Texto não encontrado: ${from ?? text}`)
+      document.querySelector('.bn-editor[contenteditable]').focus()
+      const range = document.createRange()
+      if (atEnd) {
+        range.setStart(node, node.textContent.length)
+        range.collapse(true)
+      } else {
+        const start = node.textContent.indexOf(from)
+        range.setStart(node, start)
+        range.setEnd(node, start + from.length)
+      }
+      const selection = getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+    }, select)
+  }
+  return contexts
+}
+
 // ─── Principal ────────────────────────────────────────────────────────────
 async function main() {
   console.log('\nCapturas de tela do Collab Notes\n')
@@ -341,12 +418,19 @@ async function main() {
   console.log('Entrando e buscando os dados do seed...')
   let ana
   let carlos
+  const collaborators = []
   let workspaceId
   let pageId
   let shareLink
   try {
     ana = await signIn(ANA)
     carlos = await signIn(CARLOS)
+    for (const collaborator of COLLABORATORS) {
+      collaborators.push({
+        ...collaborator,
+        session: await signIn(collaborator.email),
+      })
+    }
     const workspaces = await getJson(ana.api, '/workspaces')
     const workspace = workspaces.find((w) => w.name === WORKSPACE)
     if (!workspace) throw new Error(`Workspace "${WORKSPACE}" não encontrado`)
@@ -379,6 +463,16 @@ async function main() {
   let failed = 0
 
   try {
+    console.log('Abrindo a página com os colaboradores...')
+    await openCollaborators(
+      browser,
+      collaborators,
+      `${FRONTEND_URL}/workspaces/${workspaceId}/pages/${pageId}`,
+    )
+    console.log(
+      `  ok  ${COLLABORATORS.map((c) => c.email.split('@')[0]).join(' e ')} na página\n`,
+    )
+
     for (const theme of THEMES) {
       const tempDir = path.join(OUTPUT_DIR, theme, '_temp_mobile')
       fs.mkdirSync(tempDir, { recursive: true })
@@ -430,7 +524,7 @@ async function main() {
     await browser.close()
     // Revoga o link criado para a captura e encerra as sessões
     if (shareLink) await ana.api.delete(`/share-links/${shareLink.id}`).catch(() => {})
-    for (const session of [ana, carlos]) {
+    for (const session of [ana, carlos, ...collaborators.map((c) => c.session)]) {
       await session?.api.post('/users/logout').catch(() => {})
       await session?.api.dispose()
     }

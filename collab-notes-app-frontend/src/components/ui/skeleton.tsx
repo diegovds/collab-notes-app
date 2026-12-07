@@ -18,7 +18,7 @@ export function Skeleton({
     <span
       aria-hidden="true"
       style={{ width, height }}
-      className={`bg-hover inline-block animate-pulse rounded align-middle ${className}`}
+      className={`bg-hover inline-block rounded align-middle motion-safe:animate-pulse ${className}`}
     />
   )
 }

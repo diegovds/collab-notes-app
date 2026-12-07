@@ -218,8 +218,8 @@ function PageFrame({ header, banner, lock, panel, children }: PageFrameProps) {
 function PageBodySkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col">
-      <div className="bg-hover mb-3.5 size-11 animate-pulse rounded-[10px]" />
-      <div className="bg-hover mb-7 h-8.5 w-[55%] animate-pulse rounded-md md:h-11.5" />
+      <div className="bg-hover mb-3.5 size-11 rounded-[10px] motion-safe:animate-pulse" />
+      <div className="bg-hover mb-7 h-8.5 w-[55%] rounded-md motion-safe:animate-pulse md:h-11.5" />
       <ContentSkeleton />
     </div>
   )
@@ -232,15 +232,15 @@ function ContentSkeleton() {
         <div
           key={width}
           style={{ width }}
-          className="bg-hover h-3.5 animate-pulse rounded"
+          className="bg-hover h-3.5 rounded motion-safe:animate-pulse"
         />
       ))}
-      <div className="bg-hover mt-4.5 h-5 w-[30%] animate-pulse rounded" />
+      <div className="bg-hover mt-4.5 h-5 w-[30%] rounded motion-safe:animate-pulse" />
       {['80%', '72%'].map((width) => (
         <div
           key={width}
           style={{ width }}
-          className="bg-hover h-3.5 animate-pulse rounded"
+          className="bg-hover h-3.5 rounded motion-safe:animate-pulse"
         />
       ))}
     </div>

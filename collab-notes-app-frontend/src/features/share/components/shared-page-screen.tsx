@@ -154,8 +154,8 @@ function PageDeleted() {
 function BodySkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col">
-      <div className="bg-hover mb-3 size-11 animate-pulse rounded-[10px]" />
-      <div className="bg-hover mb-6 h-8.5 w-[55%] animate-pulse rounded-md md:h-11.5" />
+      <div className="bg-hover mb-3 size-11 rounded-[10px] motion-safe:animate-pulse" />
+      <div className="bg-hover mb-6 h-8.5 w-[55%] rounded-md motion-safe:animate-pulse md:h-11.5" />
       <TextSkeleton />
     </div>
   )
@@ -168,7 +168,7 @@ function TextSkeleton() {
         <div
           key={width}
           style={{ width }}
-          className="bg-hover h-3.5 animate-pulse rounded"
+          className="bg-hover h-3.5 rounded motion-safe:animate-pulse"
         />
       ))}
     </div>

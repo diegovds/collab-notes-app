@@ -30,6 +30,7 @@ Como usar:
 - **Os blocos do editor não são redesenhados:** aplique só o tema do BlockNote (fontes, cores e rótulos dos cursores).
 - **Só os blocos que o produto suporta** (brief: texto, títulos, listas, checklists, citações e código): o esquema fica em `src/components/editor/schema.ts` (`EDITOR_SCHEMA`), usado pelo editor e pela prévia de versão. Imagem, vídeo, áudio, arquivo, tabela, lista recolhível e divisor ficam fora (não há upload nem design para eles); títulos só de 1 a 3, sem a versão recolhível. Bloco novo só entra no esquema se o produto passar a suportá-lo.
 - **Comportamento e regras vêm do brief; aparência vem do handoff.** Se os dois divergirem, por exemplo uma ação que o brief não prevê ou um texto diferente, avise e pergunte.
+- **Exceção decidida com o usuário: a landing e a marca não seguem mais o handoff** (revisão unslop, para a landing não parecer template). A marca (`Brand`) é o cursor de presença (barra com etiqueta) e o nome, sem o monograma "CN". O hero não tem o rótulo em caixa alta: o título vai a 64px, peso 600 e sem ponto final, com "ao mesmo tempo" selecionado pela Marina e o cursor dela (`PresenceCursor large`). A imagem do editor entra na primeira tela. Os títulos da landing usam peso 600, sem caixa alta espaçada nas peças das funções. O resto do app continua no handoff.
 - A pasta é material de referência: fica fora do lint (`biome.json`) e não deve ser importada pelo código.
 
 ## Padrões de código

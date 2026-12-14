@@ -55,7 +55,7 @@ const FEATURES = [
         <span className="border-line bg-bg truncate rounded-[7px] border px-2.5 py-1.75 font-mono text-[11.5px]">
           notes.atlas.app/share/q8Zr2Lk4vN0p
         </span>
-        <span className="text-fg2 font-mono text-[10.5px] uppercase">
+        <span className="text-fg2 text-[12.5px]">
           Leitor · expira em 7 dias
         </span>
       </Card>
@@ -74,9 +74,7 @@ export function FeaturesSection() {
         {FEATURES.map((feature) => (
           <div key={feature.title} className="flex flex-col gap-3.5">
             {feature.visual}
-            <h2 className="m-0 text-[19px] font-[650] tracking-[-0.01em]">
-              {feature.title}
-            </h2>
+            <h2 className="m-0 text-[18px] font-semibold">{feature.title}</h2>
             <p className="text-fg2 m-0 text-[14.5px] leading-[1.6]">
               {feature.text}
             </p>
@@ -127,11 +125,11 @@ type VersionProps = { time: string; meta: string; selected?: boolean }
 function Version({ time, meta, selected = false }: VersionProps) {
   return (
     <span
-      className={`flex justify-between rounded-md px-2 py-1.25 ${selected ? 'bg-active font-semibold' : ''}`}
+      className={`flex justify-between rounded-md px-2 py-1.25 ${selected ? 'bg-active font-medium' : ''}`}
     >
       <span>{time}</span>
       <span
-        className={`font-mono uppercase ${selected ? 'text-accent text-[10px] font-bold' : 'text-fg3 text-[11px]'}`}
+        className={`font-mono text-[11px] ${selected ? 'text-accent' : 'text-fg3'}`}
       >
         {meta}
       </span>

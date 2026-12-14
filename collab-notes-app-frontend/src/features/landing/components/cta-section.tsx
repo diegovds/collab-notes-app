@@ -11,9 +11,9 @@ export function CtaSection() {
       <div className="flex flex-col gap-2">
         <h2
           id="cta-title"
-          className="m-0 text-[30px] leading-[1.1] font-bold tracking-[-0.025em] text-balance md:text-[40px]"
+          className="m-0 text-[30px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance md:text-[40px]"
         >
-          Crie seu primeiro workspace.
+          Crie seu primeiro workspace
         </h2>
         <p className="text-fg2 m-0 text-[15px] leading-[1.55]">
           Você vira owner e chama as pessoas pelo email que elas usam para

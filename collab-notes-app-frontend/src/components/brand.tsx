@@ -1,13 +1,18 @@
-/** Marca do produto: monograma "CN" em Space Mono + nome. */
+/**
+ * Marca do produto: o cursor de outra pessoa (a barra com a etiqueta do
+ * nome, como no editor) e o nome. Uma cor só, a do texto.
+ */
 export function Brand() {
   return (
-    <span className="flex items-center gap-2.5 text-[15px] font-bold tracking-[-0.01em]">
-      <span
+    <span className="flex items-center gap-2 text-[15px] font-semibold">
+      <svg
         aria-hidden="true"
-        className="bg-fg text-bg grid size-6 place-items-center rounded-md font-mono text-[9.5px] font-bold"
+        viewBox="0 0 20 24"
+        className="h-6 w-5 shrink-0 fill-current"
       >
-        CN
-      </span>
+        <rect x="3" y="2" width="11" height="7" rx="2" />
+        <rect x="3" y="2" width="2.5" height="20" rx="1" />
+      </svg>
       Collab Notes
     </span>
   )

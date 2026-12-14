@@ -1,33 +1,39 @@
 import Link from 'next/link'
+import { PresenceCursor, PresenceSelection } from '@/components/presence'
 import { buttonClass } from '@/components/ui/button'
 import { ProductShot } from './product-shot'
 
+// A mesma pessoa e cor do editor na imagem logo abaixo (Marina, --p2)
+const MARINA = { name: 'Marina', hue: 60 }
+
 /**
- * Hero da landing (handoff 7a e 7c): rótulo em mono, título de 76px (40 no
- * celular), o texto, as duas ações de 46px e a imagem do produto.
+ * Hero da landing: o título já mostra o produto (Marina selecionando "ao
+ * mesmo tempo", com o cursor dela), o texto, as duas ações e a imagem do
+ * editor, que entra na primeira tela com os cursores à vista.
  */
 export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="mx-auto flex w-full max-w-280 flex-col gap-10 px-5 pt-7 pb-12 md:gap-16 md:px-8 md:pt-18 md:pb-24"
+      className="mx-auto flex w-full max-w-280 flex-col gap-10 px-5 pt-10 pb-12 md:gap-14 md:px-8 md:pt-14 md:pb-24"
     >
-      <div className="flex max-w-190 flex-col gap-5">
-        <span className="text-fg3 font-mono text-[11px] tracking-[.08em] uppercase">
-          Editor de documentos colaborativo
-        </span>
+      <div className="flex flex-col gap-5">
         <h1
           id="hero-title"
-          className="m-0 text-[40px] leading-[1.04] font-bold tracking-[-0.035em] text-balance sm:text-[56px] lg:text-[76px]"
+          className="m-0 max-w-240 pt-4 text-[40px] leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]"
         >
-          Páginas que a equipe escreve ao mesmo tempo.
+          Páginas que a equipe escreve{' '}
+          <PresenceSelection hue={MARINA.hue}>ao mesmo tempo</PresenceSelection>
+          <span aria-hidden="true">
+            <PresenceCursor {...MARINA} large />
+          </span>
         </h1>
-        <p className="text-fg2 m-0 max-w-150 text-[16.5px] leading-[1.55] text-pretty md:text-[19px]">
+        <p className="text-fg2 m-0 max-w-150 text-[16px] leading-[1.6] text-pretty md:text-[18px]">
           Cada pessoa vê o cursor das outras enquanto edita, e as versões se
           gravam sozinhas. As páginas ficam numa árvore, separadas por
           workspace.
         </p>
-        <div className="mt-2 flex flex-wrap gap-2.5">
+        <div className="mt-3 flex flex-wrap gap-3">
           <Link href="/sign-up" className={buttonClass({ size: 'xl' })}>
             Criar conta
           </Link>

@@ -107,6 +107,8 @@ type PresenceCursorProps = {
   hue: number
   /** Rótulo abaixo da barra, quando em cima ele cobriria outro rótulo */
   labelBelow?: boolean
+  /** Versão grande, para texto de título (landing) */
+  large?: boolean
 }
 
 /** Cursor de outra pessoa no texto: barra de 2px com o nome no rótulo. */
@@ -114,14 +116,15 @@ export function PresenceCursor({
   name,
   hue,
   labelBelow = false,
+  large = false,
 }: PresenceCursorProps) {
   return (
     <span
       style={personStyle(hue)}
-      className="relative mx-px inline-block h-[1.2em] w-0.5 bg-(--person) align-[-0.2em]"
+      className={`relative mx-px inline-block h-[1.2em] bg-(--person) align-[-0.2em] ${large ? 'w-0.75' : 'w-0.5'}`}
     >
       <span
-        className={`${PERSON_BG} absolute -left-px ${labelBelow ? 'top-full rounded-[0_4px_4px_4px]' : 'bottom-full rounded-[4px_4px_4px_0]'} px-1.5 py-0.75 text-[11px] leading-none font-semibold whitespace-nowrap`}
+        className={`${PERSON_BG} absolute -left-px ${labelBelow ? 'top-full rounded-[0_4px_4px_4px]' : 'bottom-full rounded-[4px_4px_4px_0]'} ${large ? 'px-2 py-1 text-[13px] tracking-normal md:text-[15px]' : 'px-1.5 py-0.75 text-[11px]'} leading-none font-semibold whitespace-nowrap`}
       >
         {name}
       </span>

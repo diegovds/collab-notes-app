@@ -13,5 +13,12 @@ export type GetPagesIdSnapshots200ItemsItem = {
   pageId: string;
   /** Tamanho do estado em bytes */
   size: number;
+  /**
+     * Caracteres do texto da versão; null em versões gravadas antes de o servidor contar
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  characters: number | null;
   createdAt: string;
 };

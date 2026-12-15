@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as syncProtocol from 'y-protocols/sync'
 import * as Y from 'yjs'
 import { buildApp } from '../../app.js'
+import { backfillTextLength } from '../../db/backfill-text-length.js'
 import { db } from '../../db/client.js'
 import {
   pageSnapshots,
@@ -168,6 +169,14 @@ describe('GET /pages/:id/snapshots', () => {
     expect(items[0]).not.toHaveProperty('cursorAt')
   })
 
+  it('returns null characters for versions saved before the count', async () => {
+    const { member: viewer, page } = await setup('viewer')
+
+    const response = await listSnapshots(viewer.headers, page.id)
+
+    expect(response.json().items[0].characters).toBeNull()
+  })
+
   it('returns an empty list for a page without snapshots', async () => {
     const { owner, workspaceId } = await setup()
     const empty = await createPage(owner.headers, workspaceId)
@@ -296,6 +305,9 @@ describe('POST /pages/:id/snapshots/:snapshotId/restore', () => {
       .from(pages)
       .where(eq(pages.id, restored.id))
     expect(row.plainText).toBe('Rio em março')
+
+    const versions = await listSnapshots(editor.headers, restored.id)
+    expect(versions.json().items[0].characters).toBe(12)
   })
 
   it('keeps the original page and its history untouched', async () => {
@@ -448,6 +460,7 @@ describe('with the collab module', () => {
 
     const response = await listSnapshots(owner.headers, page.id)
     expect(response.json().items).toHaveLength(1)
+    expect(response.json().items[0].characters).toBe('versão do collab'.length)
 
     const restored = await restoreSnapshot(
       owner.headers,
@@ -612,5 +625,51 @@ describe('GET /pages/:id/snapshots/:snapshotId', () => {
     })
 
     expect(response.statusCode).toBe(401)
+  })
+})
+
+describe('backfillTextLength', () => {
+  async function textLength(snapshotId: string) {
+    const [row] = await db
+      .select({ textLength: pageSnapshots.textLength })
+      .from(pageSnapshots)
+      .where(eq(pageSnapshots.id, snapshotId))
+    return row.textLength
+  }
+
+  it('counts the characters of versions saved before the column', async () => {
+    const { page, snapshotId } = await setup()
+    const emojiId = await insertSnapshot(page.id, '👋 oi')
+
+    await backfillTextLength(1) // lotes de 1: passa pelo avanço por chave
+
+    expect(await textLength(snapshotId)).toBe(12) // 'Rio em março'
+    expect(await textLength(emojiId)).toBe(4) // o emoji conta como 1
+  })
+
+  it('skips a version whose state cannot be read', async () => {
+    const { page, snapshotId } = await setup()
+    const [broken] = await db
+      .insert(pageSnapshots)
+      .values({ pageId: page.id, state: new Uint8Array([0]) })
+      .returning({ id: pageSnapshots.id })
+
+    const { skipped } = await backfillTextLength()
+
+    expect(skipped).toBeGreaterThanOrEqual(1)
+    expect(await textLength(broken.id)).toBeNull()
+    expect(await textLength(snapshotId)).toBe(12)
+  })
+
+  it('keeps versions that already have a count', async () => {
+    const { page } = await setup()
+    const [counted] = await db
+      .insert(pageSnapshots)
+      .values({ pageId: page.id, state: editorState('abc'), textLength: 99 })
+      .returning({ id: pageSnapshots.id })
+
+    await backfillTextLength()
+
+    expect(await textLength(counted.id)).toBe(99)
   })
 })

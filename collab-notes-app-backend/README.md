@@ -43,6 +43,7 @@ O `.env` é validado na subida (`src/config/env.ts`). Se faltar algo, a API não
 | `npm run db:generate` | Gera uma migration a partir do schema |
 | `npm run db:migrate` | Aplica as migrations pendentes no banco do `.env` |
 | `npm run db:seed` | Apaga todos os dados e grava o cenário de desenvolvimento |
+| `npm run db:backfill-text-length` | Conta os caracteres das versões gravadas antes da migration 0006 (rodar uma vez depois dela; rodar de novo não refaz nada) |
 | `npm run db:studio` | Abre o Drizzle Studio para ver o banco |
 | `npm run lint` | Biome (`lint:fix` corrige o que der) |
 | `npm run typecheck` | `tsc --noEmit` |

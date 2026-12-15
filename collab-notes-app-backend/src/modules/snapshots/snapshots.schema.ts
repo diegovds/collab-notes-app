@@ -18,6 +18,13 @@ export const snapshotResponseSchema = z.object({
   id: z.uuid(),
   pageId: z.uuid(),
   size: z.number().describe('Tamanho do estado em bytes'),
+  characters: z
+    .number()
+    .int()
+    .nullable()
+    .describe(
+      'Caracteres do texto da versão; null em versões gravadas antes de o servidor contar',
+    ),
   createdAt: z.date(),
 })
 

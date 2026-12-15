@@ -13,6 +13,13 @@ export type GetPagesIdSnapshotsSnapshotId200 = {
   pageId: string;
   /** Tamanho do estado em bytes */
   size: number;
+  /**
+     * Caracteres do texto da versão; null em versões gravadas antes de o servidor contar
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  characters: number | null;
   createdAt: string;
   /** Estado do Yjs em base64: Y.applyUpdate(doc, bytes) */
   state: string;

@@ -2,6 +2,7 @@ import * as Y from 'yjs'
 import { z } from 'zod'
 import { assertPageRole } from '../../lib/access.js'
 import { AppError } from '../../lib/app-error.js'
+import { countCharacters } from '../../lib/count-characters.js'
 import { extractPlainText } from '../collab/shared-doc.js'
 import * as events from '../events/events.hub.js'
 import * as pagesRepository from '../pages/pages.repository.js'
@@ -130,7 +131,7 @@ export async function restore(
         tx,
       )
       // O conteúdo da página nova é o snapshot: o collab carrega daqui
-      await repository.create(page.id, state, tx)
+      await repository.create(page.id, state, countCharacters(plainText), tx)
       return page
     },
   )

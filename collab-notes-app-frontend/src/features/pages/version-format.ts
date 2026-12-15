@@ -1,7 +1,8 @@
 /*
  * Como as versões aparecem no Histórico (handoff 3a): agrupadas por dia
  * ("Hoje · 24 nov", "Ontem · 23 nov", "Sáb · 22 nov"), com a hora e o
- * tamanho ("14:32", "12,4 KB"). A prévia diz "hoje, 11:47".
+ * tamanho ("14:32", "12,4 KB"), e quanto o texto mudou ("+85 caracteres").
+ * A prévia diz "hoje, 11:47".
  */
 
 import { dayAndMonth, daysAgo } from '@/lib/calendar-day'
@@ -54,4 +55,31 @@ export function versionSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${decimal.format(bytes / 1024)} KB`
   return `${decimal.format(bytes / (1024 * 1024))} MB`
+}
+
+const integer = new Intl.NumberFormat('pt-BR')
+
+const characters = (count: number) =>
+  `${integer.format(count)} ${Math.abs(count) === 1 ? 'caractere' : 'caracteres'}`
+
+/** "1.240 caracteres" (o texto inteiro da versão). */
+export const versionCharacters = (count: number) => characters(count)
+
+/**
+ * Quanto o texto mudou em relação à versão anterior no tempo (a seguinte na
+ * lista): "+85 caracteres", "−12 caracteres". Sem a anterior, só na mais
+ * antiga de todas, mostra o total. Nada quando não mudou ou quando falta a
+ * contagem (versões gravadas antes de o servidor contar).
+ */
+export function versionTextChange(
+  current: number | null,
+  older: number | null | undefined,
+  isOldest: boolean,
+) {
+  if (current === null) return null
+  if (older === undefined) return isOldest ? characters(current) : null
+  if (older === null) return null
+  const change = current - older
+  if (change === 0) return null
+  return `${change > 0 ? '+' : '−'}${characters(Math.abs(change))}`
 }

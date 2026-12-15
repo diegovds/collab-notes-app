@@ -4,6 +4,7 @@ import {
   versionDayKey,
   versionMoment,
   versionSize,
+  versionTextChange,
   versionTime,
 } from './version-format'
 
@@ -51,5 +52,29 @@ describe('versionSize', () => {
     expect(versionSize(512)).toBe('512 B')
     expect(versionSize(12.4 * 1024)).toBe('12,4 KB')
     expect(versionSize(3 * 1024 * 1024)).toBe('3 MB')
+  })
+})
+
+describe('versionTextChange', () => {
+  it('shows how many characters were added or removed', () => {
+    expect(versionTextChange(1325, 1240, false)).toBe('+85 caracteres')
+    expect(versionTextChange(1228, 1240, false)).toBe('−12 caracteres')
+    expect(versionTextChange(1241, 1240, false)).toBe('+1 caractere')
+    expect(versionTextChange(4240, 1240, false)).toBe('+3.000 caracteres')
+  })
+
+  it('shows nothing when the text did not change', () => {
+    expect(versionTextChange(1240, 1240, false)).toBeNull()
+  })
+
+  it('shows nothing when a count is missing', () => {
+    expect(versionTextChange(null, 1240, false)).toBeNull()
+    expect(versionTextChange(1240, null, false)).toBeNull()
+  })
+
+  it('shows the total only on the oldest version of all', () => {
+    expect(versionTextChange(1240, undefined, true)).toBe('1.240 caracteres')
+    expect(versionTextChange(1240, undefined, false)).toBeNull()
+    expect(versionTextChange(null, undefined, true)).toBeNull()
   })
 })

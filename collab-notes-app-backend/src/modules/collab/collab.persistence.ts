@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, lte, max } from 'drizzle-orm'
 import * as Y from 'yjs'
 import { db } from '../../db/client.js'
 import { pageSnapshots, pages, pageUpdates } from '../../db/schema/index.js'
+import { countCharacters } from '../../lib/count-characters.js'
 
 export async function loadPage(pageId: string) {
   const [snapshot] = await db
@@ -67,7 +68,9 @@ export async function compact(
       .from(pageUpdates)
       .where(eq(pageUpdates.pageId, pageId))
 
-    await tx.insert(pageSnapshots).values({ pageId, state })
+    await tx
+      .insert(pageSnapshots)
+      .values({ pageId, state, textLength: countCharacters(plainText) })
 
     if (maxId !== null) {
       await tx

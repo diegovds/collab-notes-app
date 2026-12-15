@@ -5,9 +5,11 @@ import type { GetPagesIdSnapshots200ItemsItem as Version } from '@/api/generated
 import { Skeleton } from '@/components/ui/skeleton'
 import type { VersionHistory } from '../hooks/use-version-history'
 import {
+  versionCharacters,
   versionDay,
   versionDayKey,
   versionSize,
+  versionTextChange,
   versionTime,
 } from '../version-format'
 
@@ -79,6 +81,7 @@ export function HistoryPanel({ history }: { history: VersionHistory }) {
           {items ? (
             <VersionList
               items={items}
+              isComplete={!history.hasMore}
               selectedId={history.preview?.id ?? null}
               onSelect={(id) => {
                 history.select(id)
@@ -106,10 +109,13 @@ export function HistoryPanel({ history }: { history: VersionHistory }) {
 
 function VersionList({
   items,
+  isComplete,
   selectedId,
   onSelect,
 }: {
   items: Version[]
+  // Sem mais páginas: a última da lista é a mais antiga de todas
+  isComplete: boolean
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
@@ -118,10 +124,17 @@ function VersionList({
     const newDay =
       index === 0 || versionDayKey(items[index - 1].createdAt) !== day
     const selected = version.id === selectedId
+    const change = versionTextChange(
+      version.characters,
+      items[index + 1]?.characters,
+      isComplete,
+    )
     return (
       <Fragment key={version.id}>
         {newDay && (
-          <span className="text-fg3 px-3 pt-4 pb-1.5 text-[12.5px] md:px-2.5 md:pt-3.5">
+          <span
+            className={`text-fg3 px-3 pb-1 text-[12.5px] md:px-2.5 ${index === 0 ? 'pt-3 md:pt-2.5' : 'pt-6 md:pt-5'}`}
+          >
             {versionDay(version.createdAt)}
           </span>
         )}
@@ -131,12 +144,26 @@ function VersionList({
           onClick={() => onSelect(version.id)}
           className={`flex h-12 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left md:h-auto md:rounded-[7px] md:px-2.5 md:py-2.25 ${selected ? 'bg-active' : 'hover:bg-hover'}`}
         >
-          <span
-            className={`text-[15.5px] md:text-sm ${selected ? 'font-semibold' : ''}`}
-          >
-            {versionTime(version.createdAt)}
+          <span className="flex min-w-0 items-baseline gap-2.5">
+            <span
+              className={`text-[15.5px] tabular-nums md:text-sm ${selected ? 'font-semibold' : ''}`}
+            >
+              {versionTime(version.createdAt)}
+            </span>
+            {change && (
+              <span
+                title={
+                  version.characters === null
+                    ? undefined
+                    : `${versionCharacters(version.characters)} no texto`
+                }
+                className="text-fg3 truncate text-[13px] tabular-nums md:text-[12.5px]"
+              >
+                {change}
+              </span>
+            )}
           </span>
-          <span className="flex items-center gap-2.5">
+          <span className="flex shrink-0 items-center gap-2.5">
             {selected && (
               <span className="text-accent text-[12px] font-medium">
                 Prévia
@@ -160,7 +187,7 @@ function LoadingVersions({ first = false }: { first?: boolean }) {
   if (first) {
     return (
       <div aria-hidden="true" className="flex flex-col gap-0.5">
-        <span className="px-3 pt-4 pb-1.5 text-[10.5px] md:px-2.5 md:pt-3.5">
+        <span className="px-3 pt-3 pb-1 text-[12.5px] md:px-2.5 md:pt-2.5">
           <Skeleton width="12ch" />
         </span>
         {['18%', '16%', '17%', '15%', '19%'].map((width) => (
@@ -168,7 +195,10 @@ function LoadingVersions({ first = false }: { first?: boolean }) {
             key={width}
             className="flex h-12 items-center justify-between px-3 md:h-9.5 md:px-2.5"
           >
-            <Skeleton width={width} height={14} />
+            <span className="flex items-center gap-2.5">
+              <Skeleton width="5ch" height={14} />
+              <Skeleton width={width} height={12} />
+            </span>
             <Skeleton width="8ch" height={11} />
           </div>
         ))}

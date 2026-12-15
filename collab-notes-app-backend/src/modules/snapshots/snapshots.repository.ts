@@ -24,6 +24,7 @@ export function listByPage(
       id: pageSnapshots.id,
       pageId: pageSnapshots.pageId,
       size: sql<number>`octet_length(${pageSnapshots.state})::int`,
+      characters: pageSnapshots.textLength,
       createdAt: pageSnapshots.createdAt,
       cursorAt: sql<string>`to_char(${pageSnapshots.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
     })
@@ -47,6 +48,7 @@ export async function findById(id: string, pageId: string) {
       id: pageSnapshots.id,
       pageId: pageSnapshots.pageId,
       size: sql<number>`octet_length(${pageSnapshots.state})::int`,
+      characters: pageSnapshots.textLength,
       createdAt: pageSnapshots.createdAt,
       state: pageSnapshots.state,
     })
@@ -64,12 +66,14 @@ export async function findState(id: string, pageId: string) {
   return snapshot?.state ?? null
 }
 
+// textLength: caracteres do texto da versão (countCharacters de lib)
 export async function create(
   pageId: string,
   state: Uint8Array,
+  textLength: number,
   executor: Executor = db,
 ) {
-  await executor.insert(pageSnapshots).values({ pageId, state })
+  await executor.insert(pageSnapshots).values({ pageId, state, textLength })
 }
 
 /**

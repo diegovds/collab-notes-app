@@ -1,4 +1,11 @@
-import { bigint, index, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  bigint,
+  index,
+  integer,
+  pgTable,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { bytea } from './custom-types.js'
 import { pages } from './pages.js'
 
@@ -29,6 +36,10 @@ export const pageSnapshots = pgTable(
       .notNull()
       .references(() => pages.id, { onDelete: 'cascade' }),
     state: bytea('state').notNull(),
+    // Caracteres do texto da versão (o mesmo texto de pages.plain_text), para
+    // o Histórico mostrar quanto mudou. null: versão gravada antes da coluna
+    // existir e ainda não preenchida (npm run db:backfill-text-length)
+    textLength: integer('text_length'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

@@ -32,6 +32,9 @@ export const GetPagesIdSnapshotsQueryParams = zod.object({
 
 export const getPagesIdSnapshotsResponseItemsItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
 export const getPagesIdSnapshotsResponseItemsItemPageIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const getPagesIdSnapshotsResponseItemsItemCharactersMin = -9007199254740991;
+export const getPagesIdSnapshotsResponseItemsItemCharactersMax = 9007199254740991;
+
 
 
 export const GetPagesIdSnapshotsResponse = zod.object({
@@ -39,6 +42,7 @@ export const GetPagesIdSnapshotsResponse = zod.object({
   "id": zod.uuid().regex(getPagesIdSnapshotsResponseItemsItemIdRegExp),
   "pageId": zod.uuid().regex(getPagesIdSnapshotsResponseItemsItemPageIdRegExp),
   "size": zod.number().describe('Tamanho do estado em bytes'),
+  "characters": zod.int().min(getPagesIdSnapshotsResponseItemsItemCharactersMin).max(getPagesIdSnapshotsResponseItemsItemCharactersMax).nullable().describe('Caracteres do texto da versão; null em versões gravadas antes de o servidor contar'),
   "createdAt": zod.iso.datetime({"offset":true})
 })),
   "nextCursor": zod.string().nullable().describe('null quando não há mais versões')
@@ -59,12 +63,16 @@ export const GetPagesIdSnapshotsSnapshotIdParams = zod.object({
 
 export const getPagesIdSnapshotsSnapshotIdResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
 export const getPagesIdSnapshotsSnapshotIdResponsePageIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const getPagesIdSnapshotsSnapshotIdResponseCharactersMin = -9007199254740991;
+export const getPagesIdSnapshotsSnapshotIdResponseCharactersMax = 9007199254740991;
+
 
 
 export const GetPagesIdSnapshotsSnapshotIdResponse = zod.object({
   "id": zod.uuid().regex(getPagesIdSnapshotsSnapshotIdResponseIdRegExp),
   "pageId": zod.uuid().regex(getPagesIdSnapshotsSnapshotIdResponsePageIdRegExp),
   "size": zod.number().describe('Tamanho do estado em bytes'),
+  "characters": zod.int().min(getPagesIdSnapshotsSnapshotIdResponseCharactersMin).max(getPagesIdSnapshotsSnapshotIdResponseCharactersMax).nullable().describe('Caracteres do texto da versão; null em versões gravadas antes de o servidor contar'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "state": zod.string().describe('Estado do Yjs em base64: Y.applyUpdate(doc, bytes)')
 })

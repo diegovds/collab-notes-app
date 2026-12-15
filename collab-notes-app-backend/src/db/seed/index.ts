@@ -1,6 +1,7 @@
 import { and, eq, getTableName, inArray, is, sql } from 'drizzle-orm'
 import { PgTable } from 'drizzle-orm/pg-core'
 import * as Y from 'yjs'
+import { countCharacters } from '../../lib/count-characters.js'
 import { hashPassword } from '../../lib/hash.js'
 import { generateToken, hashToken } from '../../lib/token.js'
 import { extractPlainText } from '../../modules/collab/shared-doc.js'
@@ -76,7 +77,11 @@ async function reset() {
  * a mais recente da página (as anteriores já foram para o passado).
  */
 async function createSnapshotAt(pageId: string, doc: Y.Doc, at: Date) {
-  await snapshotsRepository.create(pageId, Y.encodeStateAsUpdate(doc))
+  await snapshotsRepository.create(
+    pageId,
+    Y.encodeStateAsUpdate(doc),
+    countCharacters(extractPlainText(doc)),
+  )
   const latest = db
     .select({ id: schema.pageSnapshots.id })
     .from(schema.pageSnapshots)

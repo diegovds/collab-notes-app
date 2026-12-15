@@ -4,37 +4,9 @@
  * tamanho ("14:32", "12,4 KB"). A prévia diz "hoje, 11:47".
  */
 
-const MONTHS = [
-  'jan',
-  'fev',
-  'mar',
-  'abr',
-  'mai',
-  'jun',
-  'jul',
-  'ago',
-  'set',
-  'out',
-  'nov',
-  'dez',
-]
+import { dayAndMonth, daysAgo } from '@/lib/calendar-day'
+
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
-const DAY_MS = 86_400_000
-
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-
-/** Quantos dias de calendário antes de hoje (0 = hoje). */
-function daysAgo(date: Date, now: Date) {
-  return Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS)
-}
-
-function dayAndMonth(date: Date, now: Date) {
-  const base = `${date.getDate()} ${MONTHS[date.getMonth()]}`
-  return date.getFullYear() === now.getFullYear()
-    ? base
-    : `${base} ${date.getFullYear()}`
-}
 
 /** O nome curto do dia: hoje, ontem, o dia da semana (até 6 dias) ou a data. */
 function relativeDay(date: Date, now: Date) {

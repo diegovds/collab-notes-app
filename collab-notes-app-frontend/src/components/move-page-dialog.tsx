@@ -113,7 +113,7 @@ export function MovePageDialog({ move, tree }: MovePageDialogProps) {
           <div className="hidden flex-col gap-1 md:flex">
             <h2
               id={titleId}
-              className="m-0 text-[19px] leading-[1.3] font-[650]"
+              className="m-0 text-[19px] leading-[1.3] font-semibold"
             >
               Mover “{page?.title}”
             </h2>
@@ -168,7 +168,7 @@ export function MovePageDialog({ move, tree }: MovePageDialogProps) {
                 )}
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 {row.note && (
-                  <span className="text-fg3 shrink-0 font-mono text-[10px] font-normal uppercase">
+                  <span className="text-fg3 shrink-0 text-[12px] font-normal">
                     {row.note}
                   </span>
                 )}

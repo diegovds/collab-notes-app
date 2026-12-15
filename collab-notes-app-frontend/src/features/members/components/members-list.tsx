@@ -11,7 +11,7 @@ export function MembersList({ children }: { children: ReactNode }) {
     <div className="bg-surface border-line overflow-hidden rounded-xl border md:rounded-[10px]">
       <div
         aria-hidden="true"
-        className={`${MEMBER_COLUMNS} text-fg3 hidden px-4.5 py-2.5 font-mono text-[10.5px] tracking-[.06em] uppercase`}
+        className={`${MEMBER_COLUMNS} text-fg3 hidden px-4.5 py-2.5 text-[12.5px]`}
       >
         <span>Pessoa</span>
         <span>Papel</span>

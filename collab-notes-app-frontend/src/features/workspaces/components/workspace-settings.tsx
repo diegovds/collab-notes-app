@@ -63,7 +63,7 @@ function SettingsFrame({
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto box-content flex max-w-180 flex-col gap-4 p-4 md:gap-6 md:p-12">
           {/* No celular o topo já diz "Configurações" */}
-          <h1 className="m-0 mb-1 text-[30px] font-bold tracking-[-0.02em] max-md:sr-only">
+          <h1 className="m-0 mb-1 text-[30px] font-semibold tracking-[-0.02em] max-md:sr-only">
             Configurações do workspace
           </h1>
           {children}

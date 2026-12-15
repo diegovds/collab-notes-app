@@ -46,9 +46,7 @@ export function PageTree({ workspaceId, tree, canEdit, state }: PageTreeProps) {
       className="border-line flex min-h-0 flex-1 flex-col border-t"
     >
       <div className="flex h-11 items-center justify-between pr-2 pl-5 md:h-auto md:pt-2.5 md:pr-4 md:pb-1.5">
-        <span className="text-fg3 font-mono text-[10.5px] tracking-[.06em] uppercase">
-          Páginas
-        </span>
+        <span className="text-fg3 text-[12.5px]">Páginas</span>
         {canEdit && state && (
           <button
             type="button"
@@ -252,11 +250,7 @@ function TreeRow({
         </Link>
       )}
 
-      {isInvalid && (
-        <span className="shrink-0 font-mono text-[9.5px] uppercase">
-          inválido
-        </span>
-      )}
+      {isInvalid && <span className="shrink-0 text-[11.5px]">Inválido</span>}
 
       {live && !drag.draggingId && (
         <span

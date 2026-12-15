@@ -67,7 +67,7 @@ export function ShareDialog({ page, onClose }: ShareDialogProps) {
             <div className="flex flex-col gap-1.5">
               <h2
                 id={titleId}
-                className="m-0 text-[19px] leading-[1.3] font-[650]"
+                className="m-0 text-[19px] leading-[1.3] font-semibold"
               >
                 {revoking
                   ? 'Revogar este link?'
@@ -240,9 +240,7 @@ function ActiveLinks({ share }: { share: ShareLinks }) {
   const { links } = share
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-fg3 font-mono text-[10.5px] tracking-[.06em] uppercase">
-        Links ativos
-      </span>
+      <span className="text-fg3 text-[12.5px]">Links ativos</span>
       {links && links.length === 0 ? (
         <div className="border-line text-fg2 rounded-[10px] border-[1.5px] border-dashed p-4 text-[13.5px]">
           Nenhum link ativo para esta página.

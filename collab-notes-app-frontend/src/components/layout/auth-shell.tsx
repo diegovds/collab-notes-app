@@ -36,7 +36,7 @@ export function AuthShell({
           className={`flex w-full flex-col gap-5 ${wide ? 'max-w-120' : 'max-w-100'}`}
         >
           <div className="flex flex-col gap-2">
-            <h1 className="m-0 text-[28px] leading-[1.15] font-bold tracking-[-0.02em] sm:text-[32px]">
+            <h1 className="m-0 text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] sm:text-[32px]">
               {title}
             </h1>
             {lead && (

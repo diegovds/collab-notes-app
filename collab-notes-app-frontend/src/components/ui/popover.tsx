@@ -17,7 +17,7 @@ export function Popover({ className = '', ...props }: ComponentProps<'div'>) {
 /** Rótulo de seção dentro do menu ("Seus workspaces"), em mono. */
 export function PopoverLabel({ children }: { children: string }) {
   return (
-    <span className="text-fg3 px-2.5 pt-2 pb-1.5 font-mono text-[10.5px] tracking-[.06em] uppercase">
+    <span className="text-fg3 px-2.5 pt-2 pb-1.5 text-[12.5px]">
       {children}
     </span>
   )

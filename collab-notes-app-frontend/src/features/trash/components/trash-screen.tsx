@@ -134,7 +134,7 @@ function TrashFrame({
         <div className="mx-auto box-content flex max-w-215 flex-col gap-3.5 p-4 md:gap-6 md:p-12">
           <div className="flex flex-col gap-2">
             {/* No celular o topo já diz "Lixeira" (6o) */}
-            <h1 className="m-0 text-[30px] font-bold tracking-[-0.02em] max-md:sr-only">
+            <h1 className="m-0 text-[30px] font-semibold tracking-[-0.02em] max-md:sr-only">
               Lixeira
             </h1>
             <p className="text-fg2 m-0 max-w-150 text-sm leading-[1.55] md:leading-[1.6]">

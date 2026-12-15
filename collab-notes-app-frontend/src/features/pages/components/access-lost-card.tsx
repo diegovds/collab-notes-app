@@ -22,12 +22,10 @@ export function AccessLostCard({ lock }: { lock: CollabLock }) {
         aria-labelledby="access-lost-title"
         className="bg-surface border-line flex w-full max-w-[380px] flex-col gap-2.5 rounded-xl border p-7 shadow-[0_12px_40px_rgba(0,0,0,.14)]"
       >
-        <span className="text-fg3 font-mono text-[10.5px] tracking-[.06em] uppercase">
-          Edição interrompida
-        </span>
+        <span className="text-fg3 text-[12.5px]">Edição interrompida</span>
         <h2
           id="access-lost-title"
-          className="m-0 text-xl leading-[1.3] font-[650]"
+          className="m-0 text-xl leading-[1.3] font-semibold"
         >
           {TITLES[lock]}
         </h2>

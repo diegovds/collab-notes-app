@@ -35,7 +35,7 @@ export function ConnectionStatus({
   return (
     <span
       role="status"
-      className={`flex shrink-0 items-center font-mono text-[11px] ${
+      className={`flex shrink-0 items-center text-[13px] ${
         warn
           ? 'bg-warn-soft text-warn gap-2 rounded-full px-2.5 py-1.25'
           : 'text-fg2 gap-1.75'

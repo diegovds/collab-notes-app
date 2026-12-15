@@ -62,10 +62,10 @@ export function WorkspaceSwitcher({
             {current ? (
               <RoleLabel role={current.role} />
             ) : (
-              <Skeleton width="6ch" height="10.5px" />
+              <Skeleton width="6ch" height="12px" />
             )}
             {/* No celular não há o ícone de trocar: o texto diz (6f) */}
-            <span className="text-fg3 font-mono text-[10px] tracking-[.05em] uppercase md:hidden">
+            <span className="text-fg3 text-[12px] md:hidden">
               &nbsp;· trocar
             </span>
           </span>
@@ -111,7 +111,7 @@ export function WorkspaceSwitcher({
                 <Monogram name={workspace.name} selected={selected} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{workspace.name}</span>
-                  <RoleLabel role={workspace.role} className="text-[10px]" />
+                  <RoleLabel role={workspace.role} className="text-[11.5px]" />
                 </span>
                 {selected && (
                   <span aria-hidden="true" className="text-accent font-bold">

@@ -472,11 +472,11 @@ async function main() {
 
   // Começa do zero: apaga todas as capturas anteriores (de todos os temas),
   // para não sobrar imagem de uma tela ou composição que mudou de nome.
-  // Só depois do login e dos dados: se a API não responder, nada é apagado
-  fs.rmSync(OUTPUT_DIR, { recursive: true, force: true })
-
+  // Só depois do login, dos dados e de abrir o navegador: se a API não
+  // responder ou o Chromium não estiver instalado, nada é apagado
   const list = routes({ workspaceId, pageId, shareToken: shareLink.token })
   const browser = await chromium.launch({ headless: true })
+  fs.rmSync(OUTPUT_DIR, { recursive: true, force: true })
   let ok = 0
   let failed = 0
 

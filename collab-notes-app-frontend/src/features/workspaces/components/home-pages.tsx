@@ -95,10 +95,7 @@ const CARD =
 function Section({ children }: { children: ReactNode }) {
   return (
     <section aria-labelledby="home-pages" className="flex flex-col gap-3">
-      <h2
-        id="home-pages"
-        className="text-fg3 m-0 font-mono text-[10.5px] font-normal tracking-[.06em] uppercase"
-      >
+      <h2 id="home-pages" className="text-fg3 m-0 text-[12.5px] font-normal">
         Páginas
       </h2>
       {children}

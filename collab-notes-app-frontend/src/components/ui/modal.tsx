@@ -90,7 +90,7 @@ export function Modal({
           ) : (
             <h2
               id={titleId}
-              className="m-0 text-[19px] leading-[1.3] font-[650]"
+              className="m-0 text-[19px] leading-[1.3] font-semibold"
             >
               {title}
             </h2>

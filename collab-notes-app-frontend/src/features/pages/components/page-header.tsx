@@ -86,12 +86,10 @@ export function PageHeader({
           </svg>
         </button>
 
-        {/* Celular: o pai em mono acima do título */}
+        {/* Celular: o pai em texto pequeno acima do título */}
         <div className="flex min-w-0 flex-1 flex-col gap-px md:hidden">
           {parent && (
-            <span className="text-fg3 truncate font-mono text-[10px] tracking-wider uppercase">
-              {parent}
-            </span>
+            <span className="text-fg3 truncate text-[12px]">{parent}</span>
           )}
           <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold">
             {page ? (

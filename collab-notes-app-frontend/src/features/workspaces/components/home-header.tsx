@@ -21,11 +21,11 @@ export function HomeHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-2.5">
-        <span className="text-fg3 font-mono text-[10.5px] tracking-[.06em] uppercase">
+        <span className="text-fg3 text-[12.5px]">
           Workspace ·{' '}
           {workspace ? ROLE_LABELS[workspace.role] : <Skeleton width="6ch" />}
         </span>
-        <h1 className="m-0 text-[30px] leading-[1.1] font-bold tracking-[-0.02em] break-words md:text-[40px]">
+        <h1 className="m-0 text-[30px] leading-[1.1] font-semibold tracking-[-0.02em] break-words md:text-[40px]">
           {workspace?.name ?? <Skeleton width="9ch" height="0.9em" />}
         </h1>
       </div>

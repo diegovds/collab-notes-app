@@ -121,7 +121,7 @@ function VersionList({
     return (
       <Fragment key={version.id}>
         {newDay && (
-          <span className="text-fg3 px-3 pt-4 pb-1.5 font-mono text-[10.5px] tracking-[.06em] uppercase md:px-2.5 md:pt-3.5">
+          <span className="text-fg3 px-3 pt-4 pb-1.5 text-[12.5px] md:px-2.5 md:pt-3.5">
             {versionDay(version.createdAt)}
           </span>
         )}
@@ -138,8 +138,8 @@ function VersionList({
           </span>
           <span className="flex items-center gap-2.5">
             {selected && (
-              <span className="text-accent font-mono text-[10px] font-bold tracking-[.06em]">
-                PRÉVIA
+              <span className="text-accent text-[12px] font-medium">
+                Prévia
               </span>
             )}
             <span className="text-fg3 font-mono text-[11.5px] md:text-[11px]">

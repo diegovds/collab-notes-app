@@ -131,7 +131,7 @@ function Heading({ title, icon }: { title: string; icon: string | null }) {
           {icon}
         </span>
       )}
-      <h1 className="m-0 text-[30px] leading-[1.15] font-bold tracking-[-0.02em] text-pretty break-words md:text-[40px]">
+      <h1 className="m-0 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-pretty break-words md:text-[40px]">
         {title}
       </h1>
     </div>
@@ -142,7 +142,9 @@ function PageDeleted() {
   return (
     <div className="grid flex-1 place-items-center p-6 text-center">
       <div className="flex max-w-95 flex-col gap-2">
-        <span className="text-[22px] font-[650]">Esta página foi excluída</span>
+        <span className="text-[22px] font-semibold">
+          Esta página foi excluída
+        </span>
         <span className="text-fg2 text-sm leading-[1.55]">
           O conteúdo não está mais disponível por este link.
         </span>

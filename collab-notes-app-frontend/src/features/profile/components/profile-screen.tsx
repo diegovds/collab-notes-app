@@ -84,7 +84,7 @@ function ProfileFrame({
               <Skeleton width={56} height={56} className="rounded-full" />
             )}
             <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="m-0 truncate text-2xl font-bold tracking-[-0.02em] md:text-[28px]">
+              <h1 className="m-0 truncate text-2xl font-semibold tracking-[-0.02em] md:text-[28px]">
                 {user?.name ?? <Skeleton width="10ch" />}
               </h1>
               <span className="text-fg2 truncate text-sm">

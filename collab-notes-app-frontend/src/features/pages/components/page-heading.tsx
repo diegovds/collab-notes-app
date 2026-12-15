@@ -15,7 +15,7 @@ type PageHeadingProps = {
 }
 
 const TITLE =
-  'm-0 w-full text-[30px] leading-[1.15] font-bold tracking-[-0.02em] text-pretty break-words md:text-[40px]'
+  'm-0 w-full text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-pretty break-words md:text-[40px]'
 
 /**
  * O ícone (emoji de 48px) e o título (40/700) da página (T6). Quem edita

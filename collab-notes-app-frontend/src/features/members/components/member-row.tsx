@@ -70,8 +70,8 @@ export function MemberRow({
           <span className="flex min-w-0 items-center gap-2 text-[15px] font-medium md:text-sm/[normal]">
             <span className="truncate">{member.name}</span>
             {isMe && (
-              <span className="text-fg3 shrink-0 font-mono text-[10px] font-normal uppercase">
-                você
+              <span className="text-fg3 shrink-0 text-[12px] font-normal">
+                Você
               </span>
             )}
             {live && (

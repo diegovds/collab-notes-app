@@ -165,7 +165,7 @@ function DeleteFrame({ children }: { children: ReactNode }) {
             >
               ← Perfil
             </Link>
-            <h1 className="m-0 text-[28px] font-bold tracking-[-0.02em] md:text-[30px]">
+            <h1 className="m-0 text-[28px] font-semibold tracking-[-0.02em] md:text-[30px]">
               Excluir sua conta
             </h1>
             <p className="text-fg2 m-0 text-[14.5px] leading-[1.6]">
@@ -184,9 +184,7 @@ function DeleteFrame({ children }: { children: ReactNode }) {
 function Group({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-fg3 m-0 font-mono text-[10.5px] font-normal tracking-[.06em] uppercase">
-        {label}
-      </h2>
+      <h2 className="text-fg3 m-0 text-[12.5px] font-normal">{label}</h2>
       {children}
     </section>
   )
@@ -242,7 +240,7 @@ function ChooseRow({
       meta={`Você é o único owner${item.updated ? ' agora' : ''} · ${count}`}
       tag={
         item.updated && (
-          <span className="bg-danger-soft text-danger shrink-0 rounded-full px-1.75 py-0.5 font-mono text-[10px] font-normal uppercase">
+          <span className="bg-danger-soft text-danger shrink-0 rounded-full px-1.75 py-0.5 text-[12px] font-normal">
             Atualizado
           </span>
         )

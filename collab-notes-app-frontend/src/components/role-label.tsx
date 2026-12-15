@@ -14,7 +14,7 @@ const BADGE: Record<Role, string> = {
   viewer: 'border-fg3 border border-dashed',
 }
 
-/** Papel num selo de caixa (raio 5, mono 9,5px), como na landing (7a). */
+/** Papel num selo de caixa (raio 5, 11px). */
 export function RoleBadge({
   value,
   className = '',
@@ -24,14 +24,14 @@ export function RoleBadge({
 }) {
   return (
     <span
-      className={`${BADGE[value]} rounded-[5px] px-1.75 py-0.5 font-mono text-[9.5px] leading-[normal] uppercase ${className}`}
+      className={`${BADGE[value]} rounded-[5px] px-1.75 py-0.5 text-[11px] leading-[normal] font-medium ${className}`}
     >
       {ROLE_LABELS[value]}
     </span>
   )
 }
 
-/** Papel em Space Mono maiúsculo, o mesmo selo em todas as telas. */
+/** Papel em texto discreto, o mesmo em todas as telas. */
 export function RoleLabel({
   role,
   className = '',
@@ -40,9 +40,7 @@ export function RoleLabel({
   className?: string
 }) {
   return (
-    <span
-      className={`text-fg3 font-mono text-[10.5px] tracking-wider uppercase ${className}`}
-    >
+    <span className={`text-fg3 text-[12px] ${className}`}>
       {ROLE_LABELS[role]}
     </span>
   )

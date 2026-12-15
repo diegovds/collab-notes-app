@@ -7,20 +7,29 @@ import { useCreateWorkspaceForm } from '../hooks/use-create-workspace-form'
 import { WORKSPACE_NAME_HINT } from '../schemas'
 
 type CreateWorkspaceFormProps =
-  /** Boas-vindas (T3): campo grande e botão de largura total */
-  | { variant?: 'page'; onCancel?: never }
+  /**
+   * Boas-vindas (T3): campo grande e botão de largura total. `onNameChange`
+   * avisa a cada tecla (a prévia da barra lateral acompanha o nome)
+   */
+  | {
+      variant?: 'page'
+      onCancel?: never
+      onNameChange?: (name: string) => void
+    }
   /** Modal (T7): campo de modal, Cancelar e Criar à direita */
-  | { variant: 'dialog'; onCancel: () => void }
+  | { variant: 'dialog'; onCancel: () => void; onNameChange?: never }
 
 /** Criar workspace: o campo de nome e o botão (T3 e T7). */
 export function CreateWorkspaceForm({
   variant = 'page',
   onCancel,
+  onNameChange,
 }: CreateWorkspaceFormProps) {
   const dialog = variant === 'dialog'
   const { register, errors, onSubmit, isSubmitting } = useCreateWorkspaceForm(
     dialog ? { navigation: 'push', onCreated: onCancel } : {},
   )
+  const nameField = register('name')
   const serverError = errors.root?.server?.message
   const submitLabel = isSubmitting ? 'Criando workspace…' : 'Criar workspace'
 
@@ -47,7 +56,11 @@ export function CreateWorkspaceForm({
               : WORKSPACE_NAME_HINT
           }
           error={errors.name?.message}
-          {...register('name')}
+          {...nameField}
+          onChange={(event) => {
+            onNameChange?.(event.target.value)
+            return nameField.onChange(event)
+          }}
         />
 
         {dialog ? (

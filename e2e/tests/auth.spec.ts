@@ -19,7 +19,7 @@ test('sign up, create the first workspace and sign out', async ({ page }) => {
   // Quem cria conta não passa pelo login: vai direto para a boas-vindas
   await expect(page).toHaveURL(/\/welcome$/)
   await expect(
-    page.getByRole('heading', { name: 'Boas-vindas, Ana' }),
+    page.getByRole('heading', { name: 'Seu primeiro workspace' }),
   ).toBeVisible()
 
   await hydrated(page, 'form')

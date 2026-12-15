@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { AuthShell } from '@/components/layout/auth-shell'
+import { PagePeek } from '@/features/auth/components/page-peek'
 import {
   SignInForm,
   SignInFromUrl,
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <AuthShell title="Entrar">
+    <AuthShell title="Entrar" visual={<PagePeek />}>
       {/* O fallback é o próprio formulário, sem o aviso da URL: nada pula */}
       <Suspense fallback={<SignInForm />}>
         <SignInFromUrl />
